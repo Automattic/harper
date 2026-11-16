@@ -4,9 +4,12 @@ use std::io::{Read, Write};
 use std::path::Path;
 
 use hashbrown::HashMap;
+use lm_core::{LoraConfig, ModelConfig};
+use serde::de::DeserializeOwned;
 use zip::write::FileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
+use crate::ModelManager;
 use crate::linting::LintGroup;
 use crate::spell::MutableDictionary;
 use crate::weir::{TestResult, WeirLinter};
@@ -27,6 +30,9 @@ pub struct Weirpack {
     /// The `annotations.json` file, if it exists.
     pub annotations: Option<String>,
     pub manifest: WeirpackManifest,
+    /// Raw `.bpk` and `.json` files directly inside `models/` and `loras/`, keyed by archive path.
+    /// Pairing and configuration checks occur only in [`Self::to_model_manager`].
+    pub model_resources: HashMap<String, Vec<u8>>,
 }
 
 impl Weirpack {
@@ -37,6 +43,7 @@ impl Weirpack {
             annotations: None,
             dictionary: None,
             manifest,
+            model_resources: HashMap::new(),
         }
     }
 
@@ -87,6 +94,69 @@ impl Weirpack {
         Ok(group)
     }
 
+    /// Load paired model and LoRA resources, then register manifest inference configurations.
+    /// Names are filename stems without extensions, in separate model and LoRA namespaces.
+    /// Returns an error for missing paired files, invalid JSON, or unavailable model references.
+    /// An empty pack produces an empty manager. Invalid weights can panic in the model loader.
+    pub fn to_model_manager(&self) -> Result<ModelManager, Error> {
+        let models = self.paired_resources::<ModelConfig>("models")?;
+        let loras = self.paired_resources::<LoraConfig>("loras")?;
+        let configs = self.manifest.model_configs()?;
+        let mut manager = ModelManager::new();
+
+        for (name, weights, config) in models {
+            manager.load_model(name.to_owned(), weights.to_vec(), config);
+        }
+        for (name, weights, config) in loras {
+            manager.load_lora(name.to_owned(), weights.to_vec(), config);
+        }
+        for (name, config) in configs {
+            if !manager.load_config(name.clone(), config) {
+                return Err(Error::InvalidModelConfigReference(name));
+            }
+        }
+        Ok(manager)
+    }
+
+    /// Check both sides of each resource pair and deserialize configurations before loading weights.
+    fn paired_resources<C: DeserializeOwned>(
+        &self,
+        directory: &str,
+    ) -> Result<Vec<(&str, &[u8], C)>, Error> {
+        let mut paths: Vec<_> = self
+            .model_resources
+            .keys()
+            .filter(|path| resource_parts(path).is_some_and(|(dir, _, _)| dir == directory))
+            .collect();
+        paths.sort();
+
+        paths.iter().try_for_each(|path| {
+            let (dir, name, extension) = resource_parts(path).unwrap();
+            let partner = format!(
+                "{dir}/{name}.{}",
+                if extension == "bpk" { "json" } else { "bpk" }
+            );
+            if self.model_resources.contains_key(&partner) {
+                Ok(())
+            } else {
+                Err(Error::MissingModelResource(partner))
+            }
+        })?;
+
+        paths
+            .into_iter()
+            .filter_map(|path| {
+                let (dir, name, extension) = resource_parts(path).unwrap();
+                (extension == "bpk").then(|| {
+                    let config = serde_json::from_slice(
+                        &self.model_resources[&format!("{dir}/{name}.json")],
+                    )?;
+                    Ok((name, self.model_resources[path].as_slice(), config))
+                })
+            })
+            .collect()
+    }
+
     /// Load a Weirpack from bytes.
     pub fn from_reader(mut reader: impl Read) -> Result<Self, Error> {
         let mut bytes = Vec::new();
@@ -129,6 +199,7 @@ impl Weirpack {
         let mut rules = HashMap::new();
         let mut dictionary = None;
         let mut annotations = None;
+        let mut model_resources = HashMap::new();
 
         for i in 0..archive.len() {
             let mut file = archive.by_index(i)?;
@@ -146,7 +217,14 @@ impl Weirpack {
                 continue;
             }
 
-            if name.ends_with(".weir") {
+            if resource_parts(&name).is_some() {
+                if model_resources.contains_key(&name) {
+                    return Err(Error::DuplicateModelResource(name));
+                }
+                let mut contents = Vec::new();
+                file.read_to_end(&mut contents)?;
+                model_resources.insert(name, contents);
+            } else if name.ends_with(".weir") {
                 let path = Path::new(&name);
                 let file_name = path
                     .file_name()
@@ -178,6 +256,7 @@ impl Weirpack {
             manifest,
             annotations,
             dictionary,
+            model_resources,
         })
     }
 
@@ -212,14 +291,212 @@ impl Weirpack {
             }
         }
 
+        let mut resource_paths: Vec<_> = self.model_resources.keys().collect();
+        resource_paths.sort();
+        for path in resource_paths {
+            if resource_parts(path).is_some() {
+                zip.start_file(path, options)?;
+                zip.write_all(&self.model_resources[path])?;
+            }
+        }
+
         let cursor = zip.finish()?;
         Ok(cursor.into_inner())
     }
 }
 
+/// Recognize a resource directly inside an archive-root model directory.
+fn resource_parts(path: &str) -> Option<(&str, &str, &str)> {
+    let (directory, filename) = path.split_once('/')?;
+    if !matches!(directory, "models" | "loras") || filename.contains('/') {
+        return None;
+    }
+    let (name, extension) = filename.rsplit_once('.')?;
+    (!name.is_empty() && matches!(extension, "bpk" | "json"))
+        .then_some((directory, name, extension))
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Weirpack, WeirpackManifest};
+
+    fn empty_pack() -> Weirpack {
+        let mut manifest = WeirpackManifest::new();
+        manifest.set_author("Test Author");
+        manifest.set_version("1.0.0");
+        manifest.set_description("Model resources");
+        manifest.set_license("MIT");
+        Weirpack::new(manifest)
+    }
+
+    fn inference_config() -> serde_json::Value {
+        serde_json::json!({
+            "base_model": "base",
+            "lora": "adapter",
+            "sampling_config": {
+                "top_p": 0.01, "dry_allowed_length": 200,
+                "dry_multiplier": 2.0, "dry_base": 2.0, "temperature": 0.65
+            }
+        })
+    }
+
+    #[test]
+    fn empty_pack_converts_without_manifest_configs() {
+        assert!(empty_pack().to_model_manager().is_ok());
+    }
+
+    #[test]
+    fn incomplete_pairs_survive_archive_loading_but_fail_conversion() {
+        for directory in ["models", "loras"] {
+            for (present, missing) in [("bpk", "json"), ("json", "bpk")] {
+                let mut pack = empty_pack();
+                pack.model_resources
+                    .insert(format!("{directory}/example.{present}"), vec![]);
+                let parsed = Weirpack::from_bytes(&pack.to_bytes().unwrap()).unwrap();
+                assert_eq!(parsed.model_resources, pack.model_resources);
+                assert!(matches!(
+                    parsed.to_model_manager(),
+                    Err(super::Error::MissingModelResource(path))
+                        if path == format!("{directory}/example.{missing}")
+                ));
+            }
+        }
+    }
+
+    #[test]
+    fn resource_bytes_survive_round_trip() {
+        let mut pack = empty_pack();
+        for directory in ["models", "loras"] {
+            pack.model_resources
+                .insert(format!("{directory}/example.bpk"), vec![0, 255, 17]);
+            pack.model_resources
+                .insert(format!("{directory}/example.json"), b"{}".to_vec());
+        }
+        let parsed = Weirpack::from_bytes(&pack.to_bytes().unwrap()).unwrap();
+        assert_eq!(parsed.model_resources, pack.model_resources);
+    }
+
+    #[test]
+    fn paired_models_use_typed_configs_and_extension_free_names() {
+        let mut pack = empty_pack();
+        pack.model_resources
+            .insert("models/base.v1.bpk".into(), vec![1, 2]);
+        pack.model_resources.insert(
+            "models/base.v1.json".into(),
+            serde_json::to_vec(&lm_core::ModelConfig {
+                embedding_dimensions: 4,
+                transformer_blocks: 1,
+                attention_heads: 2,
+                hidden_size: 8,
+                max_seq_len: 4,
+            })
+            .unwrap(),
+        );
+        let pairs = pack
+            .paired_resources::<lm_core::ModelConfig>("models")
+            .unwrap();
+        assert_eq!(pairs.len(), 1);
+        assert_eq!(pairs[0].0, "base.v1");
+        assert_eq!(pairs[0].1, &[1, 2]);
+        assert_eq!(pairs[0].2.embedding_dimensions, 4);
+    }
+
+    #[test]
+    fn loras_are_registered_without_applying_weights() {
+        let mut pack = empty_pack();
+        pack.model_resources
+            .insert("loras/adapter.bpk".into(), vec![]);
+        pack.model_resources.insert(
+            "loras/adapter.json".into(),
+            br#"{"rank":2,"alpha":2.0}"#.to_vec(),
+        );
+        let mut manager = pack.to_model_manager().unwrap();
+        let mut duplicate = crate::ModelManager::new();
+        duplicate.load_lora(
+            "adapter".into(),
+            vec![],
+            lm_core::LoraConfig {
+                rank: 2,
+                alpha: 2.0,
+            },
+        );
+        assert!(!manager.merge(duplicate));
+    }
+
+    #[test]
+    fn resource_pairs_cannot_cross_directories() {
+        let mut pack = empty_pack();
+        pack.model_resources
+            .insert("models/base.bpk".into(), vec![]);
+        pack.model_resources
+            .insert("loras/base.json".into(), b"{}".to_vec());
+        assert!(matches!(
+            pack.to_model_manager(),
+            Err(super::Error::MissingModelResource(_))
+        ));
+    }
+
+    #[test]
+    fn invalid_resource_json_fails_conversion() {
+        for directory in ["models", "loras"] {
+            for json in [b"not json".as_slice(), b"{}", b"null"] {
+                let mut pack = empty_pack();
+                pack.model_resources
+                    .insert(format!("{directory}/example.bpk"), vec![]);
+                pack.model_resources
+                    .insert(format!("{directory}/example.json"), json.to_vec());
+                assert!(matches!(
+                    pack.to_model_manager(),
+                    Err(super::Error::Json(_))
+                ));
+            }
+        }
+    }
+
+    #[test]
+    fn unavailable_model_reference_returns_config_name() {
+        let mut pack = empty_pack();
+        pack.manifest.set_field(
+            "model_configs",
+            serde_json::json!({"fix-commas": inference_config()}),
+        );
+        assert!(
+            matches!(pack.to_model_manager(), Err(super::Error::InvalidModelConfigReference(name)) if name == "fix-commas")
+        );
+    }
+
+    #[test]
+    fn invalid_manifest_configs_fail_conversion() {
+        let mut pack = empty_pack();
+        pack.manifest
+            .set_field("model_configs", serde_json::json!("invalid"));
+        assert!(matches!(
+            pack.to_model_manager(),
+            Err(super::Error::Json(_))
+        ));
+    }
+
+    #[test]
+    fn only_direct_model_resources_are_recognized() {
+        for path in [
+            "models/base.bpk",
+            "models/base.json",
+            "loras/adapter.bpk",
+            "loras/adapter.json",
+        ] {
+            assert!(super::resource_parts(path).is_some());
+        }
+        for path in [
+            "base.bpk",
+            "/models/base.bpk",
+            "models/nested/base.bpk",
+            "other/base.json",
+            "models/readme.txt",
+            "models/.bpk",
+        ] {
+            assert!(super::resource_parts(path).is_none());
+        }
+    }
 
     #[test]
     fn round_trip_weirpack_bytes() {
@@ -228,6 +505,22 @@ mod tests {
         manifest.set_version("0.1.0");
         manifest.set_description("Test pack");
         manifest.set_license("MIT");
+        let model_configs = serde_json::json!({
+            "fix-commas": {
+                "base_model": "base.bpk",
+                "lora": "remove_commas.bpk",
+                "sampling_config": {
+                    "top_p": 0.01,
+                    "dry_allowed_length": 200,
+                    "dry_multiplier": 2.0,
+                    "dry_base": 2.0,
+                    "temperature": 0.65
+                }
+            }
+        });
+        manifest
+            .set_model_configs(serde_json::from_value(model_configs.clone()).unwrap())
+            .unwrap();
 
         let mut pack = Weirpack::new(manifest);
         pack.add_rule("ExampleRule", "expr main test");
@@ -240,5 +533,9 @@ mod tests {
         assert_eq!(parsed.manifest.description().unwrap(), "Test pack");
         assert_eq!(parsed.manifest.license().unwrap(), "MIT");
         assert_eq!(parsed.rules.get("ExampleRule").unwrap(), "expr main test");
+        assert_eq!(
+            serde_json::to_value(parsed.manifest.model_configs().unwrap()).unwrap(),
+            model_configs
+        );
     }
 }

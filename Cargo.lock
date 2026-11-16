@@ -1590,6 +1590,7 @@ checksum = "3afcc7d0f8654ccf9529c9e93f21383b8828d4c784c0429966d2026698f72451"
 dependencies = [
  "burn-autodiff 0.22.1",
  "burn-core 0.22.1",
+ "burn-flex",
  "burn-fusion 0.22.1",
  "burn-std",
 ]

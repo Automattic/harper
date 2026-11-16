@@ -47,6 +47,7 @@ pub use sampling_config::SamplingConfig;
 #[cfg(feature = "train")]
 pub use training_config::TrainingConfig;
 
+#[derive(Clone)]
 pub struct Model {
     inner: ModelInner,
     config: ModelConfig,

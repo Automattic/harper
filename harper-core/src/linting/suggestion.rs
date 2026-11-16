@@ -88,10 +88,9 @@ impl Display for Suggestion {
                 write!(f, "Insert “{}”", with.iter().collect::<String>())
             }
             Suggestion::Remove => write!(f, "Remove error"),
-            Suggestion::ReplaceWithAutoregressiveResult {
-                model_name,
-                lora_names: _,
-            } => write!(f, "Generate with “{model_name}”",),
+            Suggestion::ReplaceWithAutoregressiveResult(config) => {
+                write!(f, "Generate with “{config}”",)
+            }
         }
     }
 }

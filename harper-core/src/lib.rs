@@ -58,6 +58,8 @@ pub use irregular_nouns::IrregularNouns;
 pub use irregular_verbs::IrregularVerbs;
 use linting::Lint;
 pub use mask::{Mask, Masker, RegexMasker};
+pub use model_manager::InferenceConfig;
+pub use model_manager::ModelManager;
 pub use number::{Number, OrdinalSuffix};
 pub use punctuation::{Punctuation, Quote};
 pub use regular_nouns::{get_plurals, get_singulars};
