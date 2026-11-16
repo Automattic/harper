@@ -19,6 +19,7 @@ pub mod language_detection;
 mod lexing;
 pub mod linting;
 mod mask;
+mod model_manager;
 mod number;
 mod offsets;
 pub mod parsers;

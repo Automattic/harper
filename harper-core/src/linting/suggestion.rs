@@ -17,6 +17,9 @@ pub enum Suggestion {
     InsertAfter(Vec<char>),
     /// Remove the offending text.
     Remove,
+    /// Replace the content with the result of feeding the content through an autoregressive model.
+    /// Contains the name of the model config to be used.
+    ReplaceWithAutoregressiveResult(String),
 }
 
 impl Suggestion {
@@ -41,6 +44,8 @@ impl Suggestion {
     }
 
     /// Apply a suggestion to a given text.
+    ///
+    /// [`Self::ReplaceWithAutoregressiveResult`] does nothing in this method.
     pub fn apply(&self, span: Span<char>, source: &mut Vec<char>) {
         match self {
             Self::ReplaceWith(chars) => {
@@ -68,6 +73,7 @@ impl Suggestion {
                 source.extend(chars);
                 source.extend(popped);
             }
+            Self::ReplaceWithAutoregressiveResult { .. } => (),
         }
     }
 }
@@ -82,6 +88,10 @@ impl Display for Suggestion {
                 write!(f, "Insert “{}”", with.iter().collect::<String>())
             }
             Suggestion::Remove => write!(f, "Remove error"),
+            Suggestion::ReplaceWithAutoregressiveResult {
+                model_name,
+                lora_names: _,
+            } => write!(f, "Generate with “{model_name}”",),
         }
     }
 }
