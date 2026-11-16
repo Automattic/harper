@@ -12,13 +12,13 @@ use harper_core::language_detection::is_doc_likely_english;
 use harper_core::linting::{HumanReadableStructuredConfig, StructuredConfig};
 use harper_core::linting::{LintGroup, Linter as _};
 use harper_core::parsers::{IsolateEnglish, Markdown, Mask, OopsAllHeadings, Parser, PlainEnglish};
-use harper_core::remove_overlaps_map;
 use harper_core::weirpack::Weirpack;
 use harper_core::{
     CharString, DictWordMetadata, Document, IgnoredLints, LintContext, Lrc, remove_overlaps,
     spell::{Dictionary, FstDictionary, MergedDictionary, MutableDictionary},
 };
 use harper_core::{DialectFlags, RegexMasker};
+use harper_core::{ModelManager, remove_overlaps_map};
 use harper_stats::{Record, RecordKind, Stats};
 use serde::{Deserialize, Serialize};
 use serde_wasm_bindgen::Serializer;
@@ -119,6 +119,7 @@ pub struct Linter {
     ignored_lints: IgnoredLints,
     dialect: Dialect,
     stats: Stats,
+    model_manager: ModelManager,
 }
 
 #[derive(Serialize)]
@@ -144,6 +145,7 @@ impl Linter {
             ignored_lints: IgnoredLints::default(),
             dialect,
             stats: Stats::default(),
+            model_manager: ModelManager::new(),
         }
     }
 
@@ -374,6 +376,14 @@ impl Linter {
         let mut lints =
             self.with_curated_config(|lint_group| lint_group.organized_lints(&document));
 
+        for lint in lints
+            .iter_mut()
+            .map(|(_, lints)| lints.iter_mut())
+            .flatten()
+        {
+            self.model_manager.materialize_suggestions(lint, &source);
+        }
+
         for value in lints.values_mut() {
             self.ignored_lints.remove_ignored(value, &document);
         }
@@ -416,6 +426,10 @@ impl Linter {
         let document = Document::new_from_chars(source.clone(), &parser, &self.dictionary);
 
         let mut lints = self.with_curated_config(|lint_group| lint_group.lint(&document));
+
+        for lint in lints.iter_mut() {
+            self.model_manager.materialize_suggestions(lint, &source);
+        }
 
         self.ignored_lints.remove_ignored(&mut lints, &document);
         if dedup {
@@ -561,6 +575,9 @@ impl Linter {
             self.weirpack_dictionaries.push(Arc::new(dict));
             self.synchronize_lint_dict();
         }
+
+        self.model_manager
+            .merge(pack.to_model_manager().map_err(|err| err.to_string())?);
 
         let group = pack.to_lint_group().map_err(|err| err.to_string())?;
         self.lint_group.merge_from(group);
