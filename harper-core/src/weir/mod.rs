@@ -36,6 +36,7 @@ pub(crate) fn weir_expr_to_expr(weir_code: &str) -> Result<Box<dyn Expr>, Error>
 enum ReplacementStrategy {
     MatchCase,
     Exact,
+    AutoregressiveReplacement,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString)]
@@ -193,6 +194,11 @@ impl WeirLinter {
                 .replacements
                 .iter()
                 .map(|r| Suggestion::ReplaceWith(r.chars().collect()))
+                .collect(),
+            ReplacementStrategy::AutoregressiveReplacement => self
+                .replacements
+                .iter()
+                .map(|r| Suggestion::ReplaceWithAutoregressiveResult(r.to_string()))
                 .collect(),
         };
 
