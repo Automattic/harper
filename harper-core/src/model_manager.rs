@@ -10,7 +10,7 @@ struct Lora {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct InferenceConfig {
     base_model: String,
-    lora: String,
+    lora: Option<String>,
     sampling_config: SamplingConfig,
 }
 
@@ -48,8 +48,10 @@ impl ModelManager {
             return false;
         }
 
-        if !self.loras.contains_key(&config.lora) {
-            return false;
+        if let Some(lora) = config.lora {
+            if !self.loras.contains_key(&lora) {
+                return false;
+            }
         }
 
         self.configs.insert(name, config);
@@ -65,9 +67,12 @@ impl ModelManager {
         let config = self.configs.get(inference_config_name)?;
 
         let model = self.models.get(&config.base_model).unwrap();
-        let lora = self.loras.get(&config.lora).unwrap();
 
-        model.load_lora_from_weights(&mut lora.weights.clone(), lora.config.clone());
+        if let Some(lora_name) = config.lora {
+            let lora = self.loras.get(&config.lora).unwrap();
+
+            model.load_lora_from_weights(&mut lora.weights.clone(), lora.config.clone());
+        }
 
         let full_completion = String::from_utf8_lossy_owned(model.completion(
             context,
@@ -77,7 +82,9 @@ impl ModelManager {
         ));
         let rewrite = full_completion.split_off(context.len());
 
-        model.unload_lora();
+        if config.lora.is_some() {
+            model.unload_lora();
+        }
 
         Some(rewrite)
     }
