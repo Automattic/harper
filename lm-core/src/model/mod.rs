@@ -2,26 +2,33 @@ use std::io::{Read, Write};
 use std::task::Wake;
 
 use burn::Tensor;
+#[cfg(feature = "train")]
 use burn::lr_scheduler::linear::LinearLrSchedulerConfig;
 use burn::module::Module;
 use burn::nn::transformer::{TransformerEncoderAutoregressiveCache, TransformerEncoderConfig};
 use burn::nn::{EmbeddingConfig, LinearConfig};
-use burn::optim::AdamConfig;
-use burn::optim::decay::WeightDecayConfig;
+#[cfg(feature = "train")]
+use burn::optim::{AdamConfig, decay::WeightDecayConfig};
 use burn::prelude::Device;
 use burn::store::{BurnpackStore, ModuleRecord, ModuleSnapshot};
 use burn::tensor::activation::softmax;
 use burn::tensor::ops::PadMode;
 use burn::tensor::{Bool, Bytes, Float, Int, TensorData};
-use burn::train::metric::{LearningRateMetric, LossMetric};
-use burn::train::{Learner, SupervisedTraining};
+#[cfg(feature = "train")]
+use burn::train::{
+    Learner, SupervisedTraining,
+    checkpoint::FileCheckpointer,
+    metric::{LearningRateMetric, LossMetric},
+};
 
-use self::dataloader::{BatchItem, create_dataloader};
+#[cfg(feature = "train")]
+use self::dataloader::create_dataloader;
+#[cfg(feature = "train")]
 use self::lora_weights::LoraCheckpointer;
 use self::model_inner::ModelInner;
 use self::tokenizer::Tokenizer;
-use burn::train::checkpoint::FileCheckpointer;
 
+#[cfg(feature = "train")]
 mod dataloader;
 mod lora;
 mod lora_config;
@@ -31,11 +38,13 @@ mod model_inner;
 mod sampling_config;
 mod tensor_utils;
 mod tokenizer;
+#[cfg(feature = "train")]
 mod training_config;
 
 pub use lora_config::LoraConfig;
 pub use model_config::ModelConfig;
 pub use sampling_config::SamplingConfig;
+#[cfg(feature = "train")]
 pub use training_config::TrainingConfig;
 
 pub struct Model {
@@ -327,6 +336,9 @@ impl Model {
         token_probability_pairs
     }
 
+    /// Train the model using the supplied datasets and checkpoint settings.
+    /// Available only with the `train` feature.
+    #[cfg(feature = "train")]
     pub fn train(&mut self, config: TrainingConfig) {
         self.inner = self.inner.clone().fork(&self.device).train();
         let train_loader = create_dataloader(

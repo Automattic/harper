@@ -3,10 +3,15 @@ name = "lm-core"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+default = []
+# Enable model training, dataset loading, and checkpoint support.
+train = ["burn/train", "dep:parquet"]
+
 [dependencies]
-burn = { version = "0.22.0", features = ["train", "store"] }
+burn = { version = "0.22.0", features = ["flex", "store"] }
 burn-pack = "0.22.0"
-parquet = "60.0.0"
+parquet = { version = "60.0.0", optional = true }
 rand = "0.10.3"
 serde = { version = "1.0.229", features = ["derive"] }
 tiktoken-rs = "0.12.1"

@@ -6,5 +6,5 @@ edition = "2024"
 [dependencies]
 burn = { version = "0.22.0", features = ["train", "cuda"] }
 clap = { version = "4.6.7", features = ["derive"] }
-lm-core = { path = "../lm-core" }
+lm-core = { path = "../lm-core", features = ["train"] }
 serde_json = "1.0.151"

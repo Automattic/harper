@@ -1,3 +1,5 @@
 mod model;
 
-pub use model::{LoraConfig, Model, ModelConfig, SamplingConfig, TrainingConfig};
+#[cfg(feature = "train")]
+pub use model::TrainingConfig;
+pub use model::{LoraConfig, Model, ModelConfig, SamplingConfig};

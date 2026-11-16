@@ -1,16 +1,19 @@
 use burn::Tensor;
 use burn::nn::attention::generate_autoregressive_mask;
-use burn::nn::loss::{CrossEntropyLoss, MseLoss, Reduction};
+#[cfg(feature = "train")]
+use burn::nn::loss::CrossEntropyLoss;
 use burn::nn::transformer::{
     TransformerEncoder, TransformerEncoderAutoregressiveCache, TransformerEncoderInput,
 };
 use burn::nn::{Embedding, Linear};
 use burn::tensor::{Float, Int};
-use burn::train::{ClassificationOutput, InferenceStep, RegressionOutput, TrainOutput, TrainStep};
+#[cfg(feature = "train")]
+use burn::train::{ClassificationOutput, InferenceStep, TrainOutput, TrainStep};
 
 use burn::module::Module;
 
 use super::LoraConfig;
+#[cfg(feature = "train")]
 use super::dataloader::BatchItem;
 use super::tensor_utils::int_seq_to_tensor;
 
@@ -67,6 +70,7 @@ impl ModelInner {
         logits_reshaped
     }
 
+    #[cfg(feature = "train")]
     pub fn forward(&self, item: BatchItem) -> ClassificationOutput {
         let embedding = self.embed(item.inputs);
 
@@ -108,6 +112,7 @@ impl ModelInner {
     }
 }
 
+#[cfg(feature = "train")]
 impl TrainStep for ModelInner {
     type Input = BatchItem;
 
@@ -119,6 +124,7 @@ impl TrainStep for ModelInner {
     }
 }
 
+#[cfg(feature = "train")]
 impl InferenceStep for ModelInner {
     type Input = BatchItem;
 

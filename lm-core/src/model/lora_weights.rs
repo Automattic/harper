@@ -1,13 +1,15 @@
 //! LoRA-only storage using Burn's standard module records.
 
 use std::io::Read;
+#[cfg(feature = "train")]
 use std::path::Path;
 
+#[cfg(feature = "train")]
+use burn::train::checkpoint::{Checkpointer, CheckpointerError, FileCheckpointer};
 use burn::{
     module::Module,
     store::{ModuleRecord, RecordError},
     tensor::Bytes,
-    train::checkpoint::{Checkpointer, CheckpointerError, FileCheckpointer},
 };
 use burn_pack::{Reader, Writer};
 
@@ -42,11 +44,13 @@ pub fn load(
 
 /// Filter model checkpoints to LoRA factors, retaining Burn's file naming and retention.
 /// No custom metadata is stored. Optimizer and scheduler checkpoints are unchanged.
+#[cfg(feature = "train")]
 pub struct LoraCheckpointer {
     inner: FileCheckpointer,
     layers: usize,
 }
 
+#[cfg(feature = "train")]
 impl LoraCheckpointer {
     pub fn new(directory: impl AsRef<Path>, layers: usize) -> Self {
         Self {
@@ -56,6 +60,7 @@ impl LoraCheckpointer {
     }
 }
 
+#[cfg(feature = "train")]
 impl Checkpointer<ModuleRecord> for LoraCheckpointer {
     fn save(&self, epoch: usize, record: ModuleRecord) -> Result<(), CheckpointerError> {
         let record = factors(record, self.layers).map_err(CheckpointerError::Record)?;
