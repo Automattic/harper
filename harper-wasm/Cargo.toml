@@ -22,6 +22,9 @@ serde = { version = "1.0.228", features = ["derive"] }
 getrandom = { version = "0.3.4", default-features = false, features = ["wasm_js"] }
 harper-stats = { path = "../harper-stats", version = "3.0.0", features = ["js"] }
 
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+getrandom04 = { package = "getrandom", version = "0.4", default-features = false, features = ["wasm_js"] }
+
 [dev-dependencies]
 sysinfo = { version = "0.39.5", default-features = false, features = [ "system" ] }
 

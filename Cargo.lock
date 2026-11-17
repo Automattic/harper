@@ -5227,6 +5227,7 @@ version = "3.2.0"
 dependencies = [
  "console_error_panic_hook",
  "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "harper-core",
  "harper-stats",
  "harper-typst",
