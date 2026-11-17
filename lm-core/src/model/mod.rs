@@ -103,11 +103,8 @@ impl Model {
         }
     }
 
-    pub fn load_from_weights(&mut self, weights: &mut impl Read) {
-        let mut data = Vec::new();
-        weights.read_to_end(&mut data).unwrap();
-
-        let bytes = Bytes::from_bytes_vec(data);
+    pub fn load_from_weights(&mut self, weights: Vec<u8>) {
+        let bytes = Bytes::from_bytes_vec(weights);
         let mut store = BurnpackStore::from_bytes(Some(bytes));
 
         // Load only base parameters, even when LoRA is active.
@@ -129,7 +126,7 @@ impl Model {
         self.inner = lora::attach(self.inner.clone().fork(&self.device), config);
     }
 
-    pub fn load_lora_from_weights(&mut self, weights: &mut impl Read, config: LoraConfig) {
+    pub fn load_lora_from_weights(&mut self, weights: Vec<u8>, config: LoraConfig) {
         self.inner = lora_weights::load(weights, config, &self.inner, &self.device);
     }
 

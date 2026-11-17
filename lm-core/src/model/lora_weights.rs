@@ -30,14 +30,12 @@ fn factors(record: ModuleRecord, layers: usize) -> Result<ModuleRecord, RecordEr
 /// Partial loading leaves omitted factors at their initial values and preserves base weights.
 /// Panics on I/O or Burn record errors; the supplied configuration sets rank and alpha.
 pub fn load(
-    weights: &mut impl Read,
+    weights: Vec<u8>,
     config: LoraConfig,
     base: &ModelInner,
     device: &burn::prelude::Device,
 ) -> ModelInner {
-    let mut data = Vec::new();
-    weights.read_to_end(&mut data).unwrap();
-    let record = ModuleRecord::from_bytes(Bytes::from_bytes_vec(data)).unwrap();
+    let record = ModuleRecord::from_bytes(Bytes::from_bytes_vec(weights)).unwrap();
     let record = factors(record, base.transformer.layers.len()).unwrap();
     lora::attach(base.clone().fork(device), config).load_record(record.allow_partial(true))
 }

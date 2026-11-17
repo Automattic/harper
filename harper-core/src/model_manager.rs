@@ -65,7 +65,7 @@ impl ModelManager {
 
     pub fn load_model(&mut self, name: String, weights: Vec<u8>, config: ModelConfig) {
         let mut model = Model::new_cpu(config, false);
-        model.load_from_weights(&mut Cursor::new(weights));
+        model.load_from_weights(weights);
 
         self.models.insert(name, model);
     }
@@ -105,10 +105,7 @@ impl ModelManager {
         if let Some(lora_name) = &config.lora {
             let lora = self.loras.get(lora_name).unwrap();
 
-            model.load_lora_from_weights(
-                &mut Cursor::new(lora.weights.clone()),
-                lora.config.clone(),
-            );
+            model.load_lora_from_weights(lora.weights.clone(), lora.config.clone());
         }
 
         let rewrite = String::from_utf8_lossy_owned(model.completion(
