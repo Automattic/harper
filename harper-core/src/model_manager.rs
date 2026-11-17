@@ -111,13 +111,12 @@ impl ModelManager {
             );
         }
 
-        let mut full_completion = String::from_utf8_lossy_owned(model.completion(
+        let rewrite = String::from_utf8_lossy_owned(model.completion(
             context,
             &config.sampling_config,
             |_| {},
             usize::MAX,
         ));
-        let rewrite = full_completion.split_off(context.len());
 
         if config.lora.is_some() {
             model.unload_lora();
