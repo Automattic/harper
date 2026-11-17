@@ -262,10 +262,15 @@ impl Model {
         // At each position
         let mut depths = Vec::with_capacity(positions.len());
 
-        for pos in &positions {
+        for pos in positions.iter() {
             let mut depth = 1;
 
             loop {
+                if depth > *pos {
+                    depths.push(depth);
+                    break;
+                }
+
                 let matched = if let Some(t) = input.get(pos - depth) {
                     if let Some(t_e) = input.get(input.len() - 1 - depth) {
                         t == t_e
