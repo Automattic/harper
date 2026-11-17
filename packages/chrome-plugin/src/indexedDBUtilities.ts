@@ -1,13 +1,15 @@
-const storeName = 'uploads';
-
-/** Run one operation on the temporary upload store. Resolve only after commit. */
-export async function withUploadStore<T>(
+/** Access temporary uploads or installed archives. Resolve only after the transaction commits. */
+export async function withWeirpackStore<T>(
+	storeName: 'uploads' | 'installed',
 	mode: IDBTransactionMode,
 	operation: (store: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T> {
 	const db = await new Promise<IDBDatabase>((resolve, reject) => {
-		const open = indexedDB.open('harper-weirpack-transfer', 1);
-		open.onupgradeneeded = () => open.result.createObjectStore(storeName);
+		const open = indexedDB.open('harper-weirpack-transfer', 2);
+		open.onupgradeneeded = ({ oldVersion }) => {
+			if (oldVersion < 1) open.result.createObjectStore('uploads');
+			open.result.createObjectStore('installed');
+		};
 		open.onsuccess = () => resolve(open.result);
 		open.onerror = () => reject(open.error);
 	});
@@ -21,6 +23,13 @@ export async function withUploadStore<T>(
 	} finally {
 		db.close();
 	}
+}
+
+export function withUploadStore<T>(
+	mode: IDBTransactionMode,
+	operation: (store: IDBObjectStore) => IDBRequest<T>,
+) {
+	return withWeirpackStore('uploads', mode, operation);
 }
 
 export function deleteUpload(id: string) {

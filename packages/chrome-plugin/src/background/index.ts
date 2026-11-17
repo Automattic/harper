@@ -6,7 +6,7 @@ import {
 	unpackWeirpackBytes,
 } from 'harper.js';
 import { type UnpackedLintGroups, unpackLint } from 'lint-framework';
-import { deleteUpload, withUploadStore } from '../indexedDBUtilities';
+import { deleteUpload, withUploadStore, withWeirpackStore } from '../indexedDBUtilities';
 import type { PopupState } from '../PopupState';
 import {
 	ActivationKey,
@@ -64,6 +64,9 @@ import { detectBrowserDialect } from './detectDialect';
 
 console.log('background is running');
 
+// Discard obsolete base64 installs without reading their archive bytes.
+void chrome.storage.local.remove(['weirpacks', 'weirpackMetadata']);
+
 chrome.runtime.onInstalled.addListener((details) => {
 	if (details.reason === chrome.runtime.OnInstalledReason.INSTALL) {
 		chrome.runtime.setUninstallURL('https://writewithharper.com/uninstall-browser-extension');
@@ -109,7 +112,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
 });
 
 let linter: LocalLinter;
-const WEIRPACKS_KEY = 'weirpacks';
+const WEIRPACKS_KEY = 'installedWeirpackMetadata';
 const linterStorageKeys = [
 	'dialect',
 	'ignoredLints',
@@ -620,16 +623,7 @@ async function handleSetReviewed(req: SetReviewedRequest): Promise<UnitResponse>
 }
 
 async function handleGetWeirpacks(): Promise<GetWeirpacksResponse> {
-	const stored = await getStoredWeirpacks();
-	const weirpacks: WeirpackMeta[] = stored.map((item) => ({
-		id: item.id,
-		name: item.name,
-		filename: item.filename,
-		version: item.version,
-		installedAt: item.installedAt,
-	}));
-
-	return { kind: 'getWeirpacks', weirpacks };
+	return { kind: 'getWeirpacks', weirpacks: await getStoredWeirpacks() };
 }
 
 async function handleAddWeirpack(
@@ -646,7 +640,7 @@ async function handleAddWeirpack(
 			}
 			await installStagedWeirpack(req.filename, req.uploadId);
 		} else {
-			await installWeirpack(req.filename, Uint8Array.from(req.bytes));
+			await installWeirpack(req.filename, new Blob([Uint8Array.from(req.bytes)]));
 		}
 		return { kind: 'addWeirpack', success: true };
 	} catch (error) {
@@ -659,14 +653,15 @@ async function installStagedWeirpack(filename: string, id: string): Promise<void
 	try {
 		const file = await withUploadStore('readonly', (store) => store.get(id));
 		if (!(file instanceof Blob)) throw new Error('Staged Weirpack not found.');
-		await installWeirpack(filename, new Uint8Array(await file.arrayBuffer()));
+		await installWeirpack(filename, file);
 	} finally {
 		await deleteUpload(id);
 	}
 }
 
-async function installWeirpack(filename: string, bytes: Uint8Array): Promise<void> {
+async function installWeirpack(filename: string, file: Blob): Promise<void> {
 	await ensureLinterReady();
+	const bytes = new Uint8Array(await file.arrayBuffer());
 	const failures = await linter.loadWeirpackFromBytes(bytes);
 	if (failures !== undefined) {
 		throw new Error(
@@ -686,16 +681,13 @@ async function installWeirpack(filename: string, bytes: Uint8Array): Promise<voi
 			? candidateVersion.trim()
 			: null;
 
-	const current = await getStoredWeirpacks();
-	current.push({
-		id: createWeirpackId(),
+	await persistWeirpack(file, {
+		id: crypto.randomUUID(),
 		name,
 		filename,
 		version,
 		installedAt: new Date().toISOString(),
-		bytesBase64: bytesToBase64(bytes),
 	});
-	await setStoredWeirpacks(current);
 }
 
 async function handleRemoveWeirpack(req: RemoveWeirpackRequest): Promise<UnitResponse> {
@@ -703,8 +695,9 @@ async function handleRemoveWeirpack(req: RemoveWeirpackRequest): Promise<UnitRes
 	const current = await getStoredWeirpacks();
 	const next = current.filter((item) => item.id !== req.id);
 	await setStoredWeirpacks(next);
+	await withWeirpackStore('installed', 'readwrite', (store) => store.delete(req.id));
 
-	initializeLinter(await linter.getDialect());
+	await initializeLinter(await linter.getDialect());
 	return createUnitResponse();
 }
 
@@ -951,39 +944,27 @@ async function setReviewed(reviewed: boolean): Promise<void> {
 	await chrome.storage.local.set({ reviewed });
 }
 
-type StoredWeirpack = WeirpackMeta & {
-	bytesBase64: string;
-};
-
-function createWeirpackId(): string {
-	return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
-}
-
-function bytesToBase64(bytes: Uint8Array): string {
-	let binary = '';
-	for (const byte of bytes) {
-		binary += String.fromCharCode(byte);
+/** Commit the archive before publishing its metadata. Delete it if publication fails. */
+async function persistWeirpack(file: Blob, meta: WeirpackMeta): Promise<void> {
+	await withWeirpackStore('installed', 'readwrite', (store) => store.add(file, meta.id));
+	try {
+		await setStoredWeirpacks([...(await getStoredWeirpacks()), meta]);
+	} catch (error) {
+		await withWeirpackStore('installed', 'readwrite', (store) => store.delete(meta.id));
+		throw error;
 	}
-	return btoa(binary);
 }
 
-function base64ToBytes(encoded: string): Uint8Array {
-	const binary = atob(encoded);
-	const bytes = new Uint8Array(binary.length);
-	for (let i = 0; i < binary.length; i++) {
-		bytes[i] = binary.charCodeAt(i);
-	}
-	return bytes;
-}
-
-async function setStoredWeirpacks(weirpacks: StoredWeirpack[]): Promise<void> {
+async function setStoredWeirpacks(weirpacks: WeirpackMeta[]): Promise<void> {
 	linterHasPersistedState = true;
-	await chrome.storage.local.set({ [WEIRPACKS_KEY]: weirpacks });
+	await chrome.storage.local.set({
+		[WEIRPACKS_KEY]: weirpacks,
+	});
 }
 
-async function getStoredWeirpacks(): Promise<StoredWeirpack[]> {
+async function getStoredWeirpacks(): Promise<WeirpackMeta[]> {
 	const response = await chrome.storage.local.get({
-		[WEIRPACKS_KEY]: [] as StoredWeirpack[],
+		[WEIRPACKS_KEY]: [] as WeirpackMeta[],
 	});
 	const value = response[WEIRPACKS_KEY];
 	return Array.isArray(value) ? value : [];
@@ -993,7 +974,11 @@ async function loadStoredWeirpacksIntoLinter(): Promise<void> {
 	const weirpacks = await getStoredWeirpacks();
 	for (const weirpack of weirpacks) {
 		try {
-			const failures = await linter.loadWeirpackFromBytes(base64ToBytes(weirpack.bytesBase64));
+			const file = await withWeirpackStore('installed', 'readonly', (store) =>
+				store.get(weirpack.id),
+			);
+			if (!(file instanceof Blob)) throw new Error('Installed Weirpack not found.');
+			const failures = await linter.loadWeirpackFromBytes(new Uint8Array(await file.arrayBuffer()));
 			if (failures !== undefined) {
 				console.error(`Stored Weirpack ${weirpack.name} failed tests`, failures);
 			}
