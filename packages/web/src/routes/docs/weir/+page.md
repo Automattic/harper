@@ -342,6 +342,65 @@ Example:
 }
 ```
 
+The optional `model_configs` field maps configuration names to inference configurations.
+If the field is absent, the configuration map is empty. Each configuration contains a
+`base_model` string, an optional `lora` string, and a `sampling_config` object.
+The manifest stores these values only. It does not check model references or load models.
+
+For example, a manifest can include:
+
+```json
+{
+  "author": "Ada Lovelace",
+  "version": "1.0.0",
+  "description": "Comma correction configurations.",
+  "license": "MIT",
+  "model_configs": {
+    "fix-commas": {
+      "base_model": "base",
+      "lora": "remove_commas",
+      "sampling_config": {
+        "top_p": 0.01,
+        "dry_allowed_length": 200,
+        "dry_multiplier": 2.0,
+        "dry_base": 2.0,
+        "temperature": 0.65
+      }
+    }
+  }
+}
+```
+
+### Model resources
+
+Model weights and configurations can be included at the archive root:
+
+```text
+manifest.json
+models/
+  base.bpk
+  base.json
+loras/
+  remove_commas.bpk
+  remove_commas.json
+```
+
+Each `.bpk` file needs a `.json` file with the same filename stem in the same directory.
+The JSON must contain an `lm_core::ModelConfig` for a base model or an
+`lm_core::LoraConfig` for a LoRA. Only files directly inside these directories are used.
+Manifest references use filename stems without extensions, such as `base` and `remove_commas`.
+Models and LoRAs have separate name spaces.
+
+In Rust, `Weirpack::to_model_manager()` loads the base models and stores the LoRAs,
+then registers the manifest's inference configurations. It returns an error for a
+missing paired file, invalid JSON, or an inference configuration with an unavailable
+model or LoRA reference. Pair checks occur during conversion, not archive reading.
+A pack without resources or inference configurations produces an empty manager.
+Invalid weight data can panic in the underlying model loader.
+
+Archive reading and writing preserve resource bytes without loading models.
+This does not automatically enable model use in integrations that only load Weir rules.
+
 ### Loading
 
 In `harper-cli`, use `--weirpack` to load one or more packs at lint time:
