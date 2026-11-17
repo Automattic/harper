@@ -389,8 +389,7 @@ async function handleWeirpackUpload(event: Event) {
 	weirpackBusy = true;
 	try {
 		for (const file of files) {
-			const bytes = new Uint8Array(await file.arrayBuffer());
-			await ProtocolClient.addWeirpack(file.name, bytes);
+			await ProtocolClient.addWeirpack(file);
 		}
 		await refreshWeirpacks();
 		statusMessage = 'Weirpack uploaded.';

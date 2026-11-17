@@ -6,11 +6,13 @@ import {
 	unpackWeirpackBytes,
 } from 'harper.js';
 import { type UnpackedLintGroups, unpackLint } from 'lint-framework';
+import { deleteUpload, withUploadStore } from '../indexedDBUtilities';
 import type { PopupState } from '../PopupState';
 import {
 	ActivationKey,
 	type AddToUserDictionaryRequest,
 	type AddWeirpackRequest,
+	type AddWeirpackResponse,
 	type ClearIgnoredLintsResponse,
 	createUnitResponse,
 	type GetActivationKeyResponse,
@@ -299,7 +301,7 @@ function handleRequest(message: Request, sender?: chrome.runtime.MessageSender):
 		case 'getWeirpacks':
 			return handleGetWeirpacks();
 		case 'addWeirpack':
-			return handleAddWeirpack(message);
+			return handleAddWeirpack(message, sender);
 		case 'removeWeirpack':
 			return handleRemoveWeirpack(message);
 	}
@@ -630,9 +632,41 @@ async function handleGetWeirpacks(): Promise<GetWeirpacksResponse> {
 	return { kind: 'getWeirpacks', weirpacks };
 }
 
-async function handleAddWeirpack(req: AddWeirpackRequest): Promise<UnitResponse> {
+async function handleAddWeirpack(
+	req: AddWeirpackRequest,
+	sender?: chrome.runtime.MessageSender,
+): Promise<AddWeirpackResponse> {
+	try {
+		if (req.uploadId !== undefined) {
+			if (
+				sender?.id !== chrome.runtime.id ||
+				sender.url !== chrome.runtime.getURL('options.html')
+			) {
+				throw new Error('Only the options page can transfer a staged Weirpack.');
+			}
+			await installStagedWeirpack(req.filename, req.uploadId);
+		} else {
+			await installWeirpack(req.filename, Uint8Array.from(req.bytes));
+		}
+		return { kind: 'addWeirpack', success: true };
+	} catch (error) {
+		return { kind: 'addWeirpack', success: false, error: String(error) };
+	}
+}
+
+/** Read the staged archive and delete its row after the installation attempt. */
+async function installStagedWeirpack(filename: string, id: string): Promise<void> {
+	try {
+		const file = await withUploadStore('readonly', (store) => store.get(id));
+		if (!(file instanceof Blob)) throw new Error('Staged Weirpack not found.');
+		await installWeirpack(filename, new Uint8Array(await file.arrayBuffer()));
+	} finally {
+		await deleteUpload(id);
+	}
+}
+
+async function installWeirpack(filename: string, bytes: Uint8Array): Promise<void> {
 	await ensureLinterReady();
-	const bytes = Uint8Array.from(req.bytes);
 	const failures = await linter.loadWeirpackFromBytes(bytes);
 	if (failures !== undefined) {
 		throw new Error(
@@ -646,7 +680,7 @@ async function handleAddWeirpack(req: AddWeirpackRequest): Promise<UnitResponse>
 	const name =
 		typeof candidateName === 'string' && candidateName.trim().length > 0
 			? candidateName.trim()
-			: req.filename;
+			: filename;
 	const version =
 		typeof candidateVersion === 'string' && candidateVersion.trim().length > 0
 			? candidateVersion.trim()
@@ -656,14 +690,12 @@ async function handleAddWeirpack(req: AddWeirpackRequest): Promise<UnitResponse>
 	current.push({
 		id: createWeirpackId(),
 		name,
-		filename: req.filename,
+		filename,
 		version,
 		installedAt: new Date().toISOString(),
 		bytesBase64: bytesToBase64(bytes),
 	});
 	await setStoredWeirpacks(current);
-
-	return createUnitResponse();
 }
 
 async function handleRemoveWeirpack(req: RemoveWeirpackRequest): Promise<UnitResponse> {

@@ -59,7 +59,8 @@ export type Response =
 	| GetInstalledOnResponse
 	| GetReviewedResponse
 	| PostFormDataResponse
-	| GetWeirpacksResponse;
+	| GetWeirpacksResponse
+	| AddWeirpackResponse;
 
 export type LintRequest = {
 	kind: 'lint';
@@ -348,11 +349,16 @@ export type GetWeirpacksResponse = {
 	weirpacks: WeirpackMeta[];
 };
 
-export type AddWeirpackRequest = {
-	kind: 'addWeirpack';
-	filename: string;
-	bytes: number[];
-};
+/** Send small archives inline, or identify a large archive staged in extension IndexedDB. */
+export type AddWeirpackRequest = { kind: 'addWeirpack'; filename: string } & (
+	| { bytes: number[]; uploadId?: never }
+	| { uploadId: string; bytes?: never }
+);
+
+export type AddWeirpackResponse = { kind: 'addWeirpack' } & (
+	| { success: true }
+	| { success: false; error: string }
+);
 
 export type RemoveWeirpackRequest = {
 	kind: 'removeWeirpack';

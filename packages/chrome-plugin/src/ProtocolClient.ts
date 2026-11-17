@@ -1,7 +1,14 @@
 import type { Dialect, LintConfig, LintOptions, StructuredLintConfig } from 'harper.js';
 import type { UnpackedLintGroups } from 'lint-framework';
 import { LRUCache } from 'lru-cache';
-import type { ActivationKey, Hotkey, WeirpackMeta } from './protocol';
+import { deleteUpload, withUploadStore } from './indexedDBUtilities';
+import type {
+	ActivationKey,
+	AddWeirpackRequest,
+	AddWeirpackResponse,
+	Hotkey,
+	WeirpackMeta,
+} from './protocol';
 
 export default class ProtocolClient {
 	private static readonly lintCache = new LRUCache<string, Promise<UnpackedLintGroups>>({
@@ -220,13 +227,37 @@ export default class ProtocolClient {
 		return (await chrome.runtime.sendMessage({ kind: 'getWeirpacks' })).weirpacks;
 	}
 
-	public static async addWeirpack(filename: string, bytes: Uint8Array): Promise<void> {
-		this.lintCache.clear();
-		await chrome.runtime.sendMessage({
-			kind: 'addWeirpack',
-			filename,
-			bytes: Array.from(bytes),
+	/** Commit the file before sending its ID. Time-ordered keys allow cleanup without reading old files. */
+	private static async stageWeirpack(file: File): Promise<string> {
+		const id = `${new Date().toISOString()}:${crypto.randomUUID()}`;
+		const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+		await withUploadStore('readwrite', (store) => {
+			store.delete(IDBKeyRange.upperBound(yesterday));
+			return store.add(file, id);
 		});
+		return id;
+	}
+
+	/** Send files up to 1 MiB inline. For larger files, send only the committed staging ID. */
+	public static async addWeirpack(file: File): Promise<void> {
+		this.lintCache.clear();
+
+		const payload =
+			file.size > 1024 * 1024
+				? { uploadId: await this.stageWeirpack(file) }
+				: { bytes: Array.from(new Uint8Array(await file.arrayBuffer())) };
+		const request: AddWeirpackRequest = { kind: 'addWeirpack', filename: file.name, ...payload };
+
+		let response: AddWeirpackResponse | undefined;
+		try {
+			response = await chrome.runtime.sendMessage(request);
+			if (!response) throw new Error('No Weirpack upload response.');
+		} catch (error) {
+			if (payload.uploadId) await deleteUpload(payload.uploadId);
+			throw error;
+		}
+
+		if (!response.success) throw new Error(response.error);
 	}
 
 	public static async removeWeirpack(id: string): Promise<void> {
