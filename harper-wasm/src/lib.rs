@@ -630,6 +630,9 @@ impl Suggestion {
             harper_core::linting::Suggestion::Remove => "".to_string(),
             harper_core::linting::Suggestion::ReplaceWith(chars) => chars.iter().collect(),
             harper_core::linting::Suggestion::InsertAfter(chars) => chars.iter().collect(),
+            harper_core::linting::Suggestion::ReplaceWithAutoregressiveResult(_) => {
+                "ERROR".chars().collect()
+            }
         }
     }
 
@@ -638,6 +641,9 @@ impl Suggestion {
             harper_core::linting::Suggestion::Remove => SuggestionKind::Remove,
             harper_core::linting::Suggestion::ReplaceWith(_) => SuggestionKind::Replace,
             harper_core::linting::Suggestion::InsertAfter(_) => SuggestionKind::InsertAfter,
+            harper_core::linting::Suggestion::ReplaceWithAutoregressiveResult(_) => {
+                SuggestionKind::Replace
+            }
         }
     }
 }
