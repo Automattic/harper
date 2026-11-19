@@ -104,7 +104,7 @@ impl Model {
     }
 
     pub fn load_from_weights(&mut self, weights: Vec<u8>) {
-        let bytes = Bytes::from_bytes_vec(weights);
+        let bytes = Bytes::from_bytes_vec(weights).shared();
         let mut store = BurnpackStore::from_bytes(Some(bytes));
 
         // Load only base parameters, even when LoRA is active.
