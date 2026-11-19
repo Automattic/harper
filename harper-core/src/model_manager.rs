@@ -1,7 +1,8 @@
-use std::io::Cursor;
+use std::num::NonZeroUsize;
 
 use foldhash::{HashMap, HashMapExt};
 use lm_core::{LoraConfig, Model, ModelConfig, SamplingConfig};
+use lru::LruCache;
 use serde::{Deserialize, Serialize};
 
 use crate::linting::{Lint, Suggestion};
@@ -24,6 +25,7 @@ pub struct ModelManager {
     models: HashMap<String, Model>,
     loras: HashMap<String, Lora>,
     configs: HashMap<String, InferenceConfig>,
+    rewrites: LruCache<(String, String), String>,
 }
 
 impl ModelManager {
@@ -32,6 +34,7 @@ impl ModelManager {
             models: HashMap::new(),
             loras: HashMap::new(),
             configs: HashMap::new(),
+            rewrites: LruCache::new(NonZeroUsize::new(1024).unwrap()),
         }
     }
 
@@ -67,11 +70,15 @@ impl ModelManager {
         let mut model = Model::new_cpu(config, false);
         model.load_from_weights(weights);
 
-        self.models.insert(name, model);
+        if self.models.insert(name, model).is_some() {
+            self.rewrites.clear();
+        }
     }
 
     pub fn load_lora(&mut self, name: String, weights: Vec<u8>, config: LoraConfig) {
-        self.loras.insert(name, Lora { weights, config });
+        if self.loras.insert(name, Lora { weights, config }).is_some() {
+            self.rewrites.clear();
+        }
     }
 
     /// Loads an inference configuration. Will return true if the operation succeeded.
@@ -88,17 +95,24 @@ impl ModelManager {
             }
         }
 
-        self.configs.insert(name, config);
+        if self.configs.insert(name, config).is_some() {
+            self.rewrites.clear();
+        }
 
         true
     }
 
+    /// Reuses a cached rewrite for the same configuration name and exact input text.
     pub fn generate_replacement(
-        &self,
+        &mut self,
         inference_config_name: &str,
         context: &str,
     ) -> Option<String> {
         let config = self.configs.get(inference_config_name)?;
+        let key = (inference_config_name.to_owned(), context.to_owned());
+        if let Some(rewrite) = self.rewrites.get(&key) {
+            return Some(rewrite.clone());
+        }
 
         let mut model: Model = self.models.get(&config.base_model).unwrap().to_owned();
 
@@ -119,12 +133,13 @@ impl ModelManager {
             model.unload_lora();
         }
 
+        self.rewrites.put(key, rewrite.clone());
         Some(rewrite)
     }
 
     /// Turn all suggestions in a lint into suggestions that no longer require access to a model.
     /// Returns true if the operation succeeded and false otherwise.
-    pub fn materialize_suggestions(&self, lint: &mut Lint, source: &[char]) -> bool {
+    pub fn materialize_suggestions(&mut self, lint: &mut Lint, source: &[char]) -> bool {
         let mut suggestions = Vec::with_capacity(lint.suggestions.len());
 
         for suggestion in lint.suggestions.iter() {
@@ -132,10 +147,14 @@ impl ModelManager {
                 let replacement = self.generate_replacement(config, &lint.get_str(source));
 
                 if let Some(replacement) = replacement {
-                    suggestions.push(Suggestion::ReplaceWith(replacement.chars().collect()));
+                    suggestions.push(Suggestion::ReplaceWith(
+                        replacement.chars().skip_while(|c| *c == '\n').collect(),
+                    ));
                 } else {
                     return false;
                 }
+            } else {
+                suggestions.push(suggestion.clone());
             }
         }
 
