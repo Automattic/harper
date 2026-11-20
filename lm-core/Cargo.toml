@@ -9,7 +9,7 @@ default = []
 train = ["burn/train", "dep:parquet"]
 
 [dependencies]
-burn = { version = "0.22.0", features = ["flex", "store"] }
+burn = { version = "0.22.0", default-features = false, features = ["std", "flex", "store"] }
 burn-pack = "0.22.0"
 parquet = { version = "60.0.0", optional = true }
 rand = "0.10.3"
