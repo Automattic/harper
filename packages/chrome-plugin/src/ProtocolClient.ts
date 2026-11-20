@@ -6,7 +6,9 @@ import type {
 	ActivationKey,
 	AddWeirpackRequest,
 	AddWeirpackResponse,
+	DomainStatus,
 	Hotkey,
+	SetDomainStatusResponse,
 	WeirpackMeta,
 } from './protocol';
 
@@ -73,6 +75,7 @@ export default class ProtocolClient {
 	}
 
 	public static async setDialect(dialect: Dialect): Promise<void> {
+		this.lintCache.clear();
 		await chrome.runtime.sendMessage({ kind: 'setDialect', dialect });
 	}
 
@@ -104,7 +107,6 @@ export default class ProtocolClient {
 	}
 
 	public static async getDomainEnabled(domain: string): Promise<boolean> {
-		this.lintCache.clear();
 		return (await chrome.runtime.sendMessage({ kind: 'getDomainStatus', domain })).enabled;
 	}
 
@@ -117,16 +119,33 @@ export default class ProtocolClient {
 		enabled: boolean,
 		overrideValue = true,
 	): Promise<void> {
-		await chrome.runtime.sendMessage({
+		const response = (await chrome.runtime.sendMessage({
 			kind: 'setDomainStatus',
 			enabled,
 			domain,
 			overrideValue,
-		});
+		})) as SetDomainStatusResponse;
+
+		if (response.changed) {
+			this.lintCache.clear();
+		}
+	}
+
+	public static async getConfiguredDomains(): Promise<DomainStatus[]> {
+		return (await chrome.runtime.sendMessage({ kind: 'getConfiguredDomains' })).domains;
+	}
+
+	public static async setDefaultDomainsEnabled(enabled: boolean): Promise<void> {
+		this.lintCache.clear();
+		await chrome.runtime.sendMessage({ kind: 'setDefaultDomainsStatus', enabled });
+	}
+
+	public static async resetDomain(domain: string): Promise<void> {
+		this.lintCache.clear();
+		await chrome.runtime.sendMessage({ kind: 'resetDomain', domain });
 	}
 
 	public static async getDefaultEnabled(): Promise<boolean> {
-		this.lintCache.clear();
 		return (await chrome.runtime.sendMessage({ kind: 'getDefaultStatus' })).enabled;
 	}
 
@@ -135,6 +154,7 @@ export default class ProtocolClient {
 	}
 
 	public static async setDefaultEnabled(enabled: boolean): Promise<void> {
+		this.lintCache.clear();
 		await chrome.runtime.sendMessage({ kind: 'setDefaultStatus', enabled });
 	}
 

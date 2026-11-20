@@ -1,6 +1,6 @@
 [package]
 name = "harper-wasm"
-version = "3.2.0"
+version = "3.3.0"
 edition = "2024"
 publish = false
 repository = "https://github.com/automattic/harper"
@@ -29,7 +29,8 @@ getrandom04 = { package = "getrandom", version = "0.4", default-features = false
 sysinfo = { version = "0.39.5", default-features = false, features = [ "system" ] }
 
 [features]
-default = ["typst", "thesaurus"]
+default = ["typst", "thesaurus", "context-ranking"]
 typst = ["dep:harper-typst"]
 thesaurus = ["harper-core/thesaurus"]
+context-ranking = ["harper-core/context-ranking"]
 bench = []
