@@ -1,4 +1,10 @@
-import type { Dialect, LintConfig, LintOptions, StructuredLintConfig } from 'harper.js';
+import {
+	type Dialect,
+	type LintConfig,
+	type LintOptions,
+	type StructuredLintConfig,
+	SuggestionKind,
+} from 'harper.js';
 import type { UnpackedLintGroups } from 'lint-framework';
 import { LRUCache } from 'lru-cache';
 import { deleteUpload, withUploadStore } from './indexedDBUtilities';
@@ -39,9 +45,23 @@ export default class ProtocolClient {
 		const key = this.cacheKey(text, domain, options);
 		let p = this.lintCache.get(key);
 		if (!p) {
-			p = chrome.runtime
-				.sendMessage({ kind: 'lint', text, domain, options })
-				.then((r) => r.lints as UnpackedLintGroups);
+			p = chrome.runtime.sendMessage({ kind: 'lint', text, domain, options }).then((r) => {
+				const lints = r.lints as UnpackedLintGroups;
+				// Retry pending results on a later poll, but leave time for the idle task.
+				// Do not restore an entry cleared by a configuration change while awaiting RPC.
+				if (
+					p &&
+					this.lintCache.peek(key) === p &&
+					Object.values(lints).some((group) =>
+						group.some((lint) =>
+							lint.suggestions.some((suggestion) => suggestion.kind === SuggestionKind.Pending),
+						),
+					)
+				) {
+					this.lintCache.set(key, p, { ttl: 2000 });
+				}
+				return lints;
+			});
 			this.lintCache.set(key, p);
 		}
 		return p;

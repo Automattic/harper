@@ -23,6 +23,12 @@ export default interface Linter {
 	/** Lint the provided text, maintaining the relationship with the source rule. */
 	organizedLints(text: string, options?: LintOptions): Promise<Record<string, Lint[]>>;
 
+	/** Perform deferred internal work when the host is idle.
+	 * Returns true if more work remains. Work can block the execution thread and cannot
+	 * be interrupted. Allow the event loop to process input between calls.
+	 * The tasks performed are an implementation detail and may change. */
+	doBackgroundTasks(): Promise<boolean>;
+
 	/** Apply a suggestion from a lint to text, returning the changed text. */
 	applySuggestion(text: string, lint: Lint, suggestion: Suggestion): Promise<string>;
 

@@ -80,6 +80,14 @@ export default class LocalLinter implements Linter {
 		return output;
 	}
 
+	/** Perform deferred internal work on this thread. Returns whether more work remains. */
+	async doBackgroundTasks(): Promise<boolean> {
+		if (this.disposed) return false;
+		const inner = await this.inner;
+		if (this.disposed) return false;
+		return inner.do_background_tasks();
+	}
+
 	async applySuggestion(text: string, lint: Lint, suggestion: Suggestion): Promise<string> {
 		const inner = await this.inner;
 		return inner.apply_suggestion(text, lint, suggestion);

@@ -2,6 +2,7 @@
 
 #[cfg(feature = "bench")]
 mod bench;
+mod rewrite_store;
 
 use std::collections::HashMap;
 use std::convert::Into;
@@ -20,6 +21,7 @@ use harper_core::{
 use harper_core::{DialectFlags, RegexMasker};
 use harper_core::{ModelManager, remove_overlaps_map};
 use harper_stats::{Record, RecordKind, Stats};
+use rewrite_store::RewriteStore;
 use serde::{Deserialize, Serialize};
 use serde_wasm_bindgen::Serializer;
 use wasm_bindgen::JsValue;
@@ -120,6 +122,7 @@ pub struct Linter {
     dialect: Dialect,
     stats: Stats,
     model_manager: ModelManager,
+    rewrite_store: RewriteStore,
 }
 
 #[derive(Serialize)]
@@ -146,6 +149,7 @@ impl Linter {
             dialect,
             stats: Stats::default(),
             model_manager: ModelManager::new(),
+            rewrite_store: RewriteStore::new(),
         }
     }
 
@@ -376,18 +380,19 @@ impl Linter {
         let mut lints =
             self.with_curated_config(|lint_group| lint_group.organized_lints(&document));
 
-        for lint in lints
-            .iter_mut()
-            .map(|(_, lints)| lints.iter_mut())
-            .flatten()
-        {
-            self.model_manager.materialize_suggestions(lint, &source);
-        }
-
         for value in lints.values_mut() {
             self.ignored_lints.remove_ignored(value, &document);
         }
 
+        for lint in lints.values_mut().flatten() {
+            self.rewrite_store.resolve(lint, &source, |config, text| {
+                self.model_manager.cached_replacement(config, text)
+            });
+        }
+        // Ignore hashes include suggestions. Honor dismissals of both pending and ready lints.
+        for value in lints.values_mut() {
+            self.ignored_lints.remove_ignored(value, &document);
+        }
         if dedup {
             remove_overlaps_map(&mut lints);
         }
@@ -427,10 +432,13 @@ impl Linter {
 
         let mut lints = self.with_curated_config(|lint_group| lint_group.lint(&document));
 
-        for lint in lints.iter_mut() {
-            self.model_manager.materialize_suggestions(lint, &source);
+        self.ignored_lints.remove_ignored(&mut lints, &document);
+        for lint in &mut lints {
+            self.rewrite_store.resolve(lint, &source, |config, text| {
+                self.model_manager.cached_replacement(config, text)
+            });
         }
-
+        // Ignore hashes include suggestions. Honor dismissals of both pending and ready lints.
         self.ignored_lints.remove_ignored(&mut lints, &document);
         if dedup {
             remove_overlaps(&mut lints);
@@ -440,6 +448,15 @@ impl Linter {
             .into_iter()
             .map(|l| create_lint(l, &source, language))
             .collect()
+    }
+
+    /// Perform deferred internal work synchronously when the host is idle.
+    /// Returns whether more work remains. Call only when blocking the host is acceptable;
+    /// work cannot be interrupted. Allow the host to process input between calls.
+    /// The tasks performed are an implementation detail and may change.
+    pub fn do_background_tasks(&mut self) -> bool {
+        self.rewrite_store
+            .run_one(|config, text| self.model_manager.generate_replacement(config, text))
     }
 
     /// Export the linter's ignored lints as a privacy-respecting JSON list of hashes.
@@ -509,6 +526,12 @@ impl Linter {
         lint: &Lint,
         suggestion: &Suggestion,
     ) -> Result<String, String> {
+        if matches!(
+            suggestion.inner,
+            harper_core::linting::Suggestion::ReplaceWithAutoregressiveResult(_)
+        ) {
+            return Ok(source_text);
+        }
         let mut source: Vec<_> = source_text.chars().collect();
 
         let doc = Document::new_from_chars(
@@ -571,15 +594,19 @@ impl Linter {
             return Ok(value);
         }
 
-        if let Some(dict) = pack.load_dictionary().map_err(|err| err.to_string())? {
+        let dict = pack.load_dictionary().map_err(|err| err.to_string())?;
+        let models = pack.to_model_manager().map_err(|err| err.to_string())?;
+        let group = pack.to_lint_group().map_err(|err| err.to_string())?;
+        if !self.model_manager.merge(models) {
+            return Err("Weirpack model names conflict with installed models.".to_owned());
+        }
+        self.rewrite_store.clear();
+
+        if let Some(dict) = dict {
             self.weirpack_dictionaries.push(Arc::new(dict));
             self.synchronize_lint_dict();
         }
 
-        self.model_manager
-            .merge(pack.to_model_manager().map_err(|err| err.to_string())?);
-
-        let group = pack.to_lint_group().map_err(|err| err.to_string())?;
         self.lint_group.merge_from(group);
         Ok(JsValue::UNDEFINED)
     }
@@ -614,6 +641,8 @@ pub enum SuggestionKind {
     Remove = 1,
     /// Insert additional text after the error.
     InsertAfter = 2,
+    /// A queued model rewrite. This suggestion must not be applied.
+    Pending = 3,
 }
 
 #[wasm_bindgen]
@@ -623,16 +652,14 @@ impl Suggestion {
     }
 
     /// Get the text that is going to replace the problematic section.
-    /// If [`Self::kind`] is `SuggestionKind::Remove`, this will return an empty
-    /// string.
+    /// If [`Self::kind`] is `SuggestionKind::Remove` or `SuggestionKind::Pending`,
+    /// this returns an empty string. Pending suggestions must not be applied.
     pub fn get_replacement_text(&self) -> String {
         match &self.inner {
             harper_core::linting::Suggestion::Remove => "".to_string(),
             harper_core::linting::Suggestion::ReplaceWith(chars) => chars.iter().collect(),
             harper_core::linting::Suggestion::InsertAfter(chars) => chars.iter().collect(),
-            harper_core::linting::Suggestion::ReplaceWithAutoregressiveResult(_) => {
-                "ERROR".chars().collect()
-            }
+            harper_core::linting::Suggestion::ReplaceWithAutoregressiveResult(_) => String::new(),
         }
     }
 
@@ -642,7 +669,7 @@ impl Suggestion {
             harper_core::linting::Suggestion::ReplaceWith(_) => SuggestionKind::Replace,
             harper_core::linting::Suggestion::InsertAfter(_) => SuggestionKind::InsertAfter,
             harper_core::linting::Suggestion::ReplaceWithAutoregressiveResult(_) => {
-                SuggestionKind::Replace
+                SuggestionKind::Pending
             }
         }
     }
@@ -807,6 +834,73 @@ pub struct OrganizedGroup {
 mod tests {
     use super::*;
     use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
+
+    #[test]
+    fn pending_suggestion_cannot_edit_or_record_stats() {
+        let mut linter = Linter::new(Dialect::American);
+        let source: Vec<_> = "bad".chars().collect();
+        let suggestion = Suggestion::new(
+            harper_core::linting::Suggestion::ReplaceWithAutoregressiveResult("fix".into()),
+        );
+        let lint = create_lint(
+            harper_core::linting::Lint {
+                span: harper_core::Span::new(0, 3),
+                ..Default::default()
+            },
+            &source,
+            Language::Plain,
+        );
+        assert!(matches!(suggestion.kind(), SuggestionKind::Pending));
+        assert_eq!(suggestion.get_replacement_text(), "");
+        assert_eq!(
+            linter
+                .apply_suggestion("bad".into(), &lint, &suggestion)
+                .unwrap(),
+            "bad"
+        );
+        assert!(linter.stats.records.is_empty());
+    }
+
+    #[test]
+    fn both_lint_apis_defer_model_work() {
+        let mut linter = Linter::new(Dialect::American);
+        let rule = harper_core::weir::WeirLinter::new(
+            r#"
+            expr main banana
+            let message "Rewrite this."
+            let description "Test deferred inference."
+            let kind "Style"
+            let strategy "AutoregressiveReplacement"
+            let becomes "missing"
+        "#,
+        )
+        .unwrap()
+        .into_chunk_linter()
+        .ok()
+        .unwrap();
+        linter
+            .lint_group
+            .add_chunk_expr_linter("DeferredTest", rule);
+        linter
+            .lint_group
+            .config
+            .set_rule_enabled("DeferredTest", true);
+        let lints = linter.lint("banana".into(), Language::Plain, false, None, false, false);
+        assert!(lints.iter().any(|lint| {
+            lint.suggestions()
+                .iter()
+                .any(|s| matches!(s.kind(), SuggestionKind::Pending))
+        }));
+        assert!(!linter.do_background_tasks());
+        let groups =
+            linter.organized_lints("banana".into(), Language::Plain, false, None, false, false);
+        assert!(groups.iter().flat_map(|g| &g.lints).any(|lint| {
+            lint.suggestions()
+                .iter()
+                .any(|s| matches!(s.kind(), SuggestionKind::Pending))
+        }));
+        assert!(!linter.do_background_tasks());
+    }
 
     /// Get memory usage for the process with the given PID, in bytes.
     ///

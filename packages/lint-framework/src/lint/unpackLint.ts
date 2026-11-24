@@ -52,6 +52,8 @@ export default async function unpackLint(
 
 export function applySuggestion(text: string, span: UnpackedSpan, sug: UnpackedSuggestion): string {
 	switch (sug.kind) {
+		case SuggestionKind.Pending:
+			return text;
 		case SuggestionKind.Remove:
 			return text.slice(0, span.start) + text.slice(span.end);
 		case SuggestionKind.Replace:

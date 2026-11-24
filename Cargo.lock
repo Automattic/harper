@@ -4939,8 +4939,8 @@ dependencies = [
 name = "harper-context-ranker"
 version = "3.3.0"
 dependencies = [
- "burn",
- "burn-ndarray",
+ "burn 0.19.1",
+ "burn-ndarray 0.19.1",
  "flate2",
  "hashbrown 0.16.1",
  "rand 0.10.3",
@@ -5186,6 +5186,7 @@ dependencies = [
  "harper-core",
  "harper-stats",
  "harper-typst",
+ "lru",
  "once_cell",
  "serde",
  "serde-wasm-bindgen",
@@ -7400,7 +7401,7 @@ dependencies = [
  "rustc_apfloat",
  "slotmap",
  "smallvec",
- "spin 0.10.1",
+ "spin 0.12.3",
  "thiserror 2.0.21",
  "utf8-chars",
 ]

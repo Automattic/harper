@@ -400,6 +400,8 @@ export default class State {
 
 function suggestionToLabel(sug: Suggestion): string {
 	switch (sug.kind()) {
+		case SuggestionKind.Pending:
+			return 'Generating a rewrite...';
 		case SuggestionKind.Remove:
 			return 'Remove';
 		case SuggestionKind.Replace:

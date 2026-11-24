@@ -86,6 +86,7 @@ export default function computeLintBoxes(
 				rule,
 				range: range instanceof Range ? range : undefined,
 				applySuggestion: (sug: UnpackedSuggestion) => {
+					if (sug.kind === SuggestionKind.Pending) return;
 					const current = isFormEl(el)
 						? (el as HTMLInputElement | HTMLTextAreaElement).value
 						: el.innerText;
@@ -108,6 +109,8 @@ function suggestionToReplacementText(
 	source: string,
 ): string {
 	switch (sug.kind) {
+		case SuggestionKind.Pending:
+			return source.slice(span.start, span.end);
 		case SuggestionKind.Replace:
 			return sug.replacement_text;
 		case SuggestionKind.Remove:

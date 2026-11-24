@@ -78,6 +78,12 @@ export default class WorkerLinter implements Linter {
 		return this.rpc('organizedLints', [text, options]);
 	}
 
+	/** Perform deferred internal work on the existing worker. Returns whether more work remains. */
+	doBackgroundTasks(): Promise<boolean> {
+		if (this.disposed) return Promise.resolve(false);
+		return this.rpc('doBackgroundTasks', []);
+	}
+
 	applySuggestion(text: string, lint: Lint, suggestion: Suggestion): Promise<string> {
 		return this.rpc('applySuggestion', [text, lint, suggestion]);
 	}

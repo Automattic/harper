@@ -65,6 +65,9 @@ impl Model {
         let tokenizer = Tokenizer::new();
 
         let device = if prepare_for_training {
+            #[cfg(not(feature = "train"))]
+            panic!("Training requires the `train` feature");
+            #[cfg(feature = "train")]
             device.clone().autodiff()
         } else {
             device.clone()

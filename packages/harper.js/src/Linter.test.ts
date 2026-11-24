@@ -1,3 +1,4 @@
+import { SuggestionKind } from 'harper-wasm';
 import { expect, test } from 'vitest';
 import { binary } from './binaries/binary';
 import LocalLinter from './LocalLinter';
@@ -62,6 +63,51 @@ const linters = {
 };
 
 for (const [linterName, Linter] of Object.entries(linters)) {
+	test(`${linterName} returns pending rewrites without inference and ignores their application`, async () => {
+		const linter = new Linter({ binary });
+		try {
+			expect(await linter.doBackgroundTasks()).toBe(false);
+			const pack = createTestWeirpack();
+			pack.set(
+				'DeferredRewrite.weir',
+				`expr main banana
+let message "Rewrite this word."
+let description "Test deferred rewrites."
+let kind "Style"
+let strategy "AutoregressiveReplacement"
+let becomes "missing"`,
+			);
+			expect(await linter.loadWeirpackFromBytes(packWeirpackFiles(pack))).toBeUndefined();
+			const lints = await linter.lint('banana');
+			const lint = lints.find((lint) => lint.message() === 'Rewrite this word.');
+			expect(lint).toBeDefined();
+			const suggestion = lint!.suggestions()[0];
+			expect(suggestion.kind()).toBe(SuggestionKind.Pending);
+			expect(suggestion.get_replacement_text()).toBe('');
+			expect(await linter.applySuggestion('banana', lint!, suggestion)).toBe('banana');
+			// A missing model fails once without looping or changing returned suggestions.
+			expect(await linter.doBackgroundTasks()).toBe(false);
+			expect(suggestion.kind()).toBe(SuggestionKind.Pending);
+			suggestion.free();
+			lints.forEach((lint) => {
+				lint.free();
+			});
+			const groups = await linter.organizedLints('banana');
+			const pending = groups.DeferredRewrite[0].suggestions()[0];
+			expect(pending.kind()).toBe(SuggestionKind.Pending);
+			pending.free();
+			Object.values(groups)
+				.flat()
+				.forEach((lint) => {
+					lint.free();
+				});
+			expect(await linter.doBackgroundTasks()).toBe(false);
+		} finally {
+			await linter.dispose();
+		}
+		expect(await linter.doBackgroundTasks()).toBe(false);
+	});
+
 	test(`${linterName} detects repeated words`, async () => {
 		const linter = new Linter({ binary });
 

@@ -186,6 +186,8 @@ function focusRow(root: HTMLElement, index: number) {
 
 function suggestionKindToLabel(kind: SuggestionKind): string {
 	switch (kind) {
+		case SuggestionKind.Pending:
+			return 'Generating a rewrite...';
 		case SuggestionKind.Replace:
 			return 'Replace';
 		case SuggestionKind.Remove:
@@ -202,6 +204,8 @@ function suggestionLabel(suggestion: UnpackedSuggestion) {
 /** Describe the actual edit kind, rather than just repeating the row's visible label. */
 function suggestionTitle(suggestion: UnpackedSuggestion, original: string): string {
 	switch (suggestion.kind) {
+		case SuggestionKind.Pending:
+			return 'Generating a rewrite...';
 		case SuggestionKind.Replace:
 			return `Click to replace "${original}" with "${suggestion.replacement_text}"`;
 		case SuggestionKind.Remove:
@@ -271,6 +275,7 @@ function suggestionRow(
 				role: 'menuitem',
 				'aria-controls': 'harper-flyout',
 				'aria-expanded': String(selected),
+				'aria-disabled': String(suggestion?.kind === SuggestionKind.Pending),
 			},
 			title: suggestion
 				? suggestionTitle(suggestion, box.lint.problem_text)
@@ -419,6 +424,7 @@ function styleTag(kind: LintKind) {
  font-size:13px; line-height:20px; text-align:left; color:#1f2328;
 }
 .harper-popup button { font-family:inherit; cursor:pointer; }
+.harper-popup button[aria-disabled="true"] { cursor:default; }
 .harper-container, .harper-flyout {
  background:#ffffff; border:1px solid #d0d7de; border-radius:8px;
  box-shadow:0 4px 12px rgba(140,149,159,0.3); pointer-events:auto;
@@ -526,7 +532,7 @@ export default function SuggestionBox(props: {
 		void Promise.resolve().then(action).catch(console.error).finally(refocusClose);
 	};
 	const apply = (suggestion: UnpackedSuggestion | undefined) => {
-		if (!suggestion) return;
+		if (!suggestion || suggestion.kind === SuggestionKind.Pending) return;
 		// Applying owns the new caret position; never restore the pre-edit selection.
 		savedRestore = null;
 		void Promise.resolve()

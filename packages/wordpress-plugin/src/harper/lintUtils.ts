@@ -11,6 +11,9 @@ export function suggestionText(
 	problemText: string,
 	replacementText: string,
 ): string {
+	if (kind === SuggestionKind.Pending) {
+		return 'Generating a rewrite...';
+	}
 	if (kind === SuggestionKind.Remove) {
 		return `Remove “${problemText}”`;
 	} else if (kind === SuggestionKind.Replace) {

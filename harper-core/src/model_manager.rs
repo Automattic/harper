@@ -62,6 +62,7 @@ impl ModelManager {
         self.models.extend(other.models);
         self.loras.extend(other.loras);
         self.configs.extend(other.configs);
+        self.rewrites.clear();
 
         true
     }
@@ -100,6 +101,14 @@ impl ModelManager {
         }
 
         true
+    }
+
+    /// Look up a completed rewrite without running inference.
+    /// Configuration names and source text must match exactly.
+    pub fn cached_replacement(&mut self, config: &str, context: &str) -> Option<String> {
+        self.rewrites
+            .get(&(config.to_owned(), context.to_owned()))
+            .cloned()
     }
 
     /// Reuses a cached rewrite for the same configuration name and exact input text.
@@ -160,5 +169,35 @@ impl ModelManager {
 
         lint.suggestions = suggestions;
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ModelManager;
+
+    #[test]
+    fn cached_lookup_does_not_generate_and_requires_exact_keys() {
+        let mut manager = ModelManager::new();
+        assert_eq!(manager.cached_replacement("fix", "bad"), None);
+        manager
+            .rewrites
+            .put(("fix".into(), "bad".into()), "good".into());
+        assert_eq!(
+            manager.cached_replacement("fix", "bad"),
+            Some("good".into())
+        );
+        assert_eq!(manager.cached_replacement("other", "bad"), None);
+        assert_eq!(manager.cached_replacement("fix", "Bad"), None);
+    }
+
+    #[test]
+    fn successful_merge_invalidates_cached_rewrites() {
+        let mut manager = ModelManager::new();
+        manager
+            .rewrites
+            .put(("fix".into(), "bad".into()), "good".into());
+        assert!(manager.merge(ModelManager::new()));
+        assert_eq!(manager.cached_replacement("fix", "bad"), None);
     }
 }

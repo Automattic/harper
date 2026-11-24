@@ -327,6 +327,7 @@ export function maybeComputeGoogleDocsLintBoxes(
 				source: editor,
 				rule,
 				applySuggestion: async (suggestion: UnpackedSuggestion) => {
+					if (suggestion.kind === SuggestionKind.Pending) return;
 					const replacementSource = nativeSnapshot ?? source;
 					const replacementText = suggestionToReplacementText(
 						suggestion,
@@ -424,6 +425,8 @@ function suggestionToReplacementText(
 	source: string,
 ): string {
 	switch (suggestion.kind) {
+		case SuggestionKind.Pending:
+			return source.slice(span.start, span.end);
 		case SuggestionKind.Replace:
 			return suggestion.replacement_text;
 		case SuggestionKind.Remove:

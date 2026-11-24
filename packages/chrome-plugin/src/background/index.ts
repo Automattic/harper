@@ -65,6 +65,7 @@ import {
 	type WeirpackMeta,
 } from '../protocol';
 import { detectBrowserDialect } from './detectDialect';
+import { createIdleTaskScheduler } from './idleTasks';
 
 console.log('background is running');
 
@@ -116,6 +117,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
 });
 
 let linter: LocalLinter;
+const backgroundTasks = createIdleTaskScheduler(() => linter.doBackgroundTasks());
 const WEIRPACKS_KEY = 'installedWeirpackMetadata';
 const linterStorageKeys = [
 	'dialect',
@@ -327,6 +329,8 @@ async function handleLint(
 	req: LintRequest,
 	sender?: chrome.runtime.MessageSender,
 ): Promise<LintResponse> {
+	// Empty keepalive messages are not user activity.
+	if (req.text.length > 0) backgroundTasks.cancel();
 	await ensureLinterReady();
 	await resetLinterIfPersistedStateWasCleared();
 
@@ -336,6 +340,7 @@ async function handleLint(
 	}
 
 	if (!(await shouldLintForRequest(req, sender))) {
+		backgroundTasks.schedule();
 		return { kind: 'lints', lints: {} };
 	}
 
@@ -354,6 +359,7 @@ async function handleLint(
 		}),
 	);
 	const unpackedBySource = Object.fromEntries(unpackedEntries) as UnpackedLintGroups;
+	backgroundTasks.schedule();
 	return { kind: 'lints', lints: unpackedBySource };
 }
 
@@ -856,8 +862,9 @@ async function setHotkey(hotkey: Hotkey) {
 }
 
 async function initializeLinter(dialect: Dialect) {
+	backgroundTasks.cancel();
 	if (linter != null) {
-		linter.dispose();
+		await linter.dispose();
 	}
 
 	linter = new LocalLinter({
