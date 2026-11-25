@@ -10,6 +10,7 @@ import type { UnpackedLint, UnpackedSuggestion } from './unpackLint';
 const settingsIconSvg = icon(faSliders).html.join('');
 const PANEL_GAP = 6;
 const VIEWPORT_MARGIN = 8;
+const LONG_REWRITE_CHARS = 26;
 
 /** Saved cursor restore function, captured only when the popup first steals focus. */
 let savedRestore: (() => void) | null = null;
@@ -300,11 +301,122 @@ function suggestionRow(
 	);
 }
 
-/** Show the lint's explanation and secondary actions; applying belongs to the suggestion rows. */
+/** A whitespace-preserving stretch of unchanged, removed, or inserted text. */
+export type DiffRun = { kind: 'same' | 'del' | 'ins'; text: string };
+
+/** Merge adjacent runs without changing either the original or replacement text. */
+function mergeRuns(runs: DiffRun[]): DiffRun[] {
+	return runs.reduce<DiffRun[]>((out, run) => {
+		const last = out[out.length - 1];
+		return last?.kind === run.kind
+			? [...out.slice(0, -1), { kind: run.kind, text: last.text + run.text }]
+			: [...out, run];
+	}, []);
+}
+
+/** Group each edit stretch as a deletion followed by an insertion. */
+function regroupEdits(runs: DiffRun[]): DiffRun[] {
+	const boundary = runs.findIndex((run) => run.kind === 'same');
+	const edits = boundary === -1 ? runs : runs.slice(0, boundary);
+	const grouped = (['del', 'ins'] as const).flatMap((kind) => {
+		const text = edits
+			.filter((run) => run.kind === kind)
+			.map((run) => run.text)
+			.join('');
+		return text ? [{ kind, text }] : [];
+	});
+	return boundary === -1
+		? grouped
+		: [...grouped, runs[boundary], ...regroupEdits(runs.slice(boundary + 1))];
+}
+
+/** Fold short unchanged islands into neighboring edits to keep rewrites readable. */
+function cleanupDiff(runs: DiffRun[]): DiffRun[] {
+	const editLength = (edits: DiffRun[]) => {
+		const boundary = edits.findIndex((run) => run.kind === 'same');
+		return edits
+			.slice(0, boundary === -1 ? edits.length : boundary)
+			.reduce((length, run) => length + run.text.length, 0);
+	};
+	const index = runs.findIndex((run, index) => {
+		if (run.kind !== 'same') return false;
+		const left = editLength(runs.slice(0, index).reverse());
+		const right = editLength(runs.slice(index + 1));
+		return left > 0 && right > 0 && run.text.trim().length <= Math.max(left, right);
+	});
+	if (index === -1) return mergeRuns(regroupEdits(runs));
+	return cleanupDiff(
+		regroupEdits([
+			...runs.slice(0, index),
+			{ kind: 'del', text: runs[index].text },
+			{ kind: 'ins', text: runs[index].text },
+			...runs.slice(index + 1),
+		]),
+	);
+}
+
+/** Compare whitespace-preserving word tokens with LCS, then simplify fragmented edits. */
+export function wordDiff(original: string, replacement: string): DiffRun[] {
+	if (original === replacement) return original ? [{ kind: 'same', text: original }] : [];
+	const a = original.split(/(\s+)/).filter(Boolean);
+	const b = replacement.split(/(\s+)/).filter(Boolean);
+	const lcs: number[][] = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+	for (let i = a.length - 1; i >= 0; i--) {
+		for (let j = b.length - 1; j >= 0; j--) {
+			lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+		}
+	}
+	const runs: DiffRun[] = [];
+	let i = 0;
+	let j = 0;
+	while (i < a.length || j < b.length) {
+		if (i < a.length && j < b.length && a[i] === b[j]) {
+			runs.push({ kind: 'same', text: a[i++] });
+			j++;
+		} else if (i < a.length && (j === b.length || lcs[i + 1][j] >= lcs[i][j + 1])) {
+			runs.push({ kind: 'del', text: a[i++] });
+		} else {
+			runs.push({ kind: 'ins', text: b[j++] });
+		}
+	}
+	return cleanupDiff(mergeRuns(runs));
+}
+
+/** Preview the actual edit; pending and missing suggestions have no result to show. */
+function previewBlock(original: string, suggestion: UnpackedSuggestion | undefined): VNode[] {
+	if (!suggestion || suggestion.kind === SuggestionKind.Pending) return [];
+	const runs: DiffRun[] =
+		suggestion.kind === SuggestionKind.Remove
+			? [{ kind: 'del', text: original }]
+			: suggestion.kind === SuggestionKind.InsertAfter
+				? [
+						{ kind: 'same', text: original },
+						{ kind: 'ins', text: suggestion.replacement_text },
+					]
+				: wordDiff(original, suggestion.replacement_text);
+	return [
+		h('div', { className: 'harper-preview' }, [
+			h('div', { className: 'harper-preview-label' }, 'Preview'),
+			h(
+				'div',
+				{ className: 'harper-diff' },
+				runs.map((run) =>
+					run.kind === 'same'
+						? run.text
+						: h(run.kind === 'del' ? 'del' : 'ins', { className: `harper-${run.kind}` }, run.text),
+				),
+			),
+		]),
+	];
+}
+
+/** Show the explanation, selected edit preview, and secondary actions; rows apply edits. */
 function flyoutPanel(
 	box: IgnorableLintBox,
 	actions: Parameters<typeof SuggestionBox>[0]['actions'],
 	runAndClose: (action: () => void | Promise<void>) => void,
+	long: boolean,
+	selected: UnpackedSuggestion | undefined,
 ) {
 	const lint = box.lint;
 	const color = lintKindColor(lint.lint_kind);
@@ -316,6 +428,7 @@ function flyoutPanel(
 			lint.lint_kind_pretty,
 		),
 		h('div', { className: 'harper-body', innerHTML: lint.message_html }, []),
+		...(long ? previewBlock(lint.problem_text, selected) : []),
 		h('div', { className: 'harper-actions' }, [
 			...(ignore
 				? [
@@ -366,7 +479,7 @@ function flyoutPanel(
 		'div',
 		{
 			id: 'harper-flyout',
-			className: 'harper-flyout',
+			className: `harper-flyout${long ? ' harper-flyout-wide' : ''}`,
 			attributes: { role: 'group', 'aria-labelledby': 'harper-kind' },
 		},
 		children,
@@ -432,6 +545,12 @@ function styleTag(kind: LintKind) {
 }
 .harper-container { position:relative; width:min(210px, calc(100vw - 16px)); padding:4px 0; }
 .harper-flyout { position:absolute; width:min(190px, calc(100vw - 16px)); overflow-x:hidden; }
+.harper-flyout-wide { width:min(280px, calc(100vw - 16px)); }
+.harper-preview { margin:0 10px 8px; padding:6px 8px; border:1px solid #eaeef2; border-radius:6px; background:#f6f8fa; }
+.harper-preview-label { margin-bottom:2px; font-size:11px; line-height:16px; font-weight:600; color:#57606a; text-transform:uppercase; letter-spacing:0.04em; }
+.harper-diff { font-size:12px; line-height:18px; color:#1f2328; overflow-wrap:anywhere; white-space:pre-wrap; }
+.harper-del { color:#c51f2a; text-decoration:line-through; background:rgba(255,129,130,0.15); }
+.harper-ins { color:#16712f; text-decoration:underline; text-decoration-thickness:1px; background:rgba(46,160,67,0.15); }
 .harper-row {
  display:flex; align-items:center; gap:8px; height:30px; width:100%;
  padding:0 8px 0 10px; border:0; background:transparent; text-align:left;
@@ -479,6 +598,9 @@ function styleTag(kind: LintKind) {
 @media (max-width:421px) {
  .harper-container, .harper-flyout { max-height:min(400px, calc((100vh - 22px) / 2)); }
 }
+@media (max-width:511px) {
+ .harper-popup-wide .harper-container, .harper-popup-wide .harper-flyout { max-height:min(400px, calc((100vh - 22px) / 2)); }
+}
 @media (prefers-reduced-motion:reduce) {
  .fade-in { animation:none; }
  .harper-row, .harper-btn { transition:none; }
@@ -488,6 +610,11 @@ function styleTag(kind: LintKind) {
  .harper-popup, .harper-row-label, .harper-hint-title { color:#e6edf3; }
  .harper-container, .harper-flyout { background:#0d1117; border-color:#30363d; box-shadow:0 4px 12px rgba(1,4,9,0.85); }
  .harper-body, .harper-footer-row, .harper-close-btn { color:#8b949e; }
+ .harper-preview { border-color:#30363d; background:#151b23; }
+ .harper-preview-label { color:#8b949e; }
+ .harper-diff { color:#e6edf3; }
+ .harper-del { color:#ff7b72; background:rgba(248,81,73,0.15); }
+ .harper-ins { color:#7ee787; }
  .harper-body code { background:#1f2d3d; color:#c9d1d9; }
  .harper-selected, .harper-footer-row:hover, .harper-disable:hover { background:rgba(255,255,255,0.06); }
  .harper-disable:hover, .harper-close-btn:hover { color:#e6edf3; }
@@ -524,6 +651,9 @@ export default function SuggestionBox(props: {
 	const { box, selectedIndex, actions, close } = props;
 	const suggestions = box.lint.suggestions.length ? box.lint.suggestions : [undefined];
 	const selected = suggestions[selectedIndex];
+	const long = box.lint.suggestions.some(
+		(suggestion) => suggestionLabel(suggestion).length > LONG_REWRITE_CHARS,
+	);
 	const refocusClose = () => {
 		restoreCursorState();
 		close();
@@ -571,7 +701,7 @@ export default function SuggestionBox(props: {
 		'div',
 		{
 			key: 'harper-suggestion-popup',
-			className: 'harper-popup fade-in',
+			className: `harper-popup fade-in${long ? ' harper-popup-wide' : ''}`,
 			onkeydown: onKeyDown,
 			'harper-popup-hook': popupHook(props, refocusClose),
 		},
@@ -592,7 +722,7 @@ export default function SuggestionBox(props: {
 				listFooter(props, refocusClose),
 				...(hint ? [hint] : []),
 			]),
-			flyoutPanel(box, actions, runAndClose),
+			flyoutPanel(box, actions, runAndClose, long, selected),
 		],
 	);
 }
