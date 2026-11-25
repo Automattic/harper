@@ -45,6 +45,7 @@ pub fn lint_to_code_actions<'a>(
                 let replace_string = match suggestion {
                     Suggestion::ReplaceWith(with) => with.iter().collect(),
                     Suggestion::Remove => "".to_string(),
+                    Suggestion::ReplaceWithAutoregressiveResult(_) => return None,
                     Suggestion::InsertAfter(with) => {
                         format!("{}{}", lint.get_str(source), with.to_string())
                     }
