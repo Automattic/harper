@@ -78,11 +78,11 @@ mod tests {
     use super::PossessivePluralTime;
 
     #[test]
-    fn test_skeleton() {
+    fn a_few_hours_work() {
         assert_suggestion_result(
-            "I lost many hour's of work",
+            "After a few hour’s work of reviewing Speccy internals and following various guides, ...",
             PossessivePluralTime::default(),
-            "I lost many hours' of work",
+            "After a few hours’ work of reviewing Speccy internals and following various guides, ...",
         );
     }
 }
