@@ -10,6 +10,9 @@ const source = 'The cofee order has the wrong adress and needs to be updated. '.
 const lints = await linter.lint(source, { language: 'plaintext' });
 assert.ok(lints.length >= 24);
 
+const warmupRounds = 10;
+const sampleRounds = 30;
+
 function median(samples) {
 	return samples.sort((a, b) => a - b)[Math.floor(samples.length / 2)];
 }
@@ -17,22 +20,29 @@ function median(samples) {
 try {
 	for (const count of [1, 8, 24]) {
 		const inputs = lints.slice(0, count);
-		const scalar = () => Promise.all(inputs.map((lint) => linter.contextHash(source, lint)));
-		const batch = () => linter.contextHashes(source, inputs);
-		assert.deepEqual(await batch(), await scalar());
+		const scalar = {
+			hash: () => Promise.all(inputs.map((lint) => linter.contextHash(source, lint))),
+			samples: [],
+		};
+		const batch = {
+			hash: () => linter.contextHashes(source, inputs),
+			samples: [],
+		};
+		assert.deepEqual(await batch.hash(), await scalar.hash());
 
-		const samples = { scalar: [], batch: [] };
-		for (let i = 0; i < 40; i++) {
-			const order = i % 2 === 0 ? ['scalar', 'batch'] : ['batch', 'scalar'];
-			for (const mode of order) {
+		const scalarFirst = [scalar, batch];
+		const batchFirst = [batch, scalar];
+		for (let round = 0; round < warmupRounds + sampleRounds; round++) {
+			const order = round % 2 === 0 ? scalarFirst : batchFirst;
+			for (const { hash, samples } of order) {
 				const start = performance.now();
-				await (mode === 'scalar' ? scalar() : batch());
-				if (i >= 10) samples[mode].push(performance.now() - start);
+				await hash();
+				if (round >= warmupRounds) samples.push(performance.now() - start);
 			}
 		}
 
-		const scalarMs = median(samples.scalar);
-		const batchMs = median(samples.batch);
+		const scalarMs = median(scalar.samples);
+		const batchMs = median(batch.samples);
 		console.log(
 			`${count} lints: scalar ${scalarMs.toFixed(3)} ms, batch ${batchMs.toFixed(3)} ms (${(scalarMs / batchMs).toFixed(2)}x)`,
 		);
