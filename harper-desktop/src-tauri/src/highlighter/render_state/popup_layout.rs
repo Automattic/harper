@@ -1,7 +1,7 @@
 //! Places the suggestion list card and the lint flyout card on screen.
 //!
-//! The geometry is a pure function of its inputs, so drawing and hit-testing compute the same
-//! rectangles without measuring a rendered frame.
+//! Computes maximum card bounds inside the owning monitor. The renderer can shrink cards;
+//! native hit-testing uses their final rendered bounds.
 
 use crate::rect::Rect;
 
@@ -11,13 +11,6 @@ pub const PANEL_GAP: f32 = 6.0;
 pub const VIEWPORT_MARGIN: f32 = 8.0;
 /// Space between the lint highlight and the list card.
 pub const ANCHOR_GAP: f32 = 3.0;
-
-/// A viewport with no edges, so the cards are never clamped, flipped, or stacked.
-///
-/// The layout does not use the bounds of the popup's monitor yet. Both drawing and hit-testing use
-/// this value, but drawing passes the anchor in window coordinates and hit-testing passes it in
-/// screen coordinates, so a bounded viewport has to be given in the same coordinates as the anchor.
-pub const UNBOUNDED_VIEWPORT: egui::Rect = egui::Rect::EVERYTHING;
 
 /// The time constant, in seconds, of the sidebar's movement toward its target.
 ///
@@ -30,7 +23,7 @@ pub const SIDEBAR_SMOOTHING: f32 = 0.05;
 /// Without this, the exponential movement would continue below a visible distance forever.
 pub const SIDEBAR_SNAP_DISTANCE: f32 = 0.5;
 
-/// The screen-space rectangles of the two popup cards.
+/// The rectangles of the two popup cards, in the caller's coordinate system.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PopupLayout {
     /// The card with the suggestion rows and the footer.
@@ -73,6 +66,15 @@ pub fn popup_layout(
     let anchor_bottom = anchor_top + anchor.height as f32;
 
     let stacked = list.x + PANEL_GAP + flyout.x + margin * 2.0 > viewport.width();
+    let available = (viewport.size() - egui::Vec2::splat(2.0 * margin)).max(egui::Vec2::ZERO);
+    let mut list = egui::vec2(list.x.min(available.x), list.y.min(available.y));
+    let mut flyout = egui::vec2(flyout.x.min(available.x), flyout.y.min(available.y));
+    if stacked {
+        // Reserve space for both scrollable cards instead of clamping an oversized stack.
+        let height = (available.y - PANEL_GAP).max(0.0);
+        list.y = list.y.min(height / 2.0);
+        flyout.y = flyout.y.min(height - list.y);
+    }
     let height = if stacked {
         list.y + PANEL_GAP + flyout.y
     } else {
@@ -198,7 +200,7 @@ mod tests {
     #[test]
     fn unbounded_viewport_opens_right_below_anchor() {
         let bounded = popup_layout(&anchor(), viewport(1000.0, 1000.0), LIST, FLYOUT, 30.0);
-        let unbounded = popup_layout(&anchor(), UNBOUNDED_VIEWPORT, LIST, FLYOUT, 30.0);
+        let unbounded = popup_layout(&anchor(), egui::Rect::EVERYTHING, LIST, FLYOUT, 30.0);
 
         assert_eq!(bounded, unbounded);
     }
@@ -206,7 +208,7 @@ mod tests {
     #[test]
     fn unbounded_viewport_does_not_clamp_far_anchors() {
         let anchor = Rect::new(-5000.0, 90000.0, 30.0, 12.0);
-        let layout = popup_layout(&anchor, UNBOUNDED_VIEWPORT, LIST, FLYOUT, 0.0);
+        let layout = popup_layout(&anchor, egui::Rect::EVERYTHING, LIST, FLYOUT, 0.0);
 
         assert_eq!(layout.list.min, egui::pos2(-5000.0, 90012.0 + ANCHOR_GAP));
     }

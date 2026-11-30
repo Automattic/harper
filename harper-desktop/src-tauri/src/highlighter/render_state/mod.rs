@@ -49,9 +49,11 @@ pub struct RenderState {
     /// not a request to reroll on the next frame; `highlighted_lint` identifies the session.
     current_tip: Option<&'static str>,
 
-    /// Text measured with the active egui fonts before drawing. Hit-testing reuses its height
-    /// between frames. A newly selected tip has no extra hit area until its first render.
+    /// Text measured with the owning window's egui fonts before drawing.
     tip_layout: Option<TipLayout>,
+
+    /// Actual card bounds from the owning window, translated into screen coordinates.
+    rendered_popup: Option<PopupLayout>,
 
     /// The flyout card's drawn offset from the list card's top, in points.
     current_sidebar_position: f32,
@@ -91,6 +93,7 @@ impl RenderState {
             shown_suggestion: None,
             current_tip: None,
             tip_layout: None,
+            rendered_popup: None,
             current_sidebar_position: FIRST_ROW_OFFSET,
             last_render: None,
             markdown_cache: CommonMarkCache::default(),
@@ -114,6 +117,9 @@ impl RenderState {
     /// identical display must receive fresh suggestion actions targeting the latest OS element.
     pub fn set_lints(&mut self, lints: Vec<ActionableLint>) -> bool {
         let changed = !same_lint_display(self.lints(), &lints);
+        if changed {
+            self.invalidate_popup_bounds();
+        }
         let popup_before = (self.highlighted_lint, self.shown_suggestion);
         let same_lint = self.highlighted_lint.is_some_and(|index| {
             self.lints()
@@ -174,6 +180,7 @@ impl RenderState {
             self.current_tip = choose_tip();
             self.tip_layout = None;
         }
+        self.invalidate_popup_bounds();
         self.highlighted_lint = highlighted_lint;
         self.shown_suggestion = None;
         self.current_sidebar_position = FIRST_ROW_OFFSET;
@@ -182,6 +189,7 @@ impl RenderState {
 
     /// Clears all popup-session state, including a selected tip, for every close path.
     pub fn close_popup(&mut self) {
+        self.invalidate_popup_bounds();
         self.highlighted_lint = None;
         self.shown_suggestion = None;
         self.current_tip = None;
@@ -206,20 +214,14 @@ impl RenderState {
             .map_or(HitTarget::None, HitTarget::Lint)
     }
 
-    /// Computes hit-test bounds from fixed row geometry and the tip's most recent text measurement.
-    /// `render` updates that measurement before computing and drawing the same bounds; until a new
-    /// tip's first render, only the suggestion rows and footer have a hit area.
+    /// Invalidates native hit regions before changed geometry is painted.
+    pub fn invalidate_popup_bounds(&mut self) {
+        self.rendered_popup = None;
+    }
+
+    /// Returns the visible card bounds from the most recent owner frame, not maximum layout sizes.
     pub fn popup_layout(&self) -> Option<PopupLayout> {
-        self.highlighted_lint
-            .and_then(|index| self.lints().get(index))
-            .map(|positioned_lint| {
-                popup_layout_for_lint(
-                    &positioned_lint.rect,
-                    &positioned_lint.lint,
-                    self.current_sidebar_position,
-                    self.tip_layout.as_ref().map_or(0.0, TipLayout::height),
-                )
-            })
+        self.rendered_popup
     }
 
     /// Draws highlights and the active popup from the same state used by hit-testing so visible
@@ -233,10 +235,6 @@ impl RenderState {
     /// Once it reaches its target, an unchanged popup needs no ongoing repaint.
     pub fn render(&mut self, ui: &mut egui::Ui, screen_rects: &[egui::Rect], window: usize) {
         let window_rect = screen_rects[window];
-        // egui caches text layout internally. Measuring each frame also handles font/DPI changes.
-        self.tip_layout = self
-            .current_tip
-            .map(|tip| TipLayout::new(ui.painter(), tip));
         for positioned_lint in self.lints() {
             draw_highlight(
                 ui,
@@ -249,7 +247,11 @@ impl RenderState {
             && let Some(positioned_lint) = self.lints().get(index)
             && popup_window(screen_rects, &positioned_lint.rect) == Some(window)
         {
-            let target = sidebar_target(&positioned_lint.lint, self.shown_suggestion);
+            // Only this window's fonts and DPI may determine popup measurements.
+            self.tip_layout = self
+                .current_tip
+                .map(|tip| TipLayout::new(ui.painter(), tip));
+            let target = sidebar_target(&self.lints()[index].lint, self.shown_suggestion);
             let now = Instant::now();
             let dt = self
                 .last_render
@@ -261,6 +263,7 @@ impl RenderState {
             let rect = to_window_space(&positioned_lint.rect, window_rect);
             let layout = popup_layout_for_lint(
                 &rect,
+                egui::Rect::from_min_size(egui::Pos2::ZERO, window_rect.size()),
                 &positioned_lint.lint,
                 self.current_sidebar_position,
                 self.tip_layout.as_ref().map_or(0.0, TipLayout::height),
@@ -269,7 +272,7 @@ impl RenderState {
             let source_text = positioned_lint.source_text.clone();
             let popup_before = (self.highlighted_lint, self.shown_suggestion);
 
-            match render_lint_card(
+            let (action, rendered) = render_lint_card(
                 ui,
                 layout,
                 &lint,
@@ -277,7 +280,13 @@ impl RenderState {
                 self.shown_suggestion,
                 self.tip_layout.as_ref(),
                 &mut self.markdown_cache,
-            ) {
+            );
+            // Save before actions: closing must not resurrect the just-painted bounds.
+            self.rendered_popup = Some(PopupLayout {
+                list: rendered.list.translate(window_rect.min.to_vec2()),
+                flyout: rendered.flyout.translate(window_rect.min.to_vec2()),
+            });
+            match action {
                 Some(LintCardAction::Close) => self.close_popup(),
                 Some(LintCardAction::OpenSettings) => {
                     (self.open_settings)();
@@ -390,8 +399,8 @@ fn to_window_space(rect: &Rect, window_rect: egui::Rect) -> Rect {
 /// Picks the index of the window that draws the popup for the lint at `lint_rect`: the window that
 /// contains the lint's center, or the nearest window when the center is outside all of them.
 ///
-/// Egui moves popups that would be outside a window back inside it, so exactly one window may draw
-/// the popup. When the center is on the edge between two windows, the first one is picked.
+/// Exactly one window lays out and draws both cards within its viewport. When the center is on
+/// the edge between two windows, the first one is picked.
 fn popup_window(screen_rects: &[egui::Rect], lint_rect: &Rect) -> Option<usize> {
     let center = rect_bounds(lint_rect).center();
 
@@ -466,6 +475,434 @@ mod tests {
             |ui| state.render(ui, &SCREENS, window),
         );
         output.viewport_output[&egui::ViewportId::ROOT].repaint_delay
+    }
+
+    fn rendered_cards(context: &egui::Context) -> PopupLayout {
+        context.memory(|memory| PopupLayout {
+            list: memory
+                .area_rect(egui::Id::new("harper-lint-card-list"))
+                .unwrap(),
+            flyout: memory
+                .area_rect(egui::Id::new("harper-lint-card-flyout"))
+                .unwrap(),
+        })
+    }
+
+    #[test]
+    fn right_edge_rendered_cards_do_not_overlap() {
+        let context = super::super::fonts::context();
+        let mut state = state(vec![lint_at(1400.0)]);
+        state.open_popup(Some(0), || None);
+        for _ in 0..10 {
+            paint_frame(&mut state, &context, 0, Vec::new());
+        }
+        let cards = rendered_cards(&context);
+        assert!(
+            !cards.list.intersects(cards.flyout),
+            "rendered cards overlap: {cards:?}"
+        );
+    }
+
+    #[test]
+    fn right_edge_suggestion_click_applies_once() {
+        let context = super::super::fonts::context();
+        let applied = Rc::new(Cell::new(0));
+        let count = applied.clone();
+        let lint = lint_at(1400.0);
+        let mut state = state(vec![ActionableLint::new(
+            lint.rect,
+            lint.rule_name,
+            lint.lint,
+            lint.source_text,
+            move |_| count.set(count.get() + 1),
+        )]);
+        state.open_popup(Some(0), || None);
+        for _ in 0..10 {
+            paint_frame(&mut state, &context, 0, Vec::new());
+        }
+        let pos = rendered_cards(&context).list.min + egui::vec2(80.0, 20.0);
+        for pressed in [true, false, true, false] {
+            paint_frame(
+                &mut state,
+                &context,
+                0,
+                vec![
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+            );
+        }
+        assert_eq!(
+            applied.get(),
+            1,
+            "visible suggestion must receive the click"
+        );
+        assert_eq!(state.popup_layout(), None);
+    }
+
+    fn paint_on_monitor(
+        state: &mut RenderState,
+        context: &egui::Context,
+        screen: egui::Rect,
+        events: Vec<egui::Event>,
+    ) {
+        state.last_render = Some(Instant::now() - Duration::from_millis(16));
+        let _ = context.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen.size())),
+                events,
+                ..Default::default()
+            },
+            |ui| state.render(ui, &[screen], 0),
+        );
+    }
+
+    #[test]
+    fn rendered_cards_fit_monitor_edges_corners_and_small_viewports() {
+        for size in [
+            egui::vec2(800.0, 600.0),
+            egui::vec2(350.0, 240.0),
+            egui::vec2(180.0, 160.0),
+        ] {
+            for origin in [egui::Pos2::ZERO, egui::pos2(-1200.0, -400.0)] {
+                let screen = egui::Rect::from_min_size(origin, size);
+                for scale in [1.0, 1.5, 2.0] {
+                    for (x, y) in [
+                        (0.0, 0.0),
+                        (0.5, 0.0),
+                        (1.0, 0.0),
+                        (0.0, 0.5),
+                        (1.0, 0.5),
+                        (0.0, 1.0),
+                        (0.5, 1.0),
+                        (1.0, 1.0),
+                    ] {
+                        for tip in [None, Some(tips::TIPS[2])] {
+                            let context = super::super::fonts::context();
+                            context.set_pixels_per_point(scale);
+                            let mut lint = lint_at((origin.x + x * size.x) as f64);
+                            lint.rect.y = (origin.y + y * size.y) as f64;
+                            lint.lint.message = "A long **markdown** explanation. ".repeat(40);
+                            let mut state = state(vec![lint]);
+                            state.open_popup(Some(0), || tip);
+                            for frame in 0..12 {
+                                let events = if frame == 5 {
+                                    vec![egui::Event::PointerMoved(
+                                        rendered_cards(&context).list.min + egui::vec2(80.0, 50.0),
+                                    )]
+                                } else {
+                                    Vec::new()
+                                };
+                                paint_on_monitor(&mut state, &context, screen, events);
+                                if frame > 5 {
+                                    assert_eq!(state.shown_suggestion, Some(1));
+                                }
+                                let cards = rendered_cards(&context);
+                                let viewport = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+                                assert!(
+                                    viewport.contains_rect(cards.list),
+                                    "list out of {viewport:?}: {cards:?}"
+                                );
+                                assert!(
+                                    viewport.contains_rect(cards.flyout),
+                                    "flyout out of {viewport:?}: {cards:?}"
+                                );
+                                assert!(!cards.list.intersects(cards.flyout), "overlap: {cards:?}");
+                                let hits = state.popup_layout().unwrap();
+                                assert_eq!(hits.list, cards.list.translate(origin.to_vec2()));
+                                assert_eq!(hits.flyout, cards.flyout.translate(origin.to_vec2()));
+                                assert_eq!(
+                                    state.hit_target_at_pos(hits.list.center()),
+                                    HitTarget::Popup
+                                );
+                                assert_eq!(
+                                    state.hit_target_at_pos(hits.flyout.center()),
+                                    HitTarget::Popup
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn short_monitor_scroll_reaches_footer_and_flyout_action() {
+        for flyout in [false, true] {
+            let context = super::super::fonts::context();
+            let screen =
+                egui::Rect::from_min_size(egui::pos2(-400.0, -100.0), egui::vec2(350.0, 240.0));
+            let invoked = Rc::new(Cell::new(0));
+            let count = invoked.clone();
+            let mut lint = lint_at(-100.0);
+            lint.rect.y = 50.0;
+            lint.lint.message = "Long explanation. ".repeat(100);
+            lint.lint.suggestions = vec![Suggestion::Remove; 20];
+            let mut state = state(vec![lint]);
+            if flyout {
+                state.disable_rule = Box::new(move |_| count.set(count.get() + 1));
+            } else {
+                state.open_settings = Box::new(move || count.set(count.get() + 1));
+            }
+            state.open_popup(Some(0), || Some(tips::TIPS[0]));
+            for _ in 0..10 {
+                paint_on_monitor(&mut state, &context, screen, Vec::new());
+            }
+            let cards = rendered_cards(&context);
+            let card = if flyout { cards.flyout } else { cards.list };
+            // The tip follows the footer, so omit it for the footer-at-bottom click below.
+            if !flyout {
+                state.current_tip = None;
+            }
+            for _ in 0..20 {
+                paint_on_monitor(
+                    &mut state,
+                    &context,
+                    screen,
+                    vec![
+                        egui::Event::PointerMoved(card.center()),
+                        egui::Event::MouseWheel {
+                            unit: egui::MouseWheelUnit::Point,
+                            phase: egui::TouchPhase::Move,
+                            delta: egui::vec2(0.0, -1000.0),
+                            modifiers: egui::Modifiers::NONE,
+                        },
+                    ],
+                );
+            }
+            let cards = rendered_cards(&context);
+            let card = if flyout { cards.flyout } else { cards.list };
+            let pos = egui::pos2(card.left() + 50.0, card.bottom() - 18.0);
+            assert_eq!(
+                state.hit_target_at_pos(pos + screen.min.to_vec2()),
+                HitTarget::Popup
+            );
+            for pressed in [true, false] {
+                paint_on_monitor(
+                    &mut state,
+                    &context,
+                    screen,
+                    vec![
+                        egui::Event::PointerMoved(pos),
+                        egui::Event::PointerButton {
+                            pos,
+                            button: egui::PointerButton::Primary,
+                            pressed,
+                            modifiers: egui::Modifiers::NONE,
+                        },
+                    ],
+                );
+            }
+            assert_eq!(
+                invoked.get(),
+                1,
+                "scrolled action must be reachable, flyout={flyout}"
+            );
+            assert_eq!(state.popup_layout(), None);
+        }
+    }
+
+    #[test]
+    fn narrow_monitor_scroll_reaches_close_button() {
+        let context = super::super::fonts::context();
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(180.0, 160.0));
+        let settings = Rc::new(Cell::new(0));
+        let count = settings.clone();
+        let mut state = state(vec![lint_at(150.0)]);
+        state.open_settings = Box::new(move || count.set(count.get() + 1));
+        state.open_popup(Some(0), || None);
+        for _ in 0..10 {
+            paint_on_monitor(&mut state, &context, screen, Vec::new());
+        }
+        let list = rendered_cards(&context).list;
+        for _ in 0..20 {
+            paint_on_monitor(
+                &mut state,
+                &context,
+                screen,
+                vec![
+                    egui::Event::PointerMoved(list.center()),
+                    egui::Event::MouseWheel {
+                        unit: egui::MouseWheelUnit::Point,
+                        phase: egui::TouchPhase::Move,
+                        delta: egui::vec2(-1000.0, -1000.0),
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+            );
+        }
+        let pos = rendered_cards(&context).list.right_bottom() - egui::vec2(12.0, 18.0);
+        for pressed in [true, false] {
+            paint_on_monitor(
+                &mut state,
+                &context,
+                screen,
+                vec![
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+            );
+        }
+        assert_eq!(
+            state.highlighted_lint, None,
+            "close button must scroll into view"
+        );
+        assert_eq!(
+            settings.get(),
+            0,
+            "the settings row must not take the close click"
+        );
+        assert_eq!(state.popup_layout(), None);
+    }
+
+    #[test]
+    fn popup_bounds_clear_for_source_replacement_and_monitor_geometry() {
+        let context = super::super::fonts::context();
+        let other = super::super::fonts::context();
+        let mut state = state(vec![lint_at(1400.0), lint_at(-1000.0)]);
+        state.open_popup(Some(0), || None);
+        for _ in 0..10 {
+            paint_frame(&mut state, &context, 0, Vec::new());
+        }
+        assert!(state.popup_layout().is_some());
+        state.invalidate_popup_bounds();
+        assert_eq!(state.popup_layout(), None);
+        paint_frame(&mut state, &context, 0, Vec::new());
+        assert!(state.popup_layout().is_some());
+        state.open_popup(Some(1), || None);
+        assert_eq!(state.popup_layout(), None);
+        paint_frame(&mut state, &context, 0, Vec::new());
+        assert_eq!(
+            state.popup_layout(),
+            None,
+            "old owner must not restore bounds"
+        );
+        for _ in 0..10 {
+            paint_frame(&mut state, &other, 1, Vec::new());
+        }
+        let cards = rendered_cards(&other);
+        assert_eq!(
+            state.popup_layout().unwrap().list,
+            cards.list.translate(EXTERNAL.min.to_vec2())
+        );
+        let mut changed = lint_at(-1000.0);
+        changed.source_text.push('!');
+        state.set_lints(vec![lint_at(1400.0), changed]);
+        assert_eq!(state.popup_layout(), None);
+        assert_eq!(state.highlighted_lint, None);
+    }
+
+    #[test]
+    fn native_hit_bounds_follow_visible_cards_and_clear_on_changes() {
+        let context = super::super::fonts::context();
+        let mut state = state(vec![lint_at(1400.0)]);
+        state.open_popup(Some(0), || None);
+        assert_eq!(
+            state.popup_layout(),
+            None,
+            "unpainted popup has no hit region"
+        );
+        for message in [
+            "Short".to_owned(),
+            "Long explanation. ".repeat(100),
+            "Short".to_owned(),
+        ] {
+            let mut lint = lint_at(1400.0);
+            lint.lint.message = message;
+            state.set_lints(vec![lint]);
+            for _ in 0..10 {
+                paint_frame(&mut state, &context, 0, Vec::new());
+            }
+            let cards = rendered_cards(&context);
+            assert_eq!(state.popup_layout(), Some(cards));
+            assert_eq!(
+                state.hit_target_at_pos(cards.flyout.center()),
+                HitTarget::Popup
+            );
+            assert_eq!(
+                state.hit_target_at_pos(cards.flyout.center_bottom() + egui::vec2(0.0, 2.0)),
+                HitTarget::None
+            );
+            let gap = egui::pos2(
+                (cards.flyout.right() + cards.list.left()) / 2.0,
+                cards.list.center().y,
+            );
+            assert_eq!(state.hit_target_at_pos(gap), HitTarget::None);
+        }
+        let old = state.popup_layout().unwrap();
+        let mut same = lint_at(1400.0);
+        same.lint.message = "Short".to_owned();
+        assert!(!state.set_lints(vec![same]));
+        assert_eq!(state.popup_layout(), Some(old));
+        state.set_lints(vec![lint_at(100.0)]);
+        assert_eq!(
+            state.popup_layout(),
+            None,
+            "moved lint must discard old bounds"
+        );
+        for _ in 0..10 {
+            paint_frame(&mut state, &context, 0, Vec::new());
+        }
+        state.close_popup();
+        assert_eq!(state.popup_layout(), None);
+        state.open_popup(Some(0), || None);
+        for _ in 0..10 {
+            paint_frame(&mut state, &context, 0, Vec::new());
+        }
+        state.set_lints(Vec::new()); // The native hide path clears lints.
+        assert_eq!(state.popup_layout(), None);
+    }
+
+    #[test]
+    fn other_monitor_does_not_replace_popup_measurements() {
+        let owner = super::super::fonts::context();
+        let other = egui::Context::default();
+        let mut fonts = egui::FontDefinitions::default();
+        fonts.families.insert(
+            egui::FontFamily::Name("Harper Bold".into()),
+            fonts.families[&egui::FontFamily::Proportional].clone(),
+        );
+        other.set_fonts(fonts);
+        let mut state = state(vec![lint_at(1400.0)]);
+        state.open_popup(Some(0), || Some(tips::TIPS[0]));
+        for _ in 0..10 {
+            paint_frame(&mut state, &owner, 0, Vec::new());
+        }
+        let tip = state.tip_layout.as_ref().unwrap().height();
+        let bounds = state.popup_layout();
+        paint_frame(&mut state, &other, 1, Vec::new());
+        assert_eq!(
+            tip,
+            state.tip_layout.as_ref().unwrap().height(),
+            "only the popup owner may measure its tip"
+        );
+        assert_eq!(state.popup_layout(), bounds);
+    }
+
+    #[test]
+    fn popup_hit_takes_priority_over_underlying_lint() {
+        let context = super::super::fonts::context();
+        let mut underneath = lint_at(1120.0);
+        underneath.rect.y = 150.0;
+        let mut state = state(vec![lint_at(1400.0), underneath]);
+        state.open_popup(Some(0), || None);
+        for _ in 0..10 {
+            paint_frame(&mut state, &context, 0, Vec::new());
+        }
+        let pos = rect_bounds(&state.lints()[1].rect).center();
+        assert!(rendered_cards(&context).flyout.contains(pos));
+        assert_eq!(state.hit_target_at_pos(pos), HitTarget::Popup);
     }
 
     #[test]
@@ -688,9 +1125,11 @@ mod tests {
         let lint = harper_core::linting::Lint::default();
 
         for tip_height in [0.0, 80.0] {
-            let screen_layout = popup_layout_for_lint(&rect, &lint, FIRST_ROW_OFFSET, tip_height);
+            let screen_layout =
+                popup_layout_for_lint(&rect, EXTERNAL, &lint, FIRST_ROW_OFFSET, tip_height);
             let window_layout = popup_layout_for_lint(
                 &to_window_space(&rect, EXTERNAL),
+                egui::Rect::from_min_size(egui::Pos2::ZERO, EXTERNAL.size()),
                 &lint,
                 FIRST_ROW_OFFSET,
                 tip_height,
