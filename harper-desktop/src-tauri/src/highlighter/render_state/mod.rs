@@ -49,9 +49,6 @@ pub struct RenderState {
     /// not a request to reroll on the next frame; `highlighted_lint` identifies the session.
     current_tip: Option<&'static str>,
 
-    /// Text measured with the owning window's egui fonts before drawing.
-    tip_layout: Option<TipLayout>,
-
     /// Actual card bounds from the owning window, translated into screen coordinates.
     rendered_popup: Option<PopupLayout>,
 
@@ -92,7 +89,6 @@ impl RenderState {
             highlighted_lint: None,
             shown_suggestion: None,
             current_tip: None,
-            tip_layout: None,
             rendered_popup: None,
             current_sidebar_position: FIRST_ROW_OFFSET,
             last_render: None,
@@ -178,7 +174,6 @@ impl RenderState {
         }
         if self.highlighted_lint != highlighted_lint {
             self.current_tip = choose_tip();
-            self.tip_layout = None;
         }
         self.invalidate_popup_bounds();
         self.highlighted_lint = highlighted_lint;
@@ -193,7 +188,6 @@ impl RenderState {
         self.highlighted_lint = None;
         self.shown_suggestion = None;
         self.current_tip = None;
-        self.tip_layout = None;
         self.current_sidebar_position = FIRST_ROW_OFFSET;
     }
 
@@ -248,7 +242,7 @@ impl RenderState {
             && popup_window(screen_rects, &positioned_lint.rect) == Some(window)
         {
             // Only this window's fonts and DPI may determine popup measurements.
-            self.tip_layout = self
+            let tip_layout = self
                 .current_tip
                 .map(|tip| TipLayout::new(ui.painter(), tip));
             let target = sidebar_target(&self.lints()[index].lint, self.shown_suggestion);
@@ -266,7 +260,7 @@ impl RenderState {
                 egui::Rect::from_min_size(egui::Pos2::ZERO, window_rect.size()),
                 &positioned_lint.lint,
                 self.current_sidebar_position,
-                self.tip_layout.as_ref().map_or(0.0, TipLayout::height),
+                tip_layout.as_ref().map_or(0.0, TipLayout::height),
             );
             let lint = positioned_lint.lint.clone();
             let source_text = positioned_lint.source_text.clone();
@@ -278,7 +272,7 @@ impl RenderState {
                 &lint,
                 &source_text,
                 self.shown_suggestion,
-                self.tip_layout.as_ref(),
+                tip_layout.as_ref(),
                 &mut self.markdown_cache,
             );
             // Save before actions: closing must not resurrect the just-painted bounds.
