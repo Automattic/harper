@@ -47,6 +47,29 @@ test('collect gathers the docs, the files they show, the rules and the API refer
 	assert.deepEqual(JSON.parse(files['generated/rules.json']), await rules());
 });
 
+test('collect gathers the images under docs as their bytes', async () => {
+	const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
+	const root = repository({
+		'docs/about.md': '![A screenshot](./images/shot.png)\n',
+		'docs/images/shot.png': png,
+		'docs/images/Photo.JPG': png,
+		'docs/images/logo.svg': '<svg />',
+		'packages/web/static/images/other.png': png,
+		'ref/index.html': '',
+	});
+
+	const files = await collect(root, { rules, referenceDir: path.join(root, 'ref') });
+
+	assert.deepEqual(Object.keys(files).sort(), [
+		'docs/about.md',
+		'docs/images/Photo.JPG',
+		'docs/images/shot.png',
+		'generated/reference/index.html',
+		'generated/rules.json',
+	]);
+	assert.deepEqual(files['docs/images/shot.png'], png);
+});
+
 test('a page cannot pull in a file from outside the repository or from .git', async () => {
 	const root = repository({
 		'docs/about.md':
@@ -136,6 +159,42 @@ test('publish sends every hash, then only the files the site lacks', async () =>
 		'Bearer token-for-harper-docs-sync:docs.example.com',
 	);
 	assert.equal(site.calls[0].url, 'https://docs.example.com/?rest_route=/harper-docs/v1/plan');
+});
+
+test('an image is hashed as its bytes and sent as base64', async () => {
+	const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
+	const site = fakeSite({
+		plan: { body: { needed: ['docs/images/shot.png'], remove: [], unchanged: 0 } },
+		files: { body: { stored: ['docs/images/shot.png'], failed: {} } },
+		finish: { body: { updated: [], trashed: [], removed: [], warnings: [] } },
+	});
+
+	await publish(
+		{ 'docs/images/shot.png': png },
+		{
+			url: 'https://docs.example.com',
+			token: async () => 'token',
+			fetch: site.fetch,
+			log: () => {},
+		},
+	);
+
+	assert.deepEqual(site.calls[0].body.files, { 'docs/images/shot.png': sha256(png) });
+	assert.deepEqual(site.calls[1].body.files, [
+		{ path: 'docs/images/shot.png', content: png.toString('base64') },
+	]);
+});
+
+test('a file the site could not store fails the run and is named', async () => {
+	const site = fakeSite({
+		plan: { body: { needed: ['docs/about.md'], remove: [], unchanged: 2 } },
+		files: {
+			status: 422,
+			body: { stored: [], failed: { 'docs/images/shot.png': 'Not a PNG image.' } },
+		},
+	});
+
+	await assert.rejects(run(site), /files: docs\/images\/shot\.png: Not a PNG image\./);
 });
 
 test('when nothing changed, nothing is uploaded', async () => {
