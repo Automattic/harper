@@ -90,25 +90,14 @@ test('Typst CodeMirror keeps linting when scrolled into the middle of a tall doc
 	// Constrain the editor to a fixed-height scrollable container so `.cm-scroller` scrolls
 	// while `.cm-content` extends past both the top and bottom of the viewport.
 	await page.addStyleTag({
-		content: '#editor { height: 240px; } #editor .cm-editor { height: 100%; }',
+		content:
+			'#editor { height: 240px; } #editor .cm-editor { height: 100%; } #editor .cm-line { line-height: 40px; }',
 	});
 
-	const makePaddingLines = (offset: number) =>
-		Array.from({ length: 80 }, (_, i) => `Line ${offset + i + 1} is correct.`).join('\n');
-	const content = `${makePaddingLines(0)}\nThis is an test\n${makePaddingLines(80)}`;
-
-	await editor.focus();
-	await editor.evaluate((el, text) => {
-		const dt = new DataTransfer();
-		dt.setData('text/plain', text);
-		el.dispatchEvent(
-			new ClipboardEvent('paste', {
-				clipboardData: dt,
-				bubbles: true,
-				cancelable: true,
-			}),
-		);
-	}, content);
+	await replaceEditorContent(
+		editor,
+		`${'\n'.repeat(35)}This is correct.\nThis is an test${'\n'.repeat(35)}`,
+	);
 
 	const scroller = page.locator('.cm-editor .cm-scroller').first();
 	await scroller.evaluate((el) => {
@@ -118,7 +107,7 @@ test('Typst CodeMirror keeps linting when scrolled into the middle of a tall doc
 	await expect(editor).toContainText('This is an test');
 	// Move the caret into the visible middle so CodeMirror does not keep the off-screen
 	// end-of-document line mounted and unmount it when clicking the highlight.
-	await editor.locator('.cm-line', { hasText: 'Line 80 is correct.' }).click();
+	await editor.locator('.cm-line', { hasText: 'This is correct.' }).click();
 
 	const { top, bottom, innerHeight } = await editor.evaluate((el) => {
 		const rect = el.getBoundingClientRect();
