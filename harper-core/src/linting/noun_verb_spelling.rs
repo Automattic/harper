@@ -1,5 +1,5 @@
 use crate::{
-    CharStringExt, Dialect, Lint, Token,
+    CharStringExt, Dialect, Lint, Punctuation, Token, TokenKind,
     expr::Expr,
     linting::{ExprLinter, LintKind, Suggestion, expr_linter::Chunk},
     patterns::WordSet,
@@ -88,6 +88,72 @@ fn nearest_word<'a>(mut toks: impl Iterator<Item = &'a Token>) -> Option<&'a Tok
         .filter(|tok| tok.kind.is_word())
 }
 
+fn is_do_question_verb(before: &[Token], after: &[Token], source: &[char]) -> bool {
+    let Some((question_mark, after)) = after.split_last() else {
+        return false;
+    };
+    if question_mark.kind != TokenKind::Punctuation(Punctuation::Question) {
+        return false;
+    }
+    let is_do_auxiliary = |token: &Token| {
+        token.kind.is_upos(UPOS::AUX)
+            && token
+                .get_ch(source)
+                .eq_any_ignore_ascii_case_str(&["do", "does", "did"])
+    };
+    let mut before = before
+        .iter()
+        .rev()
+        .filter(|token| !token.kind.is_whitespace());
+    let Some(previous) = before.next() else {
+        return false;
+    };
+
+    // An adverb can intervene between a subject pronoun and its verb.
+    if previous.kind.is_upos(UPOS::ADV) {
+        return before
+            .find(|token| !token.kind.is_upos(UPOS::ADV))
+            .is_some_and(|subject| {
+                subject.kind.is_personal_pronoun() && subject.kind.is_subject_pronoun()
+            })
+            && before.next().is_some_and(is_do_auxiliary);
+    }
+
+    let subject = previous;
+    let (Some(determiner), Some(auxiliary)) = (before.next(), before.next()) else {
+        return false;
+    };
+
+    // Use the dictionary noun sense here because the tagger can read "cast" as a verb.
+    before.next().is_none()
+        && is_do_auxiliary(auxiliary)
+        && determiner.kind.is_upos(UPOS::DET)
+        && subject.kind.is_noun()
+        && !subject.kind.is_possessive_noun()
+        && is_simple_time_phrase(after, source)
+}
+
+fn is_simple_time_phrase(tokens: &[Token], source: &[char]) -> bool {
+    let mut tokens = tokens
+        .iter()
+        .filter(|token| !token.kind.is_whitespace())
+        .peekable();
+    if !tokens.next().is_some_and(|token| {
+        token
+            .get_ch(source)
+            .eq_any_ignore_ascii_case_str(&["before", "after"])
+    }) {
+        return false;
+    }
+    tokens.next_if(|token| token.kind.is_upos(UPOS::DET));
+
+    // A later verb, as in "after lunch run over", can make "practice" part of the subject.
+    tokens
+        .next()
+        .is_some_and(|token| token.kind.is_upos(UPOS::NOUN) || token.kind.is_upos(UPOS::PROPN))
+        && tokens.next().is_none()
+}
+
 impl ExprLinter for NounVerbSpelling {
     type Unit = Chunk;
 
@@ -125,7 +191,8 @@ impl ExprLinter for NounVerbSpelling {
                     // "committed to practice".
                     || (tok.kind.is_upos(UPOS::VERB)
                         && !is_any(prev, BEFORE_NOUN)
-                        && !is_any(prev, &["to"]));
+                        && !is_any(prev, &["to"]))
+                    || (word.eq_str("practice") && is_do_question_verb(before, after, src));
                 (used_as_verb.then_some(verb)?, "verb")
             };
 
@@ -309,6 +376,56 @@ mod tests {
     #[test]
     fn allow_watched_her_practise() {
         assert_no_lints("We watched her practise the speech.", british());
+    }
+
+    #[test]
+    fn fix_practice_as_a_verb_in_do_questions() {
+        for (text, corrected) in [
+            (
+                "Do you still practice falconry?",
+                "Do you still practise falconry?",
+            ),
+            (
+                "And in the meantime do you still practice as a lawyer?",
+                "And in the meantime do you still practise as a lawyer?",
+            ),
+            (
+                "How long did they usually practice?",
+                "How long did they usually practise?",
+            ),
+            (
+                "Does she often practice before rehearsal?",
+                "Does she often practise before rehearsal?",
+            ),
+            (
+                "Did the cast practice after lunch?",
+                "Did the cast practise after lunch?",
+            ),
+            (
+                "Did the cast practice before the show?",
+                "Did the cast practise before the show?",
+            ),
+        ] {
+            assert_suggestion_result(text, british(), corrected);
+        }
+    }
+
+    #[test]
+    fn allow_practice_and_practise_in_valid_questions() {
+        for text in [
+            "Do you still practise falconry?",
+            "Do you still need more practice?",
+            "Did the cast practice end early?",
+            "Did the cast practice after lunch run over?",
+            "Did the cast practice save the show?",
+            "Does her practice open on Saturdays?",
+        ] {
+            assert_no_lints(text, british());
+        }
+        assert_no_lints(
+            "Do you still practice falconry?",
+            NounVerbSpelling::new(Dialect::American),
+        );
     }
 
     #[test]
