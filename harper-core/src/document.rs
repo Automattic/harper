@@ -986,12 +986,16 @@ mod tests {
         let metadata = DictWordMetadata::default();
         dictionary.append_word_str("fiets", metadata.clone());
 
-        let document = Document::new_without_english_models("fiets zqzx", &PlainEnglish, &dictionary);
+        let document =
+            Document::new_without_english_models("fiets zqzx", &PlainEnglish, &dictionary);
 
-        let mut words = document.tokens.iter().filter_map(|token| match &token.kind {
-            TokenKind::Word(metadata) => Some(metadata.as_ref()),
-            _ => None,
-        });
+        let mut words = document
+            .tokens
+            .iter()
+            .filter_map(|token| match &token.kind {
+                TokenKind::Word(metadata) => Some(metadata.as_ref()),
+                _ => None,
+            });
         assert_eq!(words.next(), Some(Some(&metadata)));
         assert_eq!(words.next(), Some(None));
         assert_eq!(words.next(), None);
