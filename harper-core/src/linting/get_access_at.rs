@@ -1,5 +1,5 @@
 use crate::{
-    CharStringExt, Lint, Token, TokenKind,
+    CharStringExt, Lint, Token,
     expr::{Expr, SequenceExpr},
     linting::{ExprLinter, LintKind, Suggestion, expr_linter::Chunk},
 };
@@ -148,72 +148,51 @@ impl ExprLinter for GetAccessAt {
         src: &[char],
         ctx: Option<(&[Token], &[Token])>,
     ) -> Option<Lint> {
-        if let Some((_, after)) = ctx {
-            let mut following_words = [None; 4];
-            for (slot, tok) in following_words
-                .iter_mut()
-                .zip(after.iter().filter(|t| !t.kind.is_whitespace()))
+        let (_, after) = ctx?;
+        let mut following = after.iter().filter(|tok| !tok.kind.is_whitespace());
+        let first = following.next()?;
+        let second = following.next();
+
+        // A clock time, URL, path, or stranded "at" gives no evidence of a resource.
+        if !first.kind.is_word()
+            || (first.kind.is_determiner() && !second.is_some_and(|tok| tok.kind.is_word()))
+        {
+            return None;
+        }
+
+        // Uncommon TLDs are tokenized as words separated by a period, which ends the chunk.
+        if let [Some('.'), Some(next)] = [src.get(first.span.end), src.get(first.span.end + 1)]
+            && next.is_alphanumeric()
+        {
+            return None;
+        }
+
+        let first_chars = first.span.get_content(src);
+        if first_chars.eq_any_ignore_ascii_case_str(FALSE_POSITIVE_WORDS) {
+            return None;
+        }
+
+        if first_chars.eq_any_ignore_ascii_case_str(TEMPORAL_DETERMINERS)
+            && let Some(second) = second
+        {
+            let second_chars = second.span.get_content(src);
+            if second_chars.eq_any_ignore_ascii_case_str(TEMPORAL_NOUNS)
+                || (second_chars.eq_any_ignore_ascii_case_str(TEMPORAL_MODIFIERS)
+                    && following.clone().next().is_some_and(|tok| {
+                        tok.span
+                            .get_content(src)
+                            .eq_any_ignore_ascii_case_str(TEMPORAL_NOUNS)
+                    }))
             {
-                *slot = Some(tok);
+                return None;
             }
-            let following_words_len = following_words.iter().flatten().count();
 
-            if let Some(first_tok) = following_words[0] {
-                // If followed by URL, hostname, email, or unlintable token
-                if matches!(
-                    first_tok.kind,
-                    TokenKind::Url
-                        | TokenKind::Hostname
-                        | TokenKind::EmailAddress
-                        | TokenKind::Unlintable
-                ) {
-                    return None;
-                }
-
-                // The lexer only produces `Hostname` for common TLDs, so `example.dev` arrives
-                // as `example`, `.`, `dev`, and the chunk ends at that period. Read the source:
-                // a period followed by whitespace ended a sentence, one followed by a letter
-                // is part of a domain.
-                if let [Some('.'), Some(next)] =
-                    [src.get(first_tok.span.end), src.get(first_tok.span.end + 1)]
-                    && next.is_alphanumeric()
-                {
-                    return None;
-                }
-
-                let first_chars = first_tok.span.get_content(src);
-
-                // Check if followed by known false positive words (like "all", "least", etc.)
-                if first_chars.eq_any_ignore_ascii_case_str(FALSE_POSITIVE_WORDS) {
-                    return None;
-                }
-
-                // Check temporal adverbials, including "at the same time" and "at a later stage".
-                if following_words_len >= 2 {
-                    let second_chars = following_words[1].unwrap().span.get_content(src);
-                    if first_chars.eq_any_ignore_ascii_case_str(TEMPORAL_DETERMINERS)
-                        && (second_chars.eq_any_ignore_ascii_case_str(TEMPORAL_NOUNS)
-                            || (second_chars.eq_any_ignore_ascii_case_str(TEMPORAL_MODIFIERS)
-                                && following_words[2].is_some_and(|token| {
-                                    token
-                                        .span
-                                        .get_content(src)
-                                        .eq_any_ignore_ascii_case_str(TEMPORAL_NOUNS)
-                                })))
-                    {
-                        return None;
-                    }
-                }
-
-                // Check for level expressions like "at the disk level", "at the system level"
-                if first_chars.eq_any_ignore_ascii_case_str(TEMPORAL_DETERMINERS) {
-                    for following_tok in following_words[1..].iter().flatten() {
-                        let word_chars = following_tok.span.get_content(src);
-                        if word_chars.eq_any_ignore_ascii_case_str(&["level", "levels"]) {
-                            return None;
-                        }
-                    }
-                }
+            if std::iter::once(second).chain(following).take(3).any(|tok| {
+                tok.span
+                    .get_content(src)
+                    .eq_any_ignore_ascii_case_str(&["level", "levels"])
+            }) {
+                return None;
             }
         }
 
@@ -449,6 +428,33 @@ mod tests {
     fn test_ignore_get_access_at_the_level() {
         assert_lint_count(
             "Getting access at the disk level would not normally be called a mount.",
+            GetAccessAt::default(),
+            0,
+        );
+    }
+
+    #[test]
+    fn ignore_access_at_device_path_level() {
+        assert_lint_count(
+            "Getting access at the /dev/disk2 level would not normally be called a mount.",
+            GetAccessAt::default(),
+            0,
+        );
+    }
+
+    #[test]
+    fn ignore_access_at_clock_time() {
+        assert_lint_count(
+            "Visitors gain access at 9:30 AM.",
+            GetAccessAt::default(),
+            0,
+        );
+    }
+
+    #[test]
+    fn ignore_access_at_stranded_preposition() {
+        assert_lint_count(
+            "Which library can I get access at?",
             GetAccessAt::default(),
             0,
         );
