@@ -19,6 +19,7 @@ Make sure you have [Set up your environment](./environment.md).
 | `packages/web/src/routes/` | Site routes: marketing pages (`.svelte`) and API handlers (`+server.ts`) |
 | `docs/` | Contributor and user documentation (this page is `docs/contributors/website.md`) |
 | `.github/scripts/publish-docs.mjs` | Sends the documentation to the website when it changes |
+| `.github/scripts/publish-editor.mjs` | Sends a build of the editor to the website when a release is published |
 | `packages/web/src/lib/` | Shared Svelte components, marketing sections, and small utilities |
 | `packages/web/vite.config.ts` | Vite config |
 | `packages/lint-framework/` | Browser linting UI (underlines, popups) reused by the site and extensions |
