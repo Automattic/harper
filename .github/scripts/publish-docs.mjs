@@ -8,7 +8,7 @@
  * The website does all the work of turning Markdown into pages. This script only gathers
  * files and sends the ones the site does not already have:
  *
- *   docs/**                     The Markdown pages, docs/sidebar.json and the images, as they are.
+ *   docs/**                     The Markdown pages and docs/sidebar.json, as they are.
  *   <any path>                  Files that a page shows with a code fence labelled file=<path>.
  *   generated/rules.json        Every rule's description and default, asked of harper.js.
  *   generated/reference/*.html  The harper.js API reference that docs.sh writes.
@@ -32,8 +32,6 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REFERENCE_DIR = 'packages/web/static/docs/harperjs/ref';
 const MAX_FILE_BYTES = 1024 * 1024;
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const IMAGE = /\.(png|jpe?g|gif|webp)$/i;
 const MAX_BATCH_BYTES = 400_000;
 const MAX_BATCH_FILES = 40;
 
@@ -44,7 +42,7 @@ const MAX_BATCH_FILES = 40;
  * @param {object} [options]
  * @param {() => Promise<object>} [options.rules] Returns the rule descriptions and defaults.
  * @param {string} [options.referenceDir] Where docs.sh wrote the API reference.
- * @returns {Promise<Record<string, string | Buffer>>} Text files as strings, images as their bytes.
+ * @returns {Promise<Record<string, string>>}
  */
 export async function collect(repo, options = {}) {
 	const root = realpathSync(repo);
@@ -52,12 +50,8 @@ export async function collect(repo, options = {}) {
 	const files = {};
 
 	for (const file of walk(path.join(root, 'docs'))) {
-		const source = path.join(root, 'docs', file);
-
 		if (file.endsWith('.md') || file.endsWith('.json')) {
-			files[path.posix.join('docs', file)] = readFileSync(source, 'utf8');
-		} else if (IMAGE.test(file) && statSync(source).size <= MAX_IMAGE_BYTES) {
-			files[path.posix.join('docs', file)] = readFileSync(source);
+			files[path.posix.join('docs', file)] = readFileSync(path.join(root, 'docs', file), 'utf8');
 		}
 	}
 
@@ -181,7 +175,7 @@ export async function githubToken(audience, env = process.env, fetchImpl = fetch
  * lacks, then a last call that has the site rebuild its pages and remove the ones that are
  * gone. Publishing twice in a row sends nothing the second time.
  *
- * @param {Record<string, string | Buffer>} files From collect().
+ * @param {Record<string, string>} files From collect().
  * @param {object} options
  * @param {string} options.url The site, such as https://writewithharper.com.
  * @param {string} [options.commit] The commit the files came from.
@@ -232,12 +226,7 @@ export async function publish(files, options) {
 		}
 
 		if (!response.ok) {
-			// The site names each file it could not store, such as an image that is not one.
-			const failed = Object.entries(data.failed ?? {}).map(([name, why]) => `${name}: ${why}`);
-
-			throw new Error(
-				`${step}: ${data.message ?? (failed.join(' ') || `HTTP ${response.status}`)}`,
-			);
+			throw new Error(`${step}: ${data.message ?? `HTTP ${response.status}`}`);
 		}
 
 		return data;
@@ -261,14 +250,7 @@ export async function publish(files, options) {
 		return plan;
 	}
 
-	// Text goes as it is. An image goes as base64, since JSON cannot carry its bytes.
-	const upload = plan.needed.map((name) =>
-		Buffer.isBuffer(files[name])
-			? { path: name, content: files[name].toString('base64') }
-			: { path: name, content: files[name] },
-	);
-
-	for (const batch of batches(upload)) {
+	for (const batch of batches(plan.needed.map((name) => ({ path: name, content: files[name] })))) {
 		await call('files', { commit, files: batch });
 	}
 
@@ -321,19 +303,7 @@ async function main(argv) {
 			// Not a checkout. The site only records the commit, so publish without it.
 		}
 
-		// JSON cannot carry an image's bytes, so the images are kept apart, as base64.
-		const text = {};
-		const images = {};
-
-		for (const [name, content] of Object.entries(files)) {
-			if (Buffer.isBuffer(content)) {
-				images[name] = content.toString('base64');
-			} else {
-				text[name] = content;
-			}
-		}
-
-		writeFileSync(file, JSON.stringify({ commit, files: text, images }));
+		writeFileSync(file, JSON.stringify({ commit, files }));
 		console.log(`Collected ${Object.keys(files).length} files into ${file}`);
 		return;
 	}
@@ -341,12 +311,7 @@ async function main(argv) {
 	const url = flags[flags.indexOf('--url') + 1];
 
 	if (command === 'publish' && file && flags.includes('--url') && url) {
-		const { commit, files, images = {} } = JSON.parse(readFileSync(file, 'utf8'));
-
-		for (const [name, content] of Object.entries(images)) {
-			files[name] = Buffer.from(content, 'base64');
-		}
-
+		const { commit, files } = JSON.parse(readFileSync(file, 'utf8'));
 		await publish(files, { url, commit, dryRun: flags.includes('--dry-run') });
 		return;
 	}

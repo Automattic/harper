@@ -39,7 +39,7 @@ The docs are plain Markdown, as on GitHub, with no HTML and no Svelte.
 - Start each page with frontmatter that has a `title` and a one-sentence `description`.
 - Register a new page in `docs/sidebar.json` so it appears in the left navigation pane. A new folder of pages needs a group with a `section` in that file.
 - Link to another page with a relative link to its file, such as `[the language server](../integrations/language-server.md#Configuration)`. Each heading's anchor is its text with punctuation dropped and spaces turned into hyphens: "Code Actions" is `#Code-Actions`.
-- Put images in `docs/images` and show them with a relative path, such as `![The popup](../images/popup.png)`. They are sent to the website with the docs. Use PNG, JPEG, GIF or WebP files of at most 5 MB.
+- Put images in `docs/images` and show them with a relative path, such as `![The popup](../images/popup.png)`. The website loads them from this repository on GitHub, so an image shows up once it is on `master`.
 
 Three things Markdown cannot say are written as code fences with a special label.
 
