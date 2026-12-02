@@ -14,7 +14,7 @@ The extension is faster to iterate on than the WordPress.com plugin review proce
 features and fixes right away. It also offers a more holistic experience by keeping your Harper preferences in
 sync across the sites where you write.
 
-![A screenshot of the Harper WordPress Demo](/images/harper_wp_playground_screenshot.png)
+![A screenshot of the Harper WordPress Demo](../images/harper_wp_playground_screenshot.png)
 
 [Install the Chrome Extension](https://chromewebstore.google.com/detail/private-grammar-checking/lodbfhdipoipcjmlebjbgmmgekckhpfb)
 
