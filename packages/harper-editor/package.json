@@ -1,12 +1,21 @@
 {
 	"name": "harper-editor",
-	"version": "0.0.1",
+	"version": "3.3.0",
 	"license": "Apache-2.0",
 	"description": "Reusable Svelte editor components powered by Harper.",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/automattic/harper.git",
+		"directory": "packages/harper-editor"
+	},
+	"bugs": {
+		"url": "https://github.com/automattic/harper/issues"
+	},
+	"homepage": "https://writewithharper.com",
 	"scripts": {
 		"dev": "vite dev",
 		"build": "pnpm run prepack",
-		"build:bundle": "svelte-kit sync && vite build -l warn",
+		"build:bundle": "svelte-kit sync && vite build -l warn && vite build -l warn -c vite.standalone.config.ts",
 		"build:types": "svelte-package -i src/lib -o .svelte-package-tmp --types && node ./scripts/copy-package-types.mjs",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
@@ -20,7 +29,9 @@
 	"files": [
 		"dist",
 		"!dist/**/*.test.*",
-		"!dist/**/*.spec.*"
+		"!dist/**/*.spec.*",
+		"!dist/**/*.stories.*",
+		"!dist/stories"
 	],
 	"style": "./dist/harper-editor.css",
 	"sideEffects": [
@@ -35,12 +46,22 @@
 			"import": "./dist/index.js",
 			"default": "./dist/index.js"
 		},
+		"./standalone": {
+			"types": "./dist/standalone.d.ts",
+			"import": "./dist/standalone.js",
+			"default": "./dist/standalone.js"
+		},
 		"./harper-editor.css": "./dist/harper-editor.css",
 		"./style.css": "./dist/harper-editor.css"
 	},
 	"peerDependencies": {
-		"harper.js": "^2.0.0",
+		"harper.js": "^3.0.0",
 		"svelte": "^5.57.3"
+	},
+	"peerDependenciesMeta": {
+		"svelte": {
+			"optional": true
+		}
 	},
 	"devDependencies": {
 		"@chromatic-com/storybook": "latest",
