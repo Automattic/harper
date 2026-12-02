@@ -398,8 +398,8 @@ mod tests {
                 "Does she often practise before rehearsal?",
             ),
             (
-                "Did the cast practice after lunch?",
-                "Did the cast practise after lunch?",
+                "Did the team practice after school?",
+                "Did the team practise after school?",
             ),
             (
                 "Did the cast practice before the show?",
@@ -416,7 +416,7 @@ mod tests {
             "Do you still practise falconry?",
             "Do you still need more practice?",
             "Did the cast practice end early?",
-            "Did the cast practice after lunch run over?",
+            "Did the team practice after school get cancelled?",
             "Did the cast practice save the show?",
             "Does her practice open on Saturdays?",
         ] {
