@@ -62,6 +62,15 @@ build-harper-editor: build-lint-framework build-components
   pnpm install --engine-strict=false
   pnpm build
 
+# Build the editor as plain files a web page can load, engine included
+build-editor-embed: build-lint-framework build-components
+  #!/usr/bin/env bash
+  set -eo pipefail
+
+  cd "{{justfile_directory()}}/packages/harper-editor"
+  pnpm install --engine-strict=false
+  pnpm build:embed
+
 # Build the WebAssembly module
 build-wasm:
   #!/usr/bin/env bash
