@@ -61,6 +61,18 @@ impl ExprLinter for MissingPreposition {
             return None;
         }
 
+        // Auxiliary "do" is followed by a bare verb, not an adjective, so a word
+        // like "own" in "Heaven doesn't own me" is a mistagged verb.
+        if aux
+            .get_ch(source)
+            .normalized()
+            .eq_any_ignore_ascii_case_str(&[
+                "do", "does", "did", "don't", "doesn't", "didn't", "dont", "doesnt", "didnt",
+            ])
+        {
+            return None;
+        }
+
         Some({
             Lint {
                 span: matched_tokens[2..4].span()?,
@@ -173,5 +185,16 @@ mod tests {
             MissingPreposition::default(),
         );
         assert_no_lints("Our cats have green eyes.", MissingPreposition::default());
+    }
+
+    #[test]
+    fn allows_negated_do_with_main_verb_issue_5122() {
+        assert_no_lints(
+            "\u{201c}I slapped him and walked out. Heaven doesn\u{2019}t own me.\u{201d}",
+            MissingPreposition::default(),
+        );
+        assert_no_lints("Heaven doesn't own me.", MissingPreposition::default());
+        assert_no_lints("Heaven does not own me.", MissingPreposition::default());
+        assert_no_lints("The bank didn't own it.", MissingPreposition::default());
     }
 }
