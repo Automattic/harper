@@ -16,6 +16,7 @@
 mod all;
 mod anchor_end;
 mod anchor_start;
+mod area_mask_expr;
 mod duration_expr;
 mod expr_map;
 mod filter;
@@ -44,6 +45,7 @@ use std::sync::Arc;
 pub use all::All;
 pub use anchor_end::AnchorEnd;
 pub use anchor_start::AnchorStart;
+pub use area_mask_expr::AreaMaskExpr;
 pub use duration_expr::DurationExpr;
 pub use expr_map::ExprMap;
 pub use filter::Filter;

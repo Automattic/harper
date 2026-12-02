@@ -113,6 +113,7 @@ mod tests {
         json!({
             "base_model": "base.bpk",
             "lora": "remove_commas.bpk",
+            "autoregressive": true,
             "sampling_config": {
                 "top_p": 0.01,
                 "dry_allowed_length": 200,

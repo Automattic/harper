@@ -22,17 +22,21 @@ use burn::train::{
 };
 
 #[cfg(feature = "train")]
-use self::dataloader::create_dataloader;
+use self::autoregressive_dataloader::create_autoregressive_dataloader;
 #[cfg(feature = "train")]
 use self::lora_weights::LoraCheckpointer;
+#[cfg(feature = "train")]
+use self::masking_dataloader::create_masking_dataloader;
 use self::model_inner::ModelInner;
 use self::tokenizer::Tokenizer;
 
 #[cfg(feature = "train")]
-mod dataloader;
+mod autoregressive_dataloader;
 mod lora;
 mod lora_config;
 mod lora_weights;
+#[cfg(feature = "train")]
+mod masking_dataloader;
 mod model_config;
 mod model_inner;
 mod sampling_config;
@@ -137,6 +141,63 @@ impl Model {
         self.inner = lora::remove(self.inner.clone());
     }
 
+    /// Classify each UTF-8 byte using the logits of its token.
+    /// A positive logit is true. Empty text produces an empty mask.
+    ///
+    /// # Panics
+    /// Panics if the input exceeds the model's token capacity.
+    pub fn mask(&self, text: &str) -> Vec<bool> {
+        self.mask_logits(text)
+            .into_iter()
+            .map(|logit| logit > 0.0)
+            .collect()
+    }
+
+    /// Return a byte mask, or `None` when the text exceeds the model's token capacity.
+    pub fn try_mask(&self, text: &str) -> Option<Vec<bool>> {
+        let (indices, _) = self.tokenizer.text_to_indices_and_byte_lengths(text);
+        if indices.len() > self.config.max_seq_len {
+            return None;
+        }
+        Some(self.mask(text))
+    }
+
+    /// Return one non-causal binary-classification logit per UTF-8 byte.
+    ///
+    /// # Panics
+    /// Panics if the input exceeds the model's token capacity.
+    pub fn mask_logits(&self, text: &str) -> Vec<f32> {
+        if text.is_empty() {
+            return Vec::new();
+        }
+        let (indices, lengths) = self.tokenizer.text_to_indices_and_byte_lengths(text);
+        let inputs = tensor_utils::int_seq_to_tensor(indices, self.device.clone());
+        assert!(
+            inputs.dims()[1] <= self.config.max_seq_len,
+            "text exceeds token capacity"
+        );
+        let inference = self
+            .inner
+            .lora_config
+            .map(|_| self.inner.clone().valid().materialize());
+        let inner = inference.as_ref().unwrap_or(&self.inner);
+        let logits = inner.forward_infer(
+            inputs,
+            &mut inner.transformer.new_autoregressive_cache(),
+            false,
+        );
+        let logits = logits
+            .slice_dim(1, 0..tokenizer::MAX_TOKEN_BYTES)
+            .into_data()
+            .try_to_vec::<f32>()
+            .unwrap();
+        logits
+            .chunks_exact(tokenizer::MAX_TOKEN_BYTES)
+            .zip(lengths)
+            .flat_map(|(row, length)| row[..length].iter().copied())
+            .collect()
+    }
+
     pub fn completion(
         &mut self,
         text: &str,
@@ -166,7 +227,7 @@ impl Model {
                 idxs.clone()
             };
 
-            let output = inner.forward_infer(truncated_idxs, &mut ar_cache);
+            let output = inner.forward_infer(truncated_idxs, &mut ar_cache, true);
 
             let next_tok = self.sample(idxs.clone(), output, cur_len, sampling_config);
 
@@ -343,27 +404,40 @@ impl Model {
     }
 
     /// Train the model using the supplied datasets and checkpoint settings.
-    /// Available only with the `train` feature.
+    /// Autoregressive datasets contain text; mask datasets contain text and a
+    /// boolean list with one label per UTF-8 byte. Available only with
+    /// the `train` feature.
     #[cfg(feature = "train")]
     pub fn train(&mut self, config: TrainingConfig) {
+        assert!(
+            config.gradient_accumulation > 0,
+            "gradient accumulation must be positive"
+        );
         self.inner = self.inner.clone().fork(&self.device).train();
-        let train_loader = create_dataloader(
-            self.device.clone(),
-            config.batch_size,
-            self.tokenizer.clone(),
-            self.config.max_seq_len,
-            config.checkpoint_period,
-            config.train_dataset,
-        );
-
-        let validate_loader = create_dataloader(
-            self.device.clone(),
-            config.batch_size,
-            self.tokenizer.clone(),
-            self.config.max_seq_len,
-            config.validation_duration,
-            config.validate_dataset,
-        );
+        let create_loader = |source: std::path::PathBuf, epoch_size| {
+            if config.autoregressive {
+                create_autoregressive_dataloader(
+                    self.device.clone(),
+                    config.batch_size,
+                    self.tokenizer.clone(),
+                    self.config.max_seq_len,
+                    epoch_size,
+                    source,
+                )
+            } else {
+                create_masking_dataloader(
+                    self.device.clone(),
+                    config.batch_size,
+                    self.tokenizer.clone(),
+                    self.config.max_seq_len,
+                    epoch_size,
+                    source,
+                )
+            }
+        };
+        let train_loader = create_loader(config.train_dataset.clone(), config.checkpoint_period);
+        let validate_loader =
+            create_loader(config.validate_dataset.clone(), config.validation_duration);
 
         let optim = AdamConfig::new()
             .with_beta_1(config.optim_beta_1 as f32)
@@ -386,7 +460,7 @@ impl Model {
             .metric_train_numeric(LossMetric::new())
             .metric_valid_numeric(LossMetric::new())
             .metric_train_numeric(LearningRateMetric::new())
-            .grads_accumulation(6)
+            .grads_accumulation(config.gradient_accumulation)
             .num_epochs(config.checkpoints)
             .summary();
 
@@ -424,6 +498,141 @@ mod tests {
             max_seq_len: 4,
             pad_idx: 0,
         }
+    }
+
+    fn mask_model(max_seq_len: usize) -> Model {
+        Model::new_cpu(
+            ModelConfig {
+                embedding_dimensions: 4,
+                transformer_blocks: 1,
+                attention_heads: 2,
+                hidden_size: 8,
+                max_seq_len,
+            },
+            false,
+        )
+    }
+
+    #[test]
+    fn checked_mask_rejects_oversized_input() {
+        let model = mask_model(1);
+        assert!(model.try_mask("hello world").is_none());
+        assert_eq!(model.try_mask(""), Some(Vec::new()));
+    }
+
+    #[test]
+    fn mask_uses_each_token_row_and_utf8_byte_count() {
+        let mut model = mask_model(16);
+        let text = "é😀a";
+        let inputs = model.tokenizer.text_to_tensor(text, model.device.clone());
+        let logits = model.inner.forward_infer(
+            inputs,
+            &mut model.inner.transformer.new_autoregressive_cache(),
+            false,
+        );
+        let (_, lengths) = model.tokenizer.text_to_indices_and_byte_lengths(text);
+        let rows = logits
+            .slice_dim(1, 0..tokenizer::MAX_TOKEN_BYTES)
+            .into_data()
+            .try_to_vec::<f32>()
+            .unwrap();
+        let expected: Vec<bool> = rows
+            .chunks_exact(tokenizer::MAX_TOKEN_BYTES)
+            .zip(&lengths)
+            .flat_map(|(row, &length)| row[..length].iter().map(|&x| x > 0.0))
+            .collect();
+        assert_eq!(expected.len(), text.len());
+        assert_eq!(model.mask(text), expected);
+        model.inner.resizer.weight = model.inner.resizer.weight.map(|t| t.zeros_like());
+        model.inner.resizer.bias = model.inner.resizer.bias.map(|bias| {
+            bias.map(|t| {
+                let values = Tensor::<1>::from_floats([-1.0, 0.0, 1.0], &model.device);
+                t.zeros_like()
+                    .slice_assign(std::array::from_fn::<_, 1, _>(|_| 0..3), values)
+            })
+        });
+        let expected: Vec<bool> = lengths
+            .into_iter()
+            .flat_map(|length| (0..length).map(|index| index == 2))
+            .collect();
+        assert_eq!(model.mask(text), expected);
+        assert!(model.mask("").is_empty());
+    }
+
+    #[test]
+    #[should_panic(expected = "text exceeds token capacity")]
+    fn mask_rejects_too_many_tokens() {
+        mask_model(1).mask("hello world");
+    }
+
+    #[test]
+    fn non_autoregressive_attention_uses_future_tokens() {
+        let device = Device::flex();
+        let model = small_model(&device);
+        let a = Tensor::<2, Int>::from_data([[1, 2]], &device);
+        let b = Tensor::<2, Int>::from_data([[1, 3]], &device);
+        let output = |input, autoregressive| {
+            model
+                .forward_infer(
+                    input,
+                    &mut model.transformer.new_autoregressive_cache(),
+                    autoregressive,
+                )
+                .slice_dim(0, 0..1)
+        };
+        let causal_a = output(a.clone(), true);
+        let causal_b = output(b.clone(), true);
+        causal_a
+            .into_data()
+            .assert_approx_eq::<f32>(&causal_b.into_data(), Tolerance::default());
+        let difference = (output(a, false) - output(b, false))
+            .abs()
+            .sum()
+            .into_scalar::<f32>();
+        assert!(difference > 1e-6);
+    }
+
+    #[cfg(feature = "train")]
+    #[test]
+    fn mask_training_ignores_padding_and_backpropagates() {
+        let device = Device::flex().autodiff();
+        let mut model = small_model(&device);
+        model.resizer = LinearConfig::new(4, tokenizer::MAX_TOKEN_BYTES).init(&device);
+        let inputs = Tensor::<2, Int>::from_data([[1, 2, 0]], &device);
+        let mut labels = vec![0i32; 3 * tokenizer::MAX_TOKEN_BYTES];
+        labels[0] = 1;
+        let targets_a = Tensor::<2, Int>::from_data(
+            TensorData::new(labels.clone(), [1, labels.len()]),
+            &device,
+        );
+        labels.resize(4 * tokenizer::MAX_TOKEN_BYTES, 1);
+        labels[2 * tokenizer::MAX_TOKEN_BYTES] = 1;
+        let targets_b = Tensor::<2, Int>::from_data(
+            TensorData::new(labels.clone(), [1, labels.len()]),
+            &device,
+        );
+        let batch = |inputs, targets, indices: &[i64]| model_inner::BatchItem {
+            inputs,
+            autoregressive_targets: Tensor::empty([0, 0], &device),
+            mask_targets: targets,
+            loss_indices: indices.to_vec(),
+        };
+        let loss_a = model.forward_train_mask(batch(
+            inputs.clone(),
+            targets_a.clone(),
+            &[0, tokenizer::MAX_TOKEN_BYTES as i64],
+        ));
+        let different_padding = Tensor::<2, Int>::from_data([[1, 2, 0, 0]], &device);
+        let loss_b = model.forward_train_mask(batch(
+            different_padding,
+            targets_b,
+            &[0, tokenizer::MAX_TOKEN_BYTES as i64],
+        ));
+        let empty_loss = model.forward_train_mask(batch(inputs, targets_a, &[]));
+        assert_eq!(empty_loss.into_scalar::<f32>(), 0.0);
+        assert!((loss_a.clone().into_scalar::<f32>() - loss_b.into_scalar::<f32>()).abs() < 1e-6);
+        let grads = loss_a.backward();
+        assert!(model.resizer.weight.val().grad(&grads).is_some());
     }
 
     fn projections(model: &ModelInner) -> Vec<&Param<Tensor<2>>> {
@@ -505,9 +714,9 @@ mod tests {
         let mut merged_cache = merged.transformer.new_autoregressive_cache();
         for tokens in [vec![1, 2], vec![1, 2, 3]] {
             let input = Tensor::<1, Int>::from_data(tokens.as_slice(), &device).unsqueeze::<2>();
-            let expected = model.forward_infer(input.clone(), &mut original_cache);
+            let expected = model.forward_infer(input.clone(), &mut original_cache, true);
             merged
-                .forward_infer(input, &mut merged_cache)
+                .forward_infer(input, &mut merged_cache, true)
                 .into_data()
                 .assert_approx_eq::<f32>(&expected.into_data(), Tolerance::default());
         }
@@ -529,9 +738,14 @@ mod tests {
         let expected = base.forward_infer(
             input.clone(),
             &mut base.transformer.new_autoregressive_cache(),
+            true,
         );
         restored
-            .forward_infer(input, &mut restored.transformer.new_autoregressive_cache())
+            .forward_infer(
+                input,
+                &mut restored.transformer.new_autoregressive_cache(),
+                true,
+            )
             .into_data()
             .assert_approx_eq::<f32>(&expected.into_data(), Tolerance::default());
     }

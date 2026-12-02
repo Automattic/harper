@@ -5,6 +5,7 @@ use lm_core::{LoraConfig, Model, ModelConfig, SamplingConfig};
 use lru::LruCache;
 use serde::{Deserialize, Serialize};
 
+use crate::Span;
 use crate::linting::{Lint, Suggestion};
 
 struct Lora {
@@ -14,11 +15,13 @@ struct Lora {
 
 /// A base model reference, optional LoRA reference, and sampling settings for inference.
 /// Serialization stores the references as strings without checking or loading models.
+/// Only configurations with `autoregressive` enabled can generate replacements.
 #[derive(Debug, Serialize, Deserialize)]
 pub struct InferenceConfig {
     base_model: String,
     lora: Option<String>,
     sampling_config: SamplingConfig,
+    autoregressive: bool,
 }
 
 pub struct ModelManager {
@@ -112,12 +115,16 @@ impl ModelManager {
     }
 
     /// Reuses a cached rewrite for the same configuration name and exact input text.
+    /// Returns `None` for configurations that are not autoregressive.
     pub fn generate_replacement(
         &mut self,
         inference_config_name: &str,
         context: &str,
     ) -> Option<String> {
         let config = self.configs.get(inference_config_name)?;
+        if !config.autoregressive {
+            return None;
+        }
         let key = (inference_config_name.to_owned(), context.to_owned());
         if let Some(rewrite) = self.rewrites.get(&key) {
             return Some(rewrite.clone());
@@ -146,6 +153,31 @@ impl ModelManager {
         Some(rewrite)
     }
 
+    /// Return contiguous masked character spans relative to `source` without caching.
+    /// Returns `None` for unavailable or autoregressive configurations, or oversized input.
+    /// A character is masked when any of its UTF-8 bytes is masked.
+    pub fn create_mask(
+        &self,
+        inference_config_name: &str,
+        source: &[char],
+    ) -> Option<Vec<Span<char>>> {
+        let config = self.configs.get(inference_config_name)?;
+        if config.autoregressive {
+            return None;
+        }
+        let base = self.models.get(&config.base_model)?;
+        let text: String = source.iter().collect();
+        let bytes = if let Some(name) = &config.lora {
+            let lora = self.loras.get(name)?;
+            let mut model = base.clone();
+            model.load_lora_from_weights(lora.weights.clone(), lora.config.clone());
+            model.try_mask(&text)?
+        } else {
+            base.try_mask(&text)?
+        };
+        Some(mask_spans(source, &bytes))
+    }
+
     /// Turn all suggestions in a lint into suggestions that no longer require access to a model.
     /// Returns true if the operation succeeded and false otherwise.
     pub fn materialize_suggestions(&mut self, lint: &mut Lint, source: &[char]) -> bool {
@@ -172,9 +204,130 @@ impl ModelManager {
     }
 }
 
+fn mask_spans(source: &[char], bytes: &[bool]) -> Vec<Span<char>> {
+    let mut spans = Vec::new();
+    let mut start = None;
+    let mut offset = 0;
+    for (index, ch) in source.iter().enumerate() {
+        let end = offset + ch.len_utf8();
+        let masked = bytes[offset..end].iter().any(|value| *value);
+        match (start, masked) {
+            (None, true) => start = Some(index),
+            (Some(first), false) => {
+                spans.push(Span::new(first, index));
+                start = None;
+            }
+            _ => {}
+        }
+        offset = end;
+    }
+    if let Some(first) = start {
+        spans.push(Span::new(first, source.len()));
+    }
+    spans
+}
+
 #[cfg(test)]
 mod tests {
     use super::ModelManager;
+
+    #[test]
+    fn byte_masks_become_contiguous_character_spans() {
+        use super::mask_spans;
+        use crate::Span;
+        let chars: Vec<char> = "aé😀 z".chars().collect();
+        assert_eq!(
+            mask_spans(
+                &chars,
+                &[false, false, true, false, false, true, false, true, false]
+            ),
+            vec![Span::new(1, 4)]
+        );
+        assert!(mask_spans(&[], &[]).is_empty());
+        assert_eq!(
+            mask_spans(&['a', 'b', 'c'], &[true, false, true]),
+            vec![Span::new(0, 1), Span::new(2, 3)]
+        );
+    }
+
+    #[test]
+    fn missing_and_autoregressive_configs_cannot_mask() {
+        let mut manager = ModelManager::new();
+        assert_eq!(manager.create_mask("missing", &['a']), None);
+        let json = r#"{"base_model":"missing","lora":null,"sampling_config":{"top_p":1.0,"dry_allowed_length":0,"dry_multiplier":0.0,"dry_base":1.0,"temperature":1.0},"autoregressive":true}"#;
+        manager
+            .configs
+            .insert("rewrite".into(), serde_json::from_str(json).unwrap());
+        assert_eq!(manager.create_mask("rewrite", &['a']), None);
+    }
+
+    #[test]
+    fn masking_detector_uses_full_scope_and_source_offsets() {
+        use crate::linting::Linter;
+        use crate::weir::WeirLinter;
+        use crate::{Document, TokenStringExt};
+        use lm_core::{Model, ModelConfig};
+        use std::sync::{Arc, RwLock};
+
+        let mut manager = ModelManager::new();
+        let model = Model::new_cpu(
+            ModelConfig {
+                embedding_dimensions: 4,
+                transformer_blocks: 1,
+                attention_heads: 2,
+                hidden_size: 8,
+                max_seq_len: 128,
+            },
+            false,
+        );
+        manager.models.insert("base".into(), model);
+        let config = r#"{"base_model":"base","lora":null,"sampling_config":{"top_p":1.0,"dry_allowed_length":0,"dry_multiplier":0.0,"dry_base":1.0,"temperature":1.0},"autoregressive":false}"#;
+        manager
+            .configs
+            .insert("mask".into(), serde_json::from_str(config).unwrap());
+        let manager = Arc::new(RwLock::new(manager));
+        let rule = "let message \"message\"\nlet description \"description\"\nlet becomes \"fix\"\nlet detector \"AreaMask\"\nlet masker \"mask\"\n";
+        let document =
+            Document::new_plain_english_curated("First é, second part. Another sentence.");
+        let source = document.get_source();
+        for (scope, units) in [
+            ("Chunk", document.iter_chunks().collect::<Vec<_>>()),
+            ("Sentence", document.iter_sentences().collect::<Vec<_>>()),
+        ] {
+            let expected: Vec<_> = units
+                .iter()
+                .filter_map(|tokens| {
+                    let span = tokens.span()?;
+                    let text = span.get_content(source);
+                    let masks = manager.read().unwrap().create_mask("mask", text)?;
+                    (masks.iter().map(|s| s.len()).sum::<usize>() > text.len() / 2).then_some(span)
+                })
+                .collect();
+            let mut linter = WeirLinter::with_model_manager(
+                &format!("{rule}let scope \"{scope}\""),
+                manager.clone(),
+            )
+            .unwrap();
+            let actual: Vec<_> = linter
+                .lint(&document)
+                .into_iter()
+                .map(|lint| lint.span)
+                .collect();
+            assert_eq!(actual, expected);
+        }
+    }
+
+    #[test]
+    fn mask_config_cannot_rewrite() {
+        let json = r#"{"base_model":"missing","lora":null,"sampling_config":{"top_p":1.0,"dry_allowed_length":0,"dry_multiplier":0.0,"dry_base":1.0,"temperature":1.0},"autoregressive":false}"#;
+        let config: super::InferenceConfig = serde_json::from_str(json).unwrap();
+        let mut manager = ModelManager::new();
+        manager.configs.insert("mask".into(), config);
+        manager
+            .rewrites
+            .put(("mask".into(), "text".into()), "cached".into());
+        assert_eq!(manager.generate_replacement("mask", "text"), None);
+    }
 
     #[test]
     fn cached_lookup_does_not_generate_and_requires_exact_keys() {

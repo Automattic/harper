@@ -14,9 +14,11 @@ use parquet::file::reader::SerializedFileReader;
 use parquet::record::RowAccessor;
 use rand::RngExt;
 
+use super::model_inner::BatchItem;
 use super::tokenizer::Tokenizer;
 
-pub fn create_dataloader(
+/// Create a sampled loader of next-token batches from a single-column Parquet file.
+pub fn create_autoregressive_dataloader(
     device: Device,
     batch_size: usize,
     tokenizer: Tokenizer,
@@ -117,7 +119,8 @@ impl Batcher<UnbatchedItem, BatchItem> for TrainingBatcher {
 
         BatchItem {
             inputs: inputs_catted,
-            targets: outputs_catted,
+            autoregressive_targets: outputs_catted,
+            mask_targets: Tensor::empty([0, 0], device),
             loss_indices,
         }
     }
@@ -126,14 +129,6 @@ impl Batcher<UnbatchedItem, BatchItem> for TrainingBatcher {
 #[derive(Debug, Clone)]
 struct UnbatchedItem {
     pub input: String,
-}
-
-#[derive(Debug, Clone)]
-pub struct BatchItem {
-    pub inputs: Tensor<2, Int>,
-    pub targets: Tensor<2, Int>,
-    // The indices to include in the loss calculation for the whole batch.
-    pub loss_indices: Vec<i64>,
 }
 
 struct ParquetDataset {

@@ -8,7 +8,7 @@ mod parsing;
 
 use std::collections::VecDeque;
 use std::str::FromStr;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 pub use error::Error;
 use hashbrown::{HashMap, HashSet};
@@ -16,14 +16,14 @@ use is_macro::Is;
 use parsing::{parse_expr_str, parse_str};
 use strum_macros::{AsRefStr, EnumString};
 
-use crate::expr::{Expr, ExprExt};
+use crate::expr::{AreaMaskExpr, Expr, ExprExt};
 use crate::linting::{
     Chunk, ExprLinter, Lint, LintKind, Linter, MAX_SUGGESTION_TRANSFORMATION_DEPTH, Sentence,
     Suggestion,
 };
 use crate::parsers::Markdown;
 use crate::spell::FstDictionary;
-use crate::{Document, Lrc, Token, TokenStringExt};
+use crate::{Document, Lrc, ModelManager, Token, TokenStringExt};
 
 use self::ast::{Ast, AstVariable};
 
@@ -37,6 +37,13 @@ enum ReplacementStrategy {
     MatchCase,
     Exact,
     AutoregressiveReplacement,
+}
+
+/// Selects the mechanism that detects a Weir rule's matches.
+#[derive(Debug, EnumString)]
+enum Detector {
+    Expr,
+    AreaMask,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, EnumString)]
@@ -68,6 +75,14 @@ struct SentenceWeirLinter(WeirLinter);
 
 impl WeirLinter {
     pub fn new(weir_code: &str) -> Result<WeirLinter, Error> {
+        Self::with_model_manager(weir_code, Arc::new(RwLock::new(ModelManager::new())))
+    }
+
+    /// Compile a rule using the shared manager for model-based detection.
+    pub fn with_model_manager(
+        weir_code: &str,
+        manager: Arc<RwLock<ModelManager>>,
+    ) -> Result<WeirLinter, Error> {
         let ast = parse_str(weir_code, true)?;
 
         let main_expr_name = "main";
@@ -78,11 +93,29 @@ impl WeirLinter {
         let replacement_strat_name = "strategy";
         let scope_name = "scope";
 
-        let resolved = resolve_exprs(&ast)?;
-
-        let expr = resolved
-            .get(main_expr_name)
-            .ok_or(Error::ExpectedVariableUndefined)?;
+        let detector = match ast.get_variable_value("detector") {
+            Some(value) => Detector::from_str(
+                value
+                    .as_string()
+                    .ok_or(Error::ExpectedDifferentVariableType)?,
+            )
+            .map_err(|_| Error::InvalidDetector)?,
+            None => Detector::Expr,
+        };
+        let expr: Lrc<Box<dyn Expr>> = match detector {
+            Detector::Expr => resolve_exprs(&ast)?
+                .get(main_expr_name)
+                .ok_or(Error::ExpectedVariableUndefined)?
+                .clone(),
+            Detector::AreaMask => {
+                let name = ast
+                    .get_variable_value("masker")
+                    .ok_or(Error::ExpectedVariableUndefined)?
+                    .as_string()
+                    .ok_or(Error::ExpectedDifferentVariableType)?;
+                Lrc::new(Box::new(AreaMaskExpr::new(manager, name.to_owned())))
+            }
+        };
 
         let description = ast
             .get_variable_value(description_name)
@@ -153,7 +186,7 @@ impl WeirLinter {
         let linter = WeirLinter {
             strategy: replacement_strat,
             ast,
-            expr: expr.clone(),
+            expr,
             lint_kind,
             scope,
             description,
@@ -420,6 +453,31 @@ pub mod tests {
     #[track_caller]
     pub fn assert_passes_all(linter: &mut WeirLinter) {
         assert_eq!(Vec::<TestResult>::new(), linter.run_tests());
+    }
+
+    #[test]
+    fn detector_settings_validate_and_area_mask_needs_no_main() {
+        let rule =
+            "let message \"message\"\nlet description \"description\"\nlet becomes \"fix\"\n";
+        assert!(matches!(
+            WeirLinter::new(rule),
+            Err(Error::ExpectedVariableUndefined)
+        ));
+        assert!(matches!(
+            WeirLinter::new(&format!("{rule}let detector \"Unknown\"")),
+            Err(Error::InvalidDetector)
+        ));
+        assert!(matches!(
+            WeirLinter::new(&format!("{rule}let detector \"AreaMask\"")),
+            Err(Error::ExpectedVariableUndefined)
+        ));
+        assert!(
+            WeirLinter::new(&format!(
+                "{rule}let detector \"AreaMask\"\nlet masker \"model\"\nlet scope \"Sentence\""
+            ))
+            .is_ok()
+        );
+        assert!(WeirLinter::new(&format!("expr main bad\n{rule}let detector \"Expr\"")).is_ok());
     }
 
     #[test]

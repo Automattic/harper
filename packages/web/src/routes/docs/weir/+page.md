@@ -295,6 +295,33 @@ let scope "Sentence"
 The supported values are `Chunk` and `Sentence`.
 The setting is optional; omitting it is the same as `let scope "Chunk"`.
 
+## Masking Model Detection
+
+Rules use `expr main` by default (`let detector "Expr"`). To use a masking transformer model instead,
+set `detector` to `AreaMask` and set `masker` to the name of a model configuration
+with `autoregressive: false`. No `expr main` is required.
+For example:
+
+```plaintext
+let message "Consider a rewrite."
+let description "Detects text that needs a rewrite."
+let kind "Typo"
+let strategy "AutoregressiveReplacement"
+let becomes "replacement-model-config"
+let detector "AreaMask"
+let masker "detector-model-config"
+let scope "Sentence"
+```
+
+The model examines each whole chunk or sentence, according to `scope`. If more than
+half of the area's characters are masked, the whole area is highlighted and becomes
+the replacement target. Spaces and punctuation count. If any UTF-8 byte of a character
+is masked, that character counts as masked. A missing or autoregressive masking
+configuration, or an area exceeding model capacity, produces no match.
+
+`masker` selects the detector configuration; `becomes` selects the replacement
+configuration when the strategy is `AutoregressiveReplacement`.
+
 ## Adding Tests
 
 The Weir language supports the inclusion of tests directly in the file.
@@ -371,6 +398,7 @@ For example, a manifest can include:
     "fix-commas": {
       "base_model": "base",
       "lora": "remove_commas",
+      "autoregressive": true,
       "sampling_config": {
         "top_p": 0.01,
         "dry_allowed_length": 200,
@@ -411,7 +439,7 @@ A pack without resources or inference configurations produces an empty manager.
 Invalid weight data can panic in the underlying model loader.
 
 Archive reading and writing preserve resource bytes without loading models.
-This does not automatically enable model use in integrations that only load Weir rules.
+Weirpack rule loading provides the pack's models to masking detectors.
 
 ### Loading
 

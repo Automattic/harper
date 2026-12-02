@@ -7,7 +7,7 @@ mod rewrite_store;
 use std::collections::HashMap;
 use std::convert::Into;
 use std::io::Cursor;
-use std::sync::Arc;
+use std::sync::{Arc, RwLock};
 
 use harper_core::language_detection::is_doc_likely_english;
 use harper_core::linting::{HumanReadableStructuredConfig, StructuredConfig};
@@ -121,7 +121,7 @@ pub struct Linter {
     ignored_lints: IgnoredLints,
     dialect: Dialect,
     stats: Stats,
-    model_manager: ModelManager,
+    model_manager: Arc<RwLock<ModelManager>>,
     rewrite_store: RewriteStore,
 }
 
@@ -148,7 +148,7 @@ impl Linter {
             ignored_lints: IgnoredLints::default(),
             dialect,
             stats: Stats::default(),
-            model_manager: ModelManager::new(),
+            model_manager: Arc::new(RwLock::new(ModelManager::new())),
             rewrite_store: RewriteStore::new(),
         }
     }
@@ -386,7 +386,10 @@ impl Linter {
 
         for lint in lints.values_mut().flatten() {
             self.rewrite_store.resolve(lint, &source, |config, text| {
-                self.model_manager.cached_replacement(config, text)
+                self.model_manager
+                    .write()
+                    .unwrap()
+                    .cached_replacement(config, text)
             });
         }
         // Ignore hashes include suggestions. Honor dismissals of both pending and ready lints.
@@ -435,7 +438,10 @@ impl Linter {
         self.ignored_lints.remove_ignored(&mut lints, &document);
         for lint in &mut lints {
             self.rewrite_store.resolve(lint, &source, |config, text| {
-                self.model_manager.cached_replacement(config, text)
+                self.model_manager
+                    .write()
+                    .unwrap()
+                    .cached_replacement(config, text)
             });
         }
         // Ignore hashes include suggestions. Honor dismissals of both pending and ready lints.
@@ -455,8 +461,12 @@ impl Linter {
     /// work cannot be interrupted. Allow the host to process input between calls.
     /// The tasks performed are an implementation detail and may change.
     pub fn do_background_tasks(&mut self) -> bool {
-        self.rewrite_store
-            .run_one(|config, text| self.model_manager.generate_replacement(config, text))
+        self.rewrite_store.run_one(|config, text| {
+            self.model_manager
+                .write()
+                .unwrap()
+                .generate_replacement(config, text)
+        })
     }
 
     /// Export the linter's ignored lints as a privacy-respecting JSON list of hashes.
@@ -596,8 +606,10 @@ impl Linter {
 
         let dict = pack.load_dictionary().map_err(|err| err.to_string())?;
         let models = pack.to_model_manager().map_err(|err| err.to_string())?;
-        let group = pack.to_lint_group().map_err(|err| err.to_string())?;
-        if !self.model_manager.merge(models) {
+        let group = pack
+            .to_lint_group_with_model_manager(self.model_manager.clone())
+            .map_err(|err| err.to_string())?;
+        if !self.model_manager.write().unwrap().merge(models) {
             return Err("Weirpack model names conflict with installed models.".to_owned());
         }
         self.rewrite_store.clear();

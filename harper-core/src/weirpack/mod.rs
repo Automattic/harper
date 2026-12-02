@@ -2,6 +2,7 @@
 
 use std::io::{Read, Write};
 use std::path::Path;
+use std::sync::{Arc, RwLock};
 
 use hashbrown::HashMap;
 use lm_core::{LoraConfig, ModelConfig};
@@ -60,9 +61,10 @@ impl Weirpack {
     /// Run all the tests within all the Weir rules in this Weirpack.
     pub fn run_tests(&self) -> Result<HashMap<String, Vec<TestResult>>, Error> {
         let mut failures = HashMap::new();
+        let manager = Arc::new(RwLock::new(self.to_model_manager()?));
 
         for (name, rule) in &self.rules {
-            let mut linter = WeirLinter::new(rule)?;
+            let mut linter = WeirLinter::with_model_manager(rule, manager.clone())?;
             let failing_tests = linter.run_tests();
             if !failing_tests.is_empty() {
                 failures.insert(name.to_string(), failing_tests);
@@ -75,10 +77,19 @@ impl Weirpack {
     /// Parse and optimize the Weir rules in the pack, converting the set into a single [`LintGroup`].
     /// Does not run tests.
     pub fn to_lint_group(&self) -> Result<LintGroup, Error> {
+        let manager = Arc::new(RwLock::new(self.to_model_manager()?));
+        self.to_lint_group_with_model_manager(manager)
+    }
+
+    /// Compile rules with a shared manager used for model-based detection.
+    pub fn to_lint_group_with_model_manager(
+        &self,
+        manager: Arc<RwLock<ModelManager>>,
+    ) -> Result<LintGroup, Error> {
         let mut group = LintGroup::default();
 
         for (name, rule) in &self.rules {
-            let linter = WeirLinter::new(rule)?;
+            let linter = WeirLinter::with_model_manager(rule, manager.clone())?;
             match linter.into_sentence_linter() {
                 Ok(linter) => group.add_sentence_expr_linter(name, linter),
                 Err(linter) => group.add_chunk_expr_linter(
@@ -333,6 +344,7 @@ mod tests {
         serde_json::json!({
             "base_model": "base",
             "lora": "adapter",
+            "autoregressive": true,
             "sampling_config": {
                 "top_p": 0.01, "dry_allowed_length": 200,
                 "dry_multiplier": 2.0, "dry_base": 2.0, "temperature": 0.65
@@ -509,6 +521,7 @@ mod tests {
             "fix-commas": {
                 "base_model": "base.bpk",
                 "lora": "remove_commas.bpk",
+                "autoregressive": true,
                 "sampling_config": {
                     "top_p": 0.01,
                     "dry_allowed_length": 200,
