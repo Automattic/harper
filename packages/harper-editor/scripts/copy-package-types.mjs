@@ -23,8 +23,7 @@ async function copyDeclarations(sourceDir, targetDir) {
 			continue;
 		}
 
-		// The bundle entry points only add the stylesheet to what they re-export.
-		if (/^(standalone-)?bundle\.d\.ts(\.map)?$/.test(entry.name)) {
+		if (entry.name === 'bundle.d.ts' || entry.name === 'bundle.d.ts.map') {
 			continue;
 		}
 
