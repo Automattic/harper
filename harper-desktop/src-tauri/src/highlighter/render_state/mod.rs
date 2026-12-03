@@ -49,9 +49,8 @@ pub struct RenderState {
     /// not a request to reroll on the next frame; `highlighted_lint` identifies the session.
     current_tip: Option<&'static str>,
 
-    /// Text measured with the active egui fonts before drawing. Hit-testing reuses its height
-    /// between frames. A newly selected tip has no extra hit area until its first render.
-    tip_layout: Option<TipLayout>,
+    /// Actual card bounds from the owning window, translated into screen coordinates.
+    rendered_popup: Option<PopupLayout>,
 
     /// The flyout card's drawn offset from the list card's top, in points.
     current_sidebar_position: f32,
@@ -90,7 +89,7 @@ impl RenderState {
             highlighted_lint: None,
             shown_suggestion: None,
             current_tip: None,
-            tip_layout: None,
+            rendered_popup: None,
             current_sidebar_position: FIRST_ROW_OFFSET,
             last_render: None,
             markdown_cache: CommonMarkCache::default(),
@@ -114,6 +113,9 @@ impl RenderState {
     /// identical display must receive fresh suggestion actions targeting the latest OS element.
     pub fn set_lints(&mut self, lints: Vec<ActionableLint>) -> bool {
         let changed = !same_lint_display(self.lints(), &lints);
+        if changed {
+            self.invalidate_popup_bounds();
+        }
         let popup_before = (self.highlighted_lint, self.shown_suggestion);
         let same_lint = self.highlighted_lint.is_some_and(|index| {
             self.lints()
@@ -172,8 +174,8 @@ impl RenderState {
         }
         if self.highlighted_lint != highlighted_lint {
             self.current_tip = choose_tip();
-            self.tip_layout = None;
         }
+        self.invalidate_popup_bounds();
         self.highlighted_lint = highlighted_lint;
         self.shown_suggestion = None;
         self.current_sidebar_position = FIRST_ROW_OFFSET;
@@ -182,10 +184,10 @@ impl RenderState {
 
     /// Clears all popup-session state, including a selected tip, for every close path.
     pub fn close_popup(&mut self) {
+        self.invalidate_popup_bounds();
         self.highlighted_lint = None;
         self.shown_suggestion = None;
         self.current_tip = None;
-        self.tip_layout = None;
         self.current_sidebar_position = FIRST_ROW_OFFSET;
     }
 
@@ -206,20 +208,14 @@ impl RenderState {
             .map_or(HitTarget::None, HitTarget::Lint)
     }
 
-    /// Computes hit-test bounds from fixed row geometry and the tip's most recent text measurement.
-    /// `render` updates that measurement before computing and drawing the same bounds; until a new
-    /// tip's first render, only the suggestion rows and footer have a hit area.
+    /// Invalidates native hit regions before changed geometry is painted.
+    pub fn invalidate_popup_bounds(&mut self) {
+        self.rendered_popup = None;
+    }
+
+    /// Returns the visible card bounds from the most recent owner frame, not maximum layout sizes.
     pub fn popup_layout(&self) -> Option<PopupLayout> {
-        self.highlighted_lint
-            .and_then(|index| self.lints().get(index))
-            .map(|positioned_lint| {
-                popup_layout_for_lint(
-                    &positioned_lint.rect,
-                    &positioned_lint.lint,
-                    self.current_sidebar_position,
-                    self.tip_layout.as_ref().map_or(0.0, TipLayout::height),
-                )
-            })
+        self.rendered_popup
     }
 
     /// Draws highlights and the active popup from the same state used by hit-testing so visible
@@ -233,10 +229,6 @@ impl RenderState {
     /// Once it reaches its target, an unchanged popup needs no ongoing repaint.
     pub fn render(&mut self, ui: &mut egui::Ui, screen_rects: &[egui::Rect], window: usize) {
         let window_rect = screen_rects[window];
-        // egui caches text layout internally. Measuring each frame also handles font/DPI changes.
-        self.tip_layout = self
-            .current_tip
-            .map(|tip| TipLayout::new(ui.painter(), tip));
         for positioned_lint in self.lints() {
             draw_highlight(
                 ui,
@@ -249,7 +241,11 @@ impl RenderState {
             && let Some(positioned_lint) = self.lints().get(index)
             && popup_window(screen_rects, &positioned_lint.rect) == Some(window)
         {
-            let target = sidebar_target(&positioned_lint.lint, self.shown_suggestion);
+            // Only this window's fonts and DPI may determine popup measurements.
+            let tip_layout = self
+                .current_tip
+                .map(|tip| TipLayout::new(ui.painter(), tip));
+            let target = sidebar_target(&self.lints()[index].lint, self.shown_suggestion);
             let now = Instant::now();
             let dt = self
                 .last_render
@@ -261,23 +257,30 @@ impl RenderState {
             let rect = to_window_space(&positioned_lint.rect, window_rect);
             let layout = popup_layout_for_lint(
                 &rect,
+                egui::Rect::from_min_size(egui::Pos2::ZERO, window_rect.size()),
                 &positioned_lint.lint,
                 self.current_sidebar_position,
-                self.tip_layout.as_ref().map_or(0.0, TipLayout::height),
+                tip_layout.as_ref().map_or(0.0, TipLayout::height),
             );
             let lint = positioned_lint.lint.clone();
             let source_text = positioned_lint.source_text.clone();
             let popup_before = (self.highlighted_lint, self.shown_suggestion);
 
-            match render_lint_card(
+            let (action, rendered) = render_lint_card(
                 ui,
                 layout,
                 &lint,
                 &source_text,
                 self.shown_suggestion,
-                self.tip_layout.as_ref(),
+                tip_layout.as_ref(),
                 &mut self.markdown_cache,
-            ) {
+            );
+            // Save before actions: closing must not resurrect the just-painted bounds.
+            self.rendered_popup = Some(PopupLayout {
+                list: rendered.list.translate(window_rect.min.to_vec2()),
+                flyout: rendered.flyout.translate(window_rect.min.to_vec2()),
+            });
+            match action {
                 Some(LintCardAction::Close) => self.close_popup(),
                 Some(LintCardAction::OpenSettings) => {
                     (self.open_settings)();
@@ -390,8 +393,8 @@ fn to_window_space(rect: &Rect, window_rect: egui::Rect) -> Rect {
 /// Picks the index of the window that draws the popup for the lint at `lint_rect`: the window that
 /// contains the lint's center, or the nearest window when the center is outside all of them.
 ///
-/// Egui moves popups that would be outside a window back inside it, so exactly one window may draw
-/// the popup. When the center is on the edge between two windows, the first one is picked.
+/// Exactly one window lays out and draws both cards within its viewport. When the center is on
+/// the edge between two windows, the first one is picked.
 fn popup_window(screen_rects: &[egui::Rect], lint_rect: &Rect) -> Option<usize> {
     let center = rect_bounds(lint_rect).center();
 
@@ -688,9 +691,11 @@ mod tests {
         let lint = harper_core::linting::Lint::default();
 
         for tip_height in [0.0, 80.0] {
-            let screen_layout = popup_layout_for_lint(&rect, &lint, FIRST_ROW_OFFSET, tip_height);
+            let screen_layout =
+                popup_layout_for_lint(&rect, EXTERNAL, &lint, FIRST_ROW_OFFSET, tip_height);
             let window_layout = popup_layout_for_lint(
                 &to_window_space(&rect, EXTERNAL),
+                egui::Rect::from_min_size(egui::Pos2::ZERO, EXTERNAL.size()),
                 &lint,
                 FIRST_ROW_OFFSET,
                 tip_height,
