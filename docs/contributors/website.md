@@ -18,7 +18,7 @@ Make sure you have [Set up your environment](./environment.md).
 | --- | --- |
 | `packages/web/src/routes/` | Site routes: marketing pages (`.svelte`) and API handlers (`+server.ts`) |
 | `docs/` | Contributor and user documentation (this page is `docs/contributors/website.md`) |
-| `.github/scripts/publish-docs.mjs` | Sends the documentation to the website when it changes |
+| `.github/scripts/publish-docs.mjs` | Sends the documentation to the website when a release is published |
 | `packages/web/src/lib/` | Shared Svelte components, marketing sections, and small utilities |
 | `packages/web/vite.config.ts` | Vite config |
 | `packages/lint-framework/` | Browser linting UI (underlines, popups) reused by the site and extensions |
@@ -31,7 +31,9 @@ Make sure you have [Set up your environment](./environment.md).
 The Harper documentation (available on this site) is in the `docs` folder at the root of the repository.
 Each page is one Markdown file: `docs/integrations/obsidian.md` is published at `/docs/integrations/obsidian`.
 
-When a change to `docs` merges to `master`, the **Docs** workflow sends the changed files to the website, which turns them into pages.
+The website shows the docs as they are in the latest release, so that they describe the version people have installed.
+When a release is published, the **Docs** workflow sends the files that changed since the last one to the website, which turns them into pages.
+A change to `docs` on `master` therefore appears on the website with the next release.
 Adding a file adds a page, and deleting a file removes its page.
 
 The docs are plain Markdown, as on GitHub, with no HTML and no Svelte.
@@ -39,7 +41,7 @@ The docs are plain Markdown, as on GitHub, with no HTML and no Svelte.
 - Start each page with frontmatter that has a `title` and a one-sentence `description`.
 - Register a new page in `docs/sidebar.json` so it appears in the left navigation pane. A new folder of pages needs a group with a `section` in that file.
 - Link to another page with a relative link to its file, such as `[the language server](../integrations/language-server.md#Configuration)`. Each heading's anchor is its text with punctuation dropped and spaces turned into hyphens: "Code Actions" is `#Code-Actions`.
-- Put images in `packages/web/static/images` and write them as `/images/name.png`.
+- Put images in `docs/images` and show them with a relative path, such as `![The popup](../images/popup.png)`. The website loads them from this repository on GitHub.
 
 Three things Markdown cannot say are written as code fences with a special label.
 

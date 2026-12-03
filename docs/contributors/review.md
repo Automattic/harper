@@ -19,7 +19,7 @@ This means you can test the change using any Harper frontend (of which there are
 We run builds for a variety of platforms whenever a Pull Request is pushed to.
 You can use these to review changes to various aspects of Harper, including `harper-ls`, `harper-cli`, and the Visual Studio Code plugin.
 
-![How to download the Windows Visual Studio Code plugin from the GitHub Actions run.](/images/download_artifact.gif)
+![How to download the Windows Visual Studio Code plugin from the GitHub Actions run.](../images/download_artifact.gif)
 
 ### Testing Using Cargo and `harper-cli`
 
