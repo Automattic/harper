@@ -3597,6 +3597,13 @@
 						},
 						{
 							"Bool": {
+								"name": "AnotherPlural",
+								"state": true,
+								"label": "Another Plural"
+							}
+						},
+						{
+							"Bool": {
 								"name": "AnotherThings",
 								"state": true,
 								"label": "Another Things"
