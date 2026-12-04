@@ -1,5 +1,5 @@
 import componentStyles from 'components/components.css?url';
-import { type Linter, WorkerLinter } from 'harper.js';
+import { type BinaryModule, createBinaryModuleFromUrl, type Linter, WorkerLinter } from 'harper.js';
 import { slimBinary } from 'harper.js/slimBinary';
 import { mount, unmount } from 'svelte';
 import Editor from '../lib/Editor.svelte';
@@ -26,10 +26,29 @@ const ENGINE_TIMEOUT_MS = 30_000;
 let linter: Promise<Linter> | null = null;
 let stylesLoaded: Promise<void> | null = null;
 
-/** Every editor on the page checks its text with the same engine. */
-function sharedLinter(): Promise<Linter> {
-	linter ??= new Promise<Linter>((resolve, reject) => {
-		const instance = new WorkerLinter({ binary: slimBinary });
+/**
+ * The engine, at an address that costs nothing to load from.
+ *
+ * The page and the linter's worker each load the engine by its address. Given the file's
+ * own address, both would download all of it at the same moment. So the file is fetched
+ * once here, and both are pointed at the copy the browser then holds.
+ */
+async function engineBinary(): Promise<BinaryModule> {
+	const response = await fetch(slimBinary.url);
+
+	if (!response.ok) {
+		throw new Error(`Could not load the grammar engine (HTTP ${response.status}).`);
+	}
+
+	// With this type the browser can compile the copy while it reads it.
+	const engine = new Blob([await response.arrayBuffer()], { type: 'application/wasm' });
+
+	return createBinaryModuleFromUrl(URL.createObjectURL(engine), 'slim');
+}
+
+function startLinter(binary: BinaryModule): Promise<Linter> {
+	return new Promise<Linter>((resolve, reject) => {
+		const instance = new WorkerLinter({ binary });
 		const timeout = setTimeout(
 			() => reject(new Error('The grammar engine did not start in time.')),
 			ENGINE_TIMEOUT_MS,
@@ -40,6 +59,11 @@ function sharedLinter(): Promise<Linter> {
 			.then(() => resolve(instance), reject)
 			.finally(() => clearTimeout(timeout));
 	});
+}
+
+/** Every editor on the page checks its text with the same engine. */
+function sharedLinter(): Promise<Linter> {
+	linter ??= engineBinary().then(startLinter);
 
 	return linter;
 }
