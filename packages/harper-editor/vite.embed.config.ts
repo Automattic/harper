@@ -7,8 +7,15 @@ import { defineConfig } from 'vite';
 /** The class on the editor's outermost element. */
 const EDITOR = 'harper-editor';
 
-/** Matches the editor's outermost element and everything inside it, adding no specificity. */
-const INSIDE_EDITOR = `:where(.${EDITOR}, .${EDITOR} *)`;
+/**
+ * The element that holds the popup for a problem. It is attached to the page's body, outside
+ * the editor. It counts on the reset to take away the padding a browser gives a popover, and
+ * the popup inherits the root's defaults through it.
+ */
+const POPUP = 'harper-render-box';
+
+/** Matches the editor's elements and its popup, adding no specificity. */
+const INSIDE_EDITOR = `:where(.${EDITOR}, .${EDITOR} *, ${POPUP})`;
 
 /** Selectors for the document itself, which the editor's stylesheets use as their root. */
 const DOCUMENT_ROOTS = new Set(['html', ':root', ':host']);
@@ -24,14 +31,16 @@ const OLD_PSEUDO_ELEMENTS = new Set([':before', ':after', ':first-letter', ':fir
  * document's root. A page that embeds the editor has its own styles, so each rule here
  * is narrowed to the elements of the editor:
  *
- * - What a rule gave to the document's root, it gives to the editor's outermost element,
- *   so the variables and inherited defaults still reach everything in the editor.
+ * - What a rule gave to the document's root, it gives to the editor's outermost element
+ *   and to its popup, so the variables and inherited defaults still reach all of the editor.
  * - Rules for `body` are dropped, since the page's body is not the editor's to style.
- * - Every other rule only matches inside the editor. Ancestors named in a selector, such
- *   as `.dark`, may still be anywhere above it.
+ * - Every other rule only matches inside the editor, or the editor's popup. Ancestors named
+ *   in a selector, such as `.dark`, may still be anywhere above it.
  */
 function keepStylesInsideEditor() {
 	const narrow = selectorParser((selectors) => {
+		const forPopup: selectorParser.Selector[] = [];
+
 		selectors.each((selector) => {
 			const lastCombinator = selector.nodes.findLastIndex((node) => node.type === 'combinator');
 			const subject = selector.nodes.slice(lastCombinator + 1);
@@ -44,6 +53,10 @@ function keepStylesInsideEditor() {
 			const root = subject.find((node) => DOCUMENT_ROOTS.has(node.value ?? ''));
 
 			if (root) {
+				const copy = selector.clone();
+
+				copy.at(selector.index(root)).replaceWith(selectorParser.tag({ value: POPUP }));
+				forPopup.push(copy);
 				root.replaceWith(selectorParser.className({ value: EDITOR }));
 				return;
 			}
@@ -63,7 +76,11 @@ function keepStylesInsideEditor() {
 			}
 		});
 
-		// `:root, :host` has become the same selector twice.
+		for (const selector of forPopup) {
+			selectors.append(selector);
+		}
+
+		// `:root, :host` has become the same selectors twice.
 		const seen = new Set<string>();
 
 		selectors.each((selector) => {
