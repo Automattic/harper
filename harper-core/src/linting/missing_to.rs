@@ -499,6 +499,13 @@ impl ExprLinter for MissingTo {
             return None;
         }
 
+        // A number like "zero" in "expects zero worship", but not the verb in "need zero the scale".
+        if next_upos == Some(UPOS::NUM)
+            && !followed_by_word(context, |tok| tok.kind.is_determiner())
+        {
+            return None;
+        }
+
         let next_is_noun_but_not_verb = next_is_noun && !next_is_verb;
 
         if matches!(
@@ -922,5 +929,22 @@ mod tests {
     fn no_lint_if_need_be() {
         assert_no_lints("We can improve it if need be.", test_linter());
         assert_no_lints("If need be, we can improve it.", test_linter());
+    }
+
+    #[test]
+    fn no_lint_expects_zero_worship_issue_5092() {
+        assert_no_lints(
+            "One person in the cosmos who expects zero worship, demands zero obedience.",
+            test_linter(),
+        );
+    }
+
+    #[test]
+    fn still_flags_zero_as_verb_before_determiner() {
+        assert_suggestion_result(
+            "You need zero the scale before weighing.",
+            test_linter(),
+            "You need to zero the scale before weighing.",
+        );
     }
 }
