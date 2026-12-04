@@ -91,24 +91,25 @@ pub fn lint_to_code_actions<'a>(
 
     if lint.lint_kind.is_spelling() {
         let orig = lint.get_str(source);
+        let uri = uri.to_string();
 
-        results.push(CodeActionOrCommand::Command(Command::new(
-            format!("Add \"{orig}\" to the user dictionary."),
-            "HarperAddToUserDict".to_string(),
-            Some(vec![orig.clone().into(), uri.to_string().into()]),
-        )));
-
-        results.push(CodeActionOrCommand::Command(Command::new(
-            format!("Add \"{orig}\" to the workspace dictionary."),
-            "HarperAddToWSDict".to_string(),
-            Some(vec![orig.clone().into(), uri.to_string().into()]),
-        )));
-
-        results.push(CodeActionOrCommand::Command(Command::new(
-            format!("Add \"{orig}\" to the file dictionary."),
-            "HarperAddToFileDict".to_string(),
-            Some(vec![orig.into(), uri.to_string().into()]),
-        )));
+        for (scope, command) in [
+            ("user", "HarperAddToUserDict"),
+            ("workspace", "HarperAddToWSDict"),
+            ("file", "HarperAddToFileDict"),
+        ] {
+            let title = format!("Add \"{orig}\" to the {scope} dictionary.");
+            results.push(CodeActionOrCommand::CodeAction(CodeAction {
+                title: title.clone(),
+                kind: Some(CodeActionKind::QUICKFIX),
+                command: Some(Command::new(
+                    title,
+                    command.to_string(),
+                    Some(vec![orig.clone().into(), uri.clone().into()]),
+                )),
+                ..CodeAction::default()
+            }));
+        }
     }
 
     if config.force_stable {
@@ -136,5 +137,45 @@ fn lint_to_diagnostic(
         related_information: None,
         tags: None,
         data: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use harper_core::{Span, linting::LintKind};
+
+    #[test]
+    fn spelling_lint_offers_all_dictionary_quick_fixes() {
+        let word = "mispelt";
+        let document = Document::new_markdown_default_curated(word);
+        let uri: Uri = "file:///example.md".parse().unwrap();
+        let lint = Lint {
+            span: Span::new(0, word.len()),
+            lint_kind: LintKind::Spelling,
+            ..Lint::default()
+        };
+
+        let actions = lint_to_code_actions(&lint, &uri, &document, &CodeActionConfig::default());
+        let quick_fixes: Vec<_> = actions
+            .into_iter()
+            .filter_map(|action| match action {
+                CodeActionOrCommand::CodeAction(action)
+                    if action.kind == Some(CodeActionKind::QUICKFIX) =>
+                {
+                    action.command.map(|command| command.command)
+                }
+                _ => None,
+            })
+            .collect();
+
+        assert_eq!(
+            quick_fixes,
+            [
+                "HarperAddToUserDict",
+                "HarperAddToWSDict",
+                "HarperAddToFileDict"
+            ]
+        );
     }
 }
