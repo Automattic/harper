@@ -334,6 +334,9 @@ importers:
       playwright:
         specifier: 1.65.0
         version: 1.65.0
+      postcss-selector-parser:
+        specifier: ^7.1.0
+        version: 7.1.0
       publint:
         specifier: ^0.3.14
         version: 0.3.15
