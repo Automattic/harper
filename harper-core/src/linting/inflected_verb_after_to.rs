@@ -99,9 +99,10 @@ impl<T: Dictionary> Linter for InflectedVerbAfterTo<T> {
                 if ed && ed_specific_heuristics() == ExpectsInfinitive {
                     lint_from_stem(&chars[..chars.len() - 2]);
                 };
+                // "-d" past forms ("organized", "expired") are just as often participles
+                // used as adjectives, so they need the same check as "-ed" ones.
                 let d = check_stem(&chars[..chars.len() - 1]);
-                // Add -d specific heuristics when needed
-                if d {
+                if d && ed_specific_heuristics() == ExpectsInfinitive {
                     lint_from_stem(&chars[..chars.len() - 1]);
                 };
             }
@@ -299,6 +300,33 @@ mod tests {
             "Comparison to Expected Results",
             InflectedVerbAfterTo::new(FstDictionary::curated()),
             0,
+        );
+    }
+
+    #[test]
+    fn issue_5055_dont_flag_to_organized_crime() {
+        assert_lint_count(
+            "Al Capone had connections to organized crime.",
+            InflectedVerbAfterTo::new(FstDictionary::curated()),
+            0,
+        );
+    }
+
+    #[test]
+    fn dont_flag_d_participle_after_noun() {
+        assert_lint_count(
+            "The company has a commitment to localized content.",
+            InflectedVerbAfterTo::new(FstDictionary::curated()),
+            0,
+        );
+    }
+
+    #[test]
+    fn corrects_d_ending_after_verb() {
+        assert_suggestion_result(
+            "I had to organized the files.",
+            InflectedVerbAfterTo::new(FstDictionary::curated()),
+            "I had to organize the files.",
         );
     }
 }
