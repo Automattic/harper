@@ -364,17 +364,45 @@ for (const [linterName, Linter] of Object.entries(linters)) {
 		await linter.dispose();
 	});
 
-	test(`${linterName} can generate lint context hashes`, async () => {
+	test(`${linterName} can generate scalar and batch context hashes`, async () => {
 		const linter = new Linter({ binary });
-		const source = 'This is an test.';
+		try {
+			const source = 'This is an test.';
+			const [lint] = await linter.lint(source);
+			expect(lint).toBeDefined();
+			expect(await linter.contextHashes(source, [])).toStrictEqual([]);
+			expect(await linter.contextHashes(source, [lint])).toStrictEqual([
+				await linter.contextHash(source, lint),
+			]);
+		} finally {
+			await linter.dispose();
+		}
+	});
 
-		const lints = await linter.lint(source);
+	test(`${linterName} preserves order, precision, and lint handles when batching context hashes`, async () => {
+		const linter = new Linter({ binary });
+		try {
+			const source = '😀 I drank **cofee** and wrote the wrong adress.';
+			const plain = await linter.lint(source, { language: 'plaintext' });
+			const markdown = await linter.lint(source, { language: 'markdown' });
+			const plainCoffee = plain.find((lint) => lint.get_problem_text() === 'cofee')!;
+			const markdownCoffee = markdown.find((lint) => lint.get_problem_text() === 'cofee')!;
+			const markdownAddress = markdown.find((lint) => lint.get_problem_text() === 'adress')!;
+			const lints = [markdownAddress, plainCoffee, markdownCoffee, plainCoffee];
+			const expected = await Promise.all(lints.map((lint) => linter.contextHash(source, lint)));
+			expect(expected[1]).not.toBe(expected[2]);
+			expect(expected.some((hash) => hash > 2n ** 53n && BigInt(Number(hash)) !== hash)).toBe(true);
 
-		expect(lints.length).toBeGreaterThanOrEqual(1);
-
-		await linter.contextHash(source, lints[0]);
-
-		await linter.dispose();
+			expect(await linter.contextHashes(source, lints)).toStrictEqual(expected);
+			expect(lints.map((lint) => lint.get_problem_text())).toEqual([
+				'adress',
+				'cofee',
+				'cofee',
+				'cofee',
+			]);
+		} finally {
+			await linter.dispose();
+		}
 	});
 
 	test(`${linterName} can ignore lints`, async () => {
