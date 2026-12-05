@@ -316,6 +316,7 @@ mod sought_after;
 mod spaces;
 mod spell_check;
 mod spelled_numbers;
+mod split_of_a_second;
 mod split_words;
 mod strive_for;
 mod subject_pronoun;
