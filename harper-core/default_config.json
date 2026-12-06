@@ -4977,6 +4977,13 @@
 						},
 						{
 							"Bool": {
+								"name": "Deceptively",
+								"state": true,
+								"label": "Deceptively"
+							}
+						},
+						{
+							"Bool": {
 								"name": "DenyOffer",
 								"state": true,
 								"label": "Deny Offer"
