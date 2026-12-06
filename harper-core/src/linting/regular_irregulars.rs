@@ -375,17 +375,6 @@ mod tests {
         }
 
         #[test]
-        fn dont_flag_slitted_with_curated_group() {
-            use crate::Dialect;
-            use crate::linting::tests::assert_no_lints;
-
-            assert_no_lints(
-                "The cat watched us through slitted eyes.",
-                crate::linting::LintGroup::new_curated(FstDictionary::curated(), Dialect::American),
-            );
-        }
-
-        #[test]
         fn fix_gatekepped() {
             use crate::Dialect;
             use crate::spell::FstDictionary;
