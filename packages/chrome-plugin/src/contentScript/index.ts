@@ -53,8 +53,17 @@ function padWithContext(source: string, start: number, end: number, contextLengt
 	return source.slice(contextStart, contextEnd);
 }
 
+// Firefox suspends an idle event page after 30 seconds. One ping every 20 seconds from the top
+// frame of each tab keeps it alive; pinging from every frame on every tick costs real CPU on pages
+// with many iframes.
+const KEEP_ALIVE_INTERVAL_MS = 20_000;
+let lastKeepAlive = 0;
+
 const keepAliveCallback = () => {
-	ProtocolClient.keepAlive().catch(() => {});
+	if (window === window.top && Date.now() - lastKeepAlive >= KEEP_ALIVE_INTERVAL_MS) {
+		lastKeepAlive = Date.now();
+		ProtocolClient.keepAlive().catch(() => {});
+	}
 	void syncGoogleDocsBridge();
 
 	setTimeout(keepAliveCallback, 400);
