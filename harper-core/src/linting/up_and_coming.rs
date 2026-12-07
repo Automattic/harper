@@ -1,5 +1,5 @@
-use crate::expr::{Expr, SequenceExpr};
 use crate::Token;
+use crate::expr::{Expr, SequenceExpr};
 
 use super::expr_linter::Chunk;
 use super::{ExprLinter, Lint, LintKind, Suggestion};
