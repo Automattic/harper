@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use harper_core::linting::{LintGroup, Linter};
 use harper_core::spell::FstDictionary;
 use harper_core::{Dialect, Document};
@@ -49,3 +51,63 @@ create_test!(arxiv_2404_19737.tex, 14);
 create_test!(arxiv_2105_13857.tex, 18);
 create_test!(arxiv_2307_14310.tex, 15);
 create_test!(arxiv_2404_19737_stray_dollar.tex, 9);
+
+fn assert_spellchecks_ewrar(source: &str) {
+    let dict = FstDictionary::curated();
+    let document = Document::new(source, &TeX::default(), &dict);
+    let mut linter = LintGroup::new_curated(dict, Dialect::American);
+    let mut lints = linter.organized_lints(&document);
+    let mut actual: Vec<_> = lints
+        .remove("SpellCheck")
+        .unwrap_or_default()
+        .into_iter()
+        .map(|lint| Range::from(lint.span))
+        .collect();
+    actual.sort_by_key(|span| span.start);
+    let expected: Vec<_> = source
+        .match_indices("ewrar")
+        .map(|(byte_start, word)| {
+            let start = source[..byte_start].chars().count();
+            start..start + word.chars().count()
+        })
+        .collect();
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn spellchecks_after_mbox_with_escaped_braces() {
+    assert_spellchecks_ewrar(
+        r"ewrar reported
+ewrar reported \mbox{$\{hey\}$}
+ewrar not reported",
+    );
+}
+
+#[test]
+fn spellchecks_after_mbox_with_escaped_braces_and_commented_opening_brace() {
+    assert_spellchecks_ewrar(
+        r"{ \mbox{hidden \} %{ comment
+} ewrar }",
+    );
+}
+
+#[test]
+fn spellchecks_after_mbox_with_escaped_braces_and_commented_closing_brace() {
+    assert_spellchecks_ewrar(
+        r"{ \mbox{hidden \} %} comment
+zqxj} ewrar }",
+    );
+}
+
+#[test]
+fn spellchecks_after_mbox_with_escaped_braces_and_literal_percent() {
+    assert_spellchecks_ewrar(
+        r"{ \mbox{hidden \} \%{ nested
+} zqxj} ewrar }",
+    );
+}
+
+#[test]
+fn spellchecks_between_mbox_with_escaped_braces_and_inline_math() {
+    assert_spellchecks_ewrar(r"— ewrar \mbox{$\{hey\}$} ewrar $x$ ewrar");
+}
