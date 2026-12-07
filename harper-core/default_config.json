@@ -3604,13 +3604,6 @@
 						},
 						{
 							"Bool": {
-								"name": "AnotherThings",
-								"state": true,
-								"label": "Another Things"
-							}
-						},
-						{
-							"Bool": {
 								"name": "AsEvidentBy",
 								"state": true,
 								"label": "As Evident By"
