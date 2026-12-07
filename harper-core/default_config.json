@@ -3003,13 +3003,6 @@
 						},
 						{
 							"Bool": {
-								"name": "TheTheToThatThe",
-								"state": true,
-								"label": "The The To That The"
-							}
-						},
-						{
-							"Bool": {
 								"name": "ThieveNoun",
 								"state": true,
 								"label": "Thieve Noun"
@@ -4427,6 +4420,13 @@
 								"name": "AkinTo",
 								"state": true,
 								"label": "Akin to"
+							}
+						},
+						{
+							"Bool": {
+								"name": "Alienate",
+								"state": true,
+								"label": "Alienate"
 							}
 						},
 						{
@@ -6258,6 +6258,13 @@
 						},
 						{
 							"Bool": {
+								"name": "TopDollar",
+								"state": true,
+								"label": "Top Dollar"
+							}
+						},
+						{
+							"Bool": {
 								"name": "ToTheMannerBorn",
 								"state": true,
 								"label": "To The Manner Born"
@@ -6411,6 +6418,13 @@
 								"name": "OutOfTheWindow",
 								"state": true,
 								"label": "Out (of) the Window"
+							}
+						},
+						{
+							"OneOfMany": {
+								"names": ["PreferIse", "PreferIze"],
+								"name": "PreferIse",
+								"labels": ["Prefer ‘-ise’", "Prefer ‘-ize’ (Oxford spelling)"]
 							}
 						},
 						{
