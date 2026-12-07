@@ -4,8 +4,8 @@
 # Unlintable HeadingStart D   NPr+         P  D   VP/J   NPrPl/V3 P  NPr+
 >
 #
-> We   the People of the United States    , in        Order    to form    a   more         perfect   Union     ,
-# IPl+ D   NPl/VB P  D+  VP/J   NPrPl/V3+ . NPr/J/R/P N🅪Sg/VB+ P  N🅪Sg/VB D/P NPr/I/J/R/Dq NSg/VB/J+ NPr/VB/J+ .
+> We   the People   of the United States    , in        Order    to form    a   more         perfect   Union     ,
+# IPl+ D   NSgPl/VB P  D+  VP/J   NPrPl/V3+ . NPr/J/R/P N🅪Sg/VB+ P  N🅪Sg/VB D/P NPr/I/J/R/Dq NSg/VB/J+ NPr/VB/J+ .
 > establish Justice , insure domestic Tranquility , provide for   the common defence    ,
 # VB        NPr🅪Sg+ . VB     NSg/J    N🅪Sg        . VB      R/C/P D   VB/J   N🅪Sg/Comm+ .
 > promote the general  Welfare , and  secure the Blessings of Liberty to ourselves
@@ -32,8 +32,8 @@
 # NPl+            . NPr+     VXB   NSg/VB NSg/Dq/P+ N🅪Sg/VB+ Nᴹ/Vg/J    D/P NSg           P
 > religion , or    prohibiting the free     exercise thereof ; or    abridging the freedom of
 # NSg/VB+  . NPr/C Nᴹ/Vg/J     D+  NSg/VB/J N🅪Sg/VB+ R       . NPr/C Nᴹ/Vg/J   D   N🅪Sg    P
-> speech   , or    of the press   ; or    the right    of the people  peaceably to assemble , and
-# N🅪Sg/VB+ . NPr/C P  D   NSg/VB+ . NPr/C D   NPr/VB/J P  D   NPl/VB+ R         P  VB       . VB/C
+> speech   , or    of the press   ; or    the right    of the people    peaceably to assemble , and
+# N🅪Sg/VB+ . NPr/C P  D   NSg/VB+ . NPr/C D   NPr/VB/J P  D   NSgPl/VB+ R         P  VB       . VB/C
 > to petition the government for   a   redress of grievances .
 # P  NSg/VB   D   N🅪Sg+      R/C/P D/P NSg/VB  P  NPl        .
 >
@@ -72,8 +72,8 @@
 #
 > The House  of Representatives shall be       composed of Members
 # D   NPr/VB P  NPl+            VXB   NSg/VLXB VP/J     P  NPl/V3+
-> chosen   every second    Year by the People of the several States    , and  the Electors
-# Nᴹ/VPp/J Dq+   NSg/VB/J+ NSg+ P  D   NPl/VB P  D+  J/Dq+   NPrPl/V3+ . VB/C D   NPl
+> chosen   every second    Year by the People   of the several States    , and  the Electors
+# Nᴹ/VPp/J Dq+   NSg/VB/J+ NSg+ P  D   NSgPl/VB P  D+  J/Dq+   NPrPl/V3+ . VB/C D   NPl
 > in        each State    shall have    the Qualifications requisite for   Electors of the most
 # NPr/J/R/P Dq   N🅪Sg/VB+ VXB   NSg/VXB D   NPl+           NSg/J+    R/C/P NPl      P  D   NSg/I/J/R/Dq
 > numerous Branch of the State    Legislature .
@@ -150,8 +150,8 @@
 #
 > The Senate of the United States    shall be       composed of two
 # D   NPr    P  D+  VP/J   NPrPl/V3+ VXB   NSg/VLXB VP/J     P  NSg
-> Senators from each State    , elected  by the people  thereof , for   six years ; and
-# NPl+     P    Dq+  N🅪Sg/VB+ . NSg/VP/J P  D+  NPl/VB+ R       . R/C/P NSg NPl+  . VB/C
+> Senators from each State    , elected  by the people    thereof , for   six years ; and
+# NPl+     P    Dq+  N🅪Sg/VB+ . NSg/VP/J P  D+  NSgPl/VB+ R       . R/C/P NSg NPl+  . VB/C
 > each Senator shall have    one     vote    . The electors in        each State    shall have    the
 # Dq   NSg+    VXB   NSg/VXB NSg/I/J NSg/VB+ . D   NPl      NPr/J/R/P Dq   N🅪Sg/VB+ VXB   NSg/VXB D
 > qualifications requisite for   electors of the most         numerous branch of the State
@@ -178,8 +178,8 @@
 # NPl/V3 P  NSg+     P  NSg/VB NSg/I NPl       . VP/J/C   . I/C/Ddem D   NSg         P  I/R/Dq
 > State    may     empower the executive thereof to make   temporary appointments until
 # N🅪Sg/VB+ NPr/VXB VB      D   NSg/J     R       P  NSg/VB NSg/J     NPl+         C/P
-> the people  fill   the vacancies by election as    the legislature may     direct .
-# D   NPl/VB+ NSg/VB D   NPl       P  NSg+     R/C/P D   NSg+        NPr/VXB VB/J   .
+> the people    fill   the vacancies by election as    the legislature may     direct .
+# D   NSgPl/VB+ NSg/VB D   NPl       P  NSg+     R/C/P D   NSg+        NPr/VXB VB/J   .
 >
 #
 > No        Person  shall be       a    Senator who    shall not     have    attained to the Age     of thirty
@@ -1180,8 +1180,8 @@
 # HeadingStart NSg/VB+ . # .
 >
 #
-> The right    of the people  to be       secure in        their persons , houses  ,
-# D   NPr/VB/J P  D+  NPl/VB+ P  NSg/VLXB VB/J   NPr/J/R/P D$+   NPl/V3+ . NPl/V3+ .
+> The right    of the people    to be       secure in        their persons , houses  ,
+# D   NPr/VB/J P  D+  NSgPl/VB+ P  NSg/VLXB VB/J   NPr/J/R/P D$+   NPl/V3+ . NPl/V3+ .
 > papers  , and  effects , against unreasonable searches and  seizures , shall not     be
 # NPl/V3+ . VB/C NPl/V3+ . C/P     J            NPl/V3   VB/C NPl/V3+  . VXB   NSg/R/C NSg/VLXB
 > violated , and  no       warrants shall issue   , but     upon probable cause     , supported by
@@ -1442,8 +1442,8 @@
 #
 > A   well       regulated militia , being        necessary to the security of a   free     state    , the
 # D/P NSg/VB/J/R VP/J      NSg     . N🅪Sg/VLg/J/C NSg/J     P  D   Nᴹ       P  D/P NSg/VB/J N🅪Sg/VB+ . D
-> right    of the people  to keep   and  bear      arms    , shall not     be       infringed .
-# NPr/VB/J P  D   NPl/VB+ P  NSg/VB VB/C NSg/VB/J+ NPl/V3+ . VXB   NSg/R/C NSg/VLXB VP/J      .
+> right    of the people    to keep   and  bear      arms    , shall not     be       infringed .
+# NPr/VB/J P  D   NSgPl/VB+ P  NSg/VB VB/C NSg/VB/J+ NPl/V3+ . VXB   NSg/R/C NSg/VLXB VP/J      .
 >
 #
 >              Section . 1 .
@@ -1452,16 +1452,16 @@
 #
 > The enumeration in        the Constitution , of certain rights  , shall
 # D   N🅪Sg        NPr/J/R/P D   NPr+         . P  I/J     NPl/V3+ . VXB
-> not     be       construed to deny or    disparage others  retained by the people  .
-# NSg/R/C NSg/VLXB VP/J      P  VB   NPr/C NSg/VB    NPl/V3+ VP/J     P  D   NPl/VB+ .
+> not     be       construed to deny or    disparage others  retained by the people    .
+# NSg/R/C NSg/VLXB VP/J      P  VB   NPr/C NSg/VB    NPl/V3+ VP/J     P  D   NSgPl/VB+ .
 >
 #
 > The powers    not     delegated to the United States    by the Constitution , nor
 # D+  NPrPl/V3+ NSg/R/C VP/J      P  D   VP/J   NPrPl/V3+ P  D   NPr+         . NSg/C
 > prohibited by it       to the states    , are reserved to the states    respectively , or    to
 # VP/J       P  NSg/ISg+ P  D   NPrPl/V3+ . VLB VP/J     P  D   NPrPl/V3+ R            . NPr/C P
-> the people  .
-# D   NPl/VB+ .
+> the people    .
+# D   NSgPl/VB+ .
 >
 #
 >              Article . VII    .
