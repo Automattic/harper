@@ -37,6 +37,7 @@ mod input;
 mod lint;
 mod lint_engine;
 mod lint_reporter;
+mod linter_tree;
 
 use crate::lint::{OutputFormat, lint};
 
@@ -151,6 +152,8 @@ enum Args {
     },
     /// Print the default config with descriptions.
     Config,
+    /// Print the hierarchy of linters and linter groups.
+    LinterTree,
     /// Print a list of all the words in a document, sorted by frequency.
     MineWords {
         /// The document to mine words from.
@@ -591,6 +594,12 @@ fn main() -> anyhow::Result<()> {
             }
 
             println!("{}", serde_json::to_string_pretty(&configs).unwrap());
+
+            Ok(())
+        }
+        Args::LinterTree => {
+            let linter = LintGroup::new_curated(curated_dictionary, Dialect::American);
+            linter_tree::print_linter_tree(&linter);
 
             Ok(())
         }

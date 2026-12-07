@@ -426,6 +426,10 @@ pub trait Linter: LSend {
     /// A user-facing description of what kinds of grammatical errors this rule looks for.
     /// It is usually shown in settings menus.
     fn description(&self) -> &str;
+    /// Returns this linter as a group if it contains child linters.
+    fn as_lint_group(&self) -> Option<&LintGroup> {
+        None
+    }
 }
 
 /// A blanket-implemented trait that renders the Markdown description field of a linter to HTML.
