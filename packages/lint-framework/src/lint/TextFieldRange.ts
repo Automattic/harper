@@ -153,10 +153,20 @@ export default class TextFieldRange {
 	 * Updates the mirror's text node with the current value of the field.
 	 */
 	private syncMirror(): void {
-		// Ensure text, scroll, and position reflect the current field
-		this.arena.text.nodeValue = this.field.value;
-		this.arena.mirror.scrollTop = this.field.scrollTop;
-		this.arena.mirror.scrollLeft = this.field.scrollLeft;
+		// Ensure text, scroll, and position reflect the current field. Write only what changed:
+		// setting the same text still records a DOM mutation, and scripts on the page that react
+		// to mutations (password managers refilling a form, for example) can answer with events
+		// that render again, in a loop.
+		const { mirror, text } = this.arena;
+		if (text.nodeValue !== this.field.value) {
+			text.nodeValue = this.field.value;
+		}
+		if (mirror.scrollTop !== this.field.scrollTop) {
+			mirror.scrollTop = this.field.scrollTop;
+		}
+		if (mirror.scrollLeft !== this.field.scrollLeft) {
+			mirror.scrollLeft = this.field.scrollLeft;
+		}
 		TextFieldRange.positionMirror(this.arena.mirror, this.field);
 	}
 
