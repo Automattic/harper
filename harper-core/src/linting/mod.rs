@@ -202,6 +202,7 @@ mod mass_nouns;
 mod means_a_lot_to;
 mod merge_linters;
 mod merge_words;
+pub mod metadata;
 mod missing_indefinite_article;
 mod missing_preposition;
 mod missing_space;
@@ -394,7 +395,8 @@ pub use expr_linter::{Chunk, ExprLinter, Sentence};
 pub use initialism_linter::InitialismLinter;
 pub use lint::Lint;
 pub use lint_group::{
-    FlatConfig, HumanReadableSetting, HumanReadableStructuredConfig, LintGroup, StructuredConfig,
+    FlatConfig, HumanReadableSetting, HumanReadableStructuredConfig, LintGroup, Setting,
+    StructuredConfig,
 };
 pub use lint_kind::LintKind;
 pub use map_phrase_linter::MapPhraseLinter;

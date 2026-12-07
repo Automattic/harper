@@ -390,7 +390,7 @@ use crate::{
 
 pub use flat_config::FlatConfig;
 pub use structured_config::{
-    HumanReadableSetting, HumanReadableStructuredConfig, StructuredConfig,
+    HumanReadableSetting, HumanReadableStructuredConfig, Setting, StructuredConfig,
 };
 
 /// A struct for collecting the output of a number of individual [Linter]s.
