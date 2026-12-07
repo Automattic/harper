@@ -65,6 +65,11 @@ impl ExprLinter for CompoundNounAfterDetAdj {
             return None;
         }
 
+        if matched_tokens[0].kind.is_possessive_determiner()
+            && super::is_subject_verb_pair(&matched_tokens[2], &matched_tokens[4])
+        {
+            return None;
+        }
         let span = matched_tokens[2..].span()?;
         let orig = span.get_content(source);
         // If the pattern matched, this will not return `None`.
