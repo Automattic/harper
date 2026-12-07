@@ -1421,7 +1421,9 @@ dependencies = [
  "burn-backend",
  "burn-ir 0.22.1",
  "burn-std",
+ "bytemuck",
  "const-random",
+ "itertools 0.15.0",
  "libm",
  "macerator 0.5.2",
  "matrixmultiply",
@@ -1429,6 +1431,7 @@ dependencies = [
  "num-traits",
  "paste",
  "rand 0.10.3",
+ "seq-macro",
 ]
 
 [[package]]
