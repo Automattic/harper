@@ -1017,7 +1017,7 @@ async function isDomainSet(domain: string): Promise<boolean> {
 async function resetDictionary(): Promise<void> {
 	await chrome.storage.local.set({ userDictionary: null });
 
-	initializeLinter(await linter.getDialect());
+	await initializeLinter(await linter.getDialect());
 }
 
 /** Add words to the persistent user dictionary. */

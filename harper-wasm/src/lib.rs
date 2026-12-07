@@ -156,17 +156,15 @@ impl Linter {
     /// Update the dictionary inside [`Self::lint_group`] to include [`Self::user_dictionary`].
     /// This clears any linter caches, so use it sparingly.
     fn synchronize_lint_dict(&mut self) {
-        let lint_config = self.lint_group.config.clone();
-
         let mut constituent_dictionaries = vec![Arc::new(self.user_dictionary.clone())];
         constituent_dictionaries.extend(self.weirpack_dictionaries.iter().cloned());
 
         self.dictionary = Self::construct_merged_dict(&constituent_dictionaries);
 
-        self.lint_group =
+        let group =
             LintGroup::new_curated_empty_config(self.dictionary.clone(), self.dialect.into());
-
-        self.lint_group.config.merge_from(lint_config);
+        self.lint_group.remove_keys(group.iter_keys());
+        self.lint_group.merge_from(group);
     }
 
     /// Construct the actual dictionary to be used for linting and parsing from the curated dictionary
@@ -579,8 +577,14 @@ impl Linter {
     /// Load a Weirpack from raw bytes, merging its rules into the current linter.
     /// Returns test failures if any are found, and does not import in that case.
     pub fn import_weirpack(&mut self, bytes: Vec<u8>) -> Result<JsValue, String> {
-        let pack = Weirpack::from_bytes(&bytes).map_err(|err| err.to_string())?;
-        let failures = pack.run_tests().map_err(|err| err.to_string())?;
+        let mut pack = Weirpack::from_bytes(&bytes).map_err(|err| err.to_string())?;
+        let models = Arc::new(RwLock::new(
+            pack.to_model_manager_consume_weights()
+                .map_err(|err| err.to_string())?,
+        ));
+        let failures = pack
+            .run_tests_with_model_manager(models.clone())
+            .map_err(|err| err.to_string())?;
 
         if !failures.is_empty() {
             let mapped: HashMap<String, Vec<WeirpackTestFailure>> = failures
@@ -605,7 +609,10 @@ impl Linter {
         }
 
         let dict = pack.load_dictionary().map_err(|err| err.to_string())?;
-        let models = pack.to_model_manager().map_err(|err| err.to_string())?;
+        let models = Arc::try_unwrap(models)
+            .map_err(|_| "Weirpack tests retained the model manager.".to_owned())?
+            .into_inner()
+            .map_err(|err| err.to_string())?;
         let group = pack
             .to_lint_group_with_model_manager(self.model_manager.clone())
             .map_err(|err| err.to_string())?;

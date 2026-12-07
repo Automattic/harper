@@ -32,7 +32,7 @@ pub struct Weirpack {
     pub annotations: Option<String>,
     pub manifest: WeirpackManifest,
     /// Raw `.bpk` and `.json` files directly inside `models/` and `loras/`, keyed by archive path.
-    /// Pairing and configuration checks occur only in [`Self::to_model_manager`].
+    /// Pairing and configuration checks occur during model manager conversion.
     pub model_resources: HashMap<String, Vec<u8>>,
 }
 
@@ -60,8 +60,16 @@ impl Weirpack {
 
     /// Run all the tests within all the Weir rules in this Weirpack.
     pub fn run_tests(&self) -> Result<HashMap<String, Vec<TestResult>>, Error> {
+        self.run_tests_with_model_manager(Arc::new(RwLock::new(self.to_model_manager()?)))
+    }
+
+    /// Run all rule tests using the supplied manager for model-based detection.
+    /// Does not load or copy this pack's model resources.
+    pub fn run_tests_with_model_manager(
+        &self,
+        manager: Arc<RwLock<ModelManager>>,
+    ) -> Result<HashMap<String, Vec<TestResult>>, Error> {
         let mut failures = HashMap::new();
-        let manager = Arc::new(RwLock::new(self.to_model_manager()?));
 
         for (name, rule) in &self.rules {
             let mut linter = WeirLinter::with_model_manager(rule, manager.clone())?;
@@ -109,17 +117,34 @@ impl Weirpack {
     /// Names are filename stems without extensions, in separate model and LoRA namespaces.
     /// Returns an error for missing paired files, invalid JSON, or unavailable model references.
     /// An empty pack produces an empty manager. Invalid weights can panic in the model loader.
+    /// Clones this pack, including its weight buffers, before conversion.
     pub fn to_model_manager(&self) -> Result<ModelManager, Error> {
+        self.clone().to_model_manager_consume_weights()
+    }
+
+    /// Build a manager by moving weight buffers out of this pack without copying them.
+    /// Validates resource pairs and JSON before removing weights. On success, all paired
+    /// `.bpk` resources are removed; other pack contents are preserved.
+    /// A later error can leave weights removed. Invalid weights can panic in the model loader.
+    pub fn to_model_manager_consume_weights(&mut self) -> Result<ModelManager, Error> {
         let models = self.paired_resources::<ModelConfig>("models")?;
         let loras = self.paired_resources::<LoraConfig>("loras")?;
         let configs = self.manifest.model_configs()?;
         let mut manager = ModelManager::new();
 
-        for (name, weights, config) in models {
-            manager.load_model(name.to_owned(), weights.to_vec(), config);
+        for (name, config) in models {
+            let weights = self
+                .model_resources
+                .remove(&format!("models/{name}.bpk"))
+                .unwrap();
+            manager.load_model(name, weights, config);
         }
-        for (name, weights, config) in loras {
-            manager.load_lora(name.to_owned(), weights.to_vec(), config);
+        for (name, config) in loras {
+            let weights = self
+                .model_resources
+                .remove(&format!("loras/{name}.bpk"))
+                .unwrap();
+            manager.load_lora(name, weights, config);
         }
         for (name, config) in configs {
             if !manager.load_config(name.clone(), config) {
@@ -129,11 +154,11 @@ impl Weirpack {
         Ok(manager)
     }
 
-    /// Check both sides of each resource pair and deserialize configurations before loading weights.
+    /// Validate resource pairs and return owned names and configurations without copying weights.
     fn paired_resources<C: DeserializeOwned>(
         &self,
         directory: &str,
-    ) -> Result<Vec<(&str, &[u8], C)>, Error> {
+    ) -> Result<Vec<(String, C)>, Error> {
         let mut paths: Vec<_> = self
             .model_resources
             .keys()
@@ -162,7 +187,7 @@ impl Weirpack {
                     let config = serde_json::from_slice(
                         &self.model_resources[&format!("{dir}/{name}.json")],
                     )?;
-                    Ok((name, self.model_resources[path].as_slice(), config))
+                    Ok((name.to_owned(), config))
                 })
             })
             .collect()
@@ -358,6 +383,71 @@ mod tests {
     }
 
     #[test]
+    fn consuming_conversion_preserves_non_weight_contents() {
+        let mut pack = empty_pack();
+        pack.add_rule("Example", "expr main banana");
+        pack.dictionary = Some("banana".into());
+        pack.annotations = Some("{}".into());
+        pack.model_resources
+            .insert("loras/adapter.bpk".into(), vec![1, 2]);
+        pack.model_resources.insert(
+            "loras/adapter.json".into(),
+            br#"{"rank":2,"alpha":2.0}"#.to_vec(),
+        );
+        let mut expected = pack.clone();
+        expected.model_resources.remove("loras/adapter.bpk");
+
+        pack.to_model_manager_consume_weights().unwrap();
+
+        assert_eq!(pack.to_bytes().unwrap(), expected.to_bytes().unwrap());
+    }
+
+    #[test]
+    fn consuming_conversion_validates_all_pairs_before_removing_weights() {
+        let mut pack = empty_pack();
+        pack.model_resources
+            .insert("models/base.bpk".into(), vec![1, 2]);
+        pack.model_resources.insert(
+            "models/base.json".into(),
+            br#"{"embedding_dimensions":4,"transformer_blocks":1,"attention_heads":2,"hidden_size":8,"max_seq_len":4}"#.to_vec(),
+        );
+        pack.model_resources
+            .insert("loras/adapter.bpk".into(), vec![3, 4]);
+        let resources = pack.model_resources.clone();
+
+        assert!(matches!(
+            pack.to_model_manager_consume_weights(),
+            Err(super::Error::MissingModelResource(_))
+        ));
+        assert_eq!(pack.model_resources, resources);
+    }
+
+    #[test]
+    fn supplied_manager_runs_tests_and_is_released_afterward() {
+        let mut pack = empty_pack();
+        pack.add_rule(
+            "Example",
+            "expr main banana\nlet message \"Use apple.\"\nlet description \"Test.\"\nlet becomes \"apple\"\ntest \"banana\" \"apple\"",
+        );
+        let manager = std::sync::Arc::new(std::sync::RwLock::new(crate::ModelManager::new()));
+        assert!(
+            pack.run_tests_with_model_manager(manager.clone())
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(std::sync::Arc::strong_count(&manager), 1);
+        pack.add_rule(
+            "Failure",
+            "expr main banana\nlet message \"Use apple.\"\nlet description \"Test.\"\nlet becomes \"apple\"\ntest \"banana\" \"pear\"",
+        );
+        assert_eq!(
+            pack.run_tests_with_model_manager(manager.clone()).unwrap()["Failure"].len(),
+            1
+        );
+        assert_eq!(std::sync::Arc::strong_count(&manager), 1);
+    }
+
+    #[test]
     fn incomplete_pairs_survive_archive_loading_but_fail_conversion() {
         for directory in ["models", "loras"] {
             for (present, missing) in [("bpk", "json"), ("json", "bpk")] {
@@ -409,8 +499,8 @@ mod tests {
             .unwrap();
         assert_eq!(pairs.len(), 1);
         assert_eq!(pairs[0].0, "base.v1");
-        assert_eq!(pairs[0].1, &[1, 2]);
-        assert_eq!(pairs[0].2.embedding_dimensions, 4);
+        assert_eq!(pairs[0].1.embedding_dimensions, 4);
+        assert_eq!(pack.model_resources["models/base.v1.bpk"], [1, 2]);
     }
 
     #[test]

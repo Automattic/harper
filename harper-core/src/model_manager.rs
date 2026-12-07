@@ -232,6 +232,32 @@ mod tests {
     use super::ModelManager;
 
     #[test]
+    fn weirpack_conversion_moves_weight_buffers_without_copying() {
+        let mut pack = crate::weirpack::Weirpack::default();
+        pack.model_resources
+            .insert("loras/adapter.bpk".into(), vec![1, 2, 3]);
+        pack.model_resources.insert(
+            "loras/adapter.json".into(),
+            br#"{"rank":2,"alpha":2.0}"#.to_vec(),
+        );
+        let original = pack.clone();
+        let weights_ptr = pack.model_resources["loras/adapter.bpk"].as_ptr();
+
+        let copied = pack.to_model_manager().unwrap();
+        assert_eq!(pack.model_resources, original.model_resources);
+        assert_ne!(copied.loras["adapter"].weights.as_ptr(), weights_ptr);
+
+        let moved = pack.to_model_manager_consume_weights().unwrap();
+        assert_eq!(moved.loras["adapter"].weights.as_ptr(), weights_ptr);
+        assert_eq!(moved.loras["adapter"].weights, [1, 2, 3]);
+        assert!(!pack.model_resources.contains_key("loras/adapter.bpk"));
+        assert_eq!(
+            pack.model_resources["loras/adapter.json"],
+            original.model_resources["loras/adapter.json"]
+        );
+    }
+
+    #[test]
     fn byte_masks_become_contiguous_character_spans() {
         use super::mask_spans;
         use crate::Span;

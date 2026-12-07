@@ -1,6 +1,7 @@
 import { SuggestionKind } from 'harper-wasm';
 import { expect, test } from 'vitest';
 import { binary } from './binaries/binary';
+import type LinterInterface from './Linter';
 import LocalLinter from './LocalLinter';
 import WorkerLinter from './WorkerLinter';
 import { packWeirpackFiles } from './weirpack';
@@ -55,6 +56,25 @@ function base64ToBytes(value: string): Uint8Array {
 		bytes[i] = raw.charCodeAt(i);
 	}
 	return bytes;
+}
+
+/** Check a rule's lint count and free all returned lint objects. */
+async function expectRuleLintCount(
+	linter: LinterInterface,
+	text: string,
+	ruleName: string,
+	expectedCount: number,
+): Promise<void> {
+	const groups = await linter.organizedLints(text);
+	try {
+		expect(groups[ruleName]).toHaveLength(expectedCount);
+	} finally {
+		Object.values(groups)
+			.flat()
+			.forEach((lint) => {
+				lint.free();
+			});
+	}
 }
 
 const linters = {
@@ -672,6 +692,31 @@ let becomes "missing"`,
 		await linter.dispose();
 	});
 
+	test(`${linterName} rejects a failing resource pack and accepts its corrected version`, async () => {
+		const linter = new Linter({ binary });
+		const pack = createTestWeirpack();
+		// These placeholder weights are stored in the pack but are not used for inference.
+		pack.set('loras/adapter.bpk', 'unused test weights');
+		pack.set('loras/adapter.json', JSON.stringify({ rank: 2, alpha: 2 }));
+		const rule = `expr main banana
+let message "Use apple."
+let description "Test resource import."
+let becomes "apple"`;
+		try {
+			pack.set('ResourceRule.weir', `${rule}\ntest "banana" "pear"`);
+			expect(await linter.loadWeirpackFromBytes(packWeirpackFiles(pack))).toHaveProperty(
+				'ResourceRule',
+			);
+			expect(await linter.getLintDescriptions()).not.toHaveProperty('ResourceRule');
+
+			pack.set('ResourceRule.weir', `${rule}\ntest "banana" "apple"`);
+			expect(await linter.loadWeirpackFromBytes(packWeirpackFiles(pack))).toBeUndefined();
+			await expectRuleLintCount(linter, 'banana', 'ResourceRule', 1);
+		} finally {
+			await linter.dispose();
+		}
+	}, 30000);
+
 	test(`${linterName} can load Weirpacks from Uint8Array`, async () => {
 		const linter = new Linter({ binary });
 		await linter.setup();
@@ -686,6 +731,29 @@ let becomes "missing"`,
 
 		await linter.dispose();
 	});
+
+	test.each([
+		['importWords', (linter: LinterInterface) => linter.importWords(['anothercustomword'])],
+		['clearWords', (linter: LinterInterface) => linter.clearWords()],
+	])(
+		'%s preserves Weirpack rules after dictionary changes',
+		async (_operation, updateDictionary) => {
+			const linter = new Linter({ binary });
+			try {
+				await linter.importWords(['customword']);
+				expect(
+					await linter.loadWeirpackFromBytes(base64ToBytes(WEIRPACK_PASS_BASE64)),
+				).toBeUndefined();
+				await expectRuleLintCount(linter, 'banana', 'WeirpackTestRule', 1);
+
+				await updateDictionary(linter);
+
+				await expectRuleLintCount(linter, 'banana', 'WeirpackTestRule', 1);
+			} finally {
+				await linter.dispose();
+			}
+		},
+	);
 
 	test(`${linterName} rejects Weirpacks with failing tests (Blob)`, async () => {
 		const linter = new Linter({ binary });

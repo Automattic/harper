@@ -499,6 +499,18 @@ impl LintGroup {
         }
     }
 
+    /// Remove linters with the provided keys, ignoring keys that are not present.
+    /// Preserves configuration settings and clears both expression caches.
+    pub fn remove_keys<'a>(&mut self, keys: impl IntoIterator<Item = &'a str>) {
+        keys.into_iter().for_each(|key| {
+            self.linters.remove(key);
+            self.chunk_expr_linters.remove(key);
+            self.sentence_expr_linters.remove(key);
+        });
+        self.chunk_expr_cache.clear();
+        self.sentence_expr_cache.clear();
+    }
+
     /// Merge the contents of another [`LintGroup`] into this one.
     pub fn merge_from(&mut self, other: LintGroup) {
         self.config.merge_from(other.config);
@@ -1208,6 +1220,50 @@ mod tests {
         LintGroup,
         LintGroup::new_curated(FstDictionary::curated(), Dialect::American)
     );
+
+    #[test]
+    fn remove_keys_preserves_other_rules_and_config() {
+        let mut group = LintGroup::new_curated(FstDictionary::curated(), Dialect::American);
+        let keys = [
+            group.linters.keys().next().unwrap().clone(),
+            group.chunk_expr_linters.keys().next().unwrap().clone(),
+            group.sentence_expr_linters.keys().next().unwrap().clone(),
+        ];
+        let remaining_keys = group
+            .iter_keys()
+            .filter(|key| !keys.iter().any(|removed| removed == key))
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let config = group.config.clone();
+        group.chunk_expr_cache.put((0, 0), Default::default());
+        group.sentence_expr_cache.put((0, 0), Default::default());
+
+        group.remove_keys(keys.iter().map(String::as_str).chain(["MissingRule"]));
+
+        assert!(keys.iter().all(|key| !group.contains_key(key)));
+        assert_eq!(group.iter_keys().collect::<Vec<_>>(), remaining_keys);
+        assert_eq!(group.config, config);
+        assert!(group.chunk_expr_cache.is_empty());
+        assert!(group.sentence_expr_cache.is_empty());
+    }
+
+    #[test]
+    fn removed_keys_can_be_merged_without_conflicts() {
+        let mut group = LintGroup::new_curated(FstDictionary::curated(), Dialect::American);
+        group.add("CustomRule", LintGroup::empty());
+        group.config.set_rule_enabled("SpellCheck", false);
+        let config = group.config.clone();
+        let replacement =
+            LintGroup::new_curated_empty_config(FstDictionary::curated(), Dialect::American);
+
+        group.remove_keys(replacement.iter_keys());
+        group.merge_from(replacement);
+
+        assert!(group.contains_key("CustomRule"));
+        assert!(group.contains_key("SpellCheck"));
+        assert_eq!(group.config, config);
+        assert!(group.clashing_linter_names.is_none());
+    }
 
     #[test]
     fn clean_interjection() {
