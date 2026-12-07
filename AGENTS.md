@@ -94,7 +94,7 @@ Keep items private by default. When an item needs to be visible outside its modu
 ## External Sidebar Targets (No Local Source File)
 
 - `https://docs.rs/harper-core/latest/harper_core/`
-- `/docs/harperjs/ref/index.html` (generated API reference target)
+- `/docs/harperjs/ref` (generated API reference target)
 
 ## Projects Contained in This Repository
 
