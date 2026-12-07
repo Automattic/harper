@@ -1,6 +1,8 @@
 .DS_Store
 node_modules
 /build
+/build-weir-studio
+/harper-website-weir-studio.zip
 /.svelte-kit
 /package
 .env

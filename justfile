@@ -22,7 +22,7 @@ soft-clean:
   rm -rf "{{justfile_directory()}}"/packages/lint-framework/{dist}
   rm -rf "{{justfile_directory()}}"/packages/obsidian-plugin/{harper-obsidian-plugin.zip,main.js}
   rm -rf "{{justfile_directory()}}"/packages/vscode-plugin/{.vscode-test,bin,build}
-  rm -rf "{{justfile_directory()}}"/packages/web/{.svelte-kit,build}
+  rm -rf "{{justfile_directory()}}"/packages/web/{.svelte-kit,build,build-weir-studio}
   rm -rf "{{justfile_directory()}}"/packages/wordpress-plugin/{build,harper.zip}
   rm -rf "{{justfile_directory()}}"/harper-desktop/{.svelte-kit,build,package}
   rm -rf "{{justfile_directory()}}"/harper-wasm/pkg
@@ -174,6 +174,15 @@ build-web: build-harperjs build-lint-framework build-components build-harper-edi
   cd "{{justfile_directory()}}/packages/web"
   pnpm install
   ENABLE_ADMIN_ROUTES=false pnpm build
+
+# Build Weir Studio as plain files a web page can load, engine included
+build-weir-studio-embed: build-harperjs build-components build-harper-editor
+  #!/usr/bin/env bash
+  set -eo pipefail
+
+  cd "{{justfile_directory()}}/packages/web"
+  pnpm install --engine-strict=false
+  pnpm build:weir-studio
 
 # Start a development server for Harper Desktop.
 dev-desktop: build-harperjs build-lint-framework build-components build-harper-editor
