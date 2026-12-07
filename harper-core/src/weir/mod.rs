@@ -65,6 +65,7 @@ pub struct WeirLinter {
     strategy: ReplacementStrategy,
     replacements: Vec<String>,
     lint_kind: LintKind,
+    priority: u8,
     scope: WeirScope,
     ast: Arc<Ast>,
 }
@@ -183,7 +184,17 @@ impl WeirLinter {
             WeirScope::Chunk
         };
 
+        let priority = match ast.get_variable_value("priority") {
+            Some(value) => value
+                .as_string()
+                .ok_or(Error::ExpectedDifferentVariableType)?
+                .parse::<u8>()
+                .map_err(|_| Error::InvalidPriority)?,
+            None => 31,
+        };
+
         let linter = WeirLinter {
+            priority,
             strategy: replacement_strat,
             ast,
             expr,
@@ -240,7 +251,7 @@ impl WeirLinter {
             lint_kind: self.lint_kind,
             suggestions,
             message: self.message.to_owned(),
-            priority: 31,
+            priority: self.priority,
         })
     }
 

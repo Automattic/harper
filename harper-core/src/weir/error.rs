@@ -22,6 +22,8 @@ pub enum Error {
     InvalidDetector,
     #[error("Invalid Scope")]
     InvalidScope,
+    #[error("Invalid priority; expected an integer from 0 to 255")]
+    InvalidPriority,
     #[error("Expected a variable type other than the one provided.")]
     ExpectedDifferentVariableType,
     #[error("Unable to resolve expression reference {0}")]
