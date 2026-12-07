@@ -1,0 +1,11 @@
+node_modules
+/build
+/harper-website-weir-studio.zip
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
