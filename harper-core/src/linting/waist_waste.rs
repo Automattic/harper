@@ -19,23 +19,20 @@ impl Default for WaistWaste {
             expr: FirstMatchOf::new([
                 Box::new(
                     SequenceExpr::word_set([
-                        "to", "not", "don't", "will", "can", "could", "should", "would", "why",
+                        "can", "could", "don't", "not", "should", "to", "why", "will", "would",
                     ])
                     .t_ws()
                     .t_aco("waist")
                     .t_ws()
-                    .then_optional(
-                        SequenceExpr::word_set(["the", "my", "your", "his", "her", "our", "their"])
-                            .t_ws(),
-                    )
+                    .then_optional(SequenceExpr::default().then_determiner().t_ws())
                     .t_set([
                         "day",
-                        "time",
-                        "money",
                         "effort",
                         "energy",
-                        "resources",
+                        "money",
                         "opportunity",
+                        "resources",
+                        "time",
                     ]),
                 ),
                 Box::new(
