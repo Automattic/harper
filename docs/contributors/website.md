@@ -20,6 +20,8 @@ Make sure you have [Set up your environment](./environment.md).
 | `docs/` | Contributor and user documentation (this page is `docs/contributors/website.md`) |
 | `.github/scripts/publish-docs.mjs` | Sends the documentation to the website when a release is published |
 | `.github/workflows/website_editor.yml` | Attaches a build of the editor to each release, which the website downloads once the release is published |
+| `.github/workflows/website_weir_studio.yml` | Attaches a build of Weir Studio (`/weir/studio`) to each release, which the website downloads in the same way |
+| `packages/web/src/embed/` | Entry points of the builds that are attached to releases |
 | `packages/web/src/lib/` | Shared Svelte components, marketing sections, and small utilities |
 | `packages/web/vite.config.ts` | Vite config |
 | `packages/lint-framework/` | Browser linting UI (underlines, popups) reused by the site and extensions |

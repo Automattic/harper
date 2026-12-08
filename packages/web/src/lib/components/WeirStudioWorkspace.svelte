@@ -1,16 +1,18 @@
 <script lang="ts">
 import { Button, Card, CloseIcon, DownloadIcon, PlayIcon } from 'components';
 import { type ComponentType, getContext } from 'svelte';
+import type { Readable } from 'svelte/store';
 import WeirStudioFileExplorer from '$lib/components/WeirStudioFileExplorer.svelte';
 import {
 	studioAceTheme,
 	studioPrimaryButton,
 	studioSecondaryButton,
 } from '$lib/components/weirStudioTheme';
-import type ThemeController from '$lib/docs/ThemeController';
-import { THEME_CONTEXT } from '$lib/docs/ThemeController';
+import { THEME_CONTEXT, type Theme } from '$lib/docs/ThemeController';
 
-const theme = getContext<ThemeController>(THEME_CONTEXT);
+// Whatever shows the studio says which theme is in use: the site's root layout, or the
+// build of the studio that a page outside this site loads (`src/embed/weir-studio.ts`).
+const theme = getContext<Readable<Theme>>(THEME_CONTEXT);
 
 export let drawerOpen = true;
 export let files: Map<string, string> = new Map();
