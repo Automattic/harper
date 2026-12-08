@@ -36,7 +36,6 @@ impl ExprLinter for OutLoud {
         src: &[char],
         ctx: Option<(&[Token], &[Token])>,
     ) -> Option<Lint> {
-        eprintln!("🚨 {}", format_lint_match(toks, ctx, src));
         if followed_by_word(ctx, |t| t.kind.is_noun()) {
             return None;
         }
