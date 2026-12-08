@@ -3,7 +3,6 @@ use crate::{
     expr::{Expr, SequenceExpr},
     linting::{
         ExprLinter, LintKind, Suggestion,
-        debug::format_lint_match,
         expr_linter::{Chunk, followed_by_word},
     },
 };
