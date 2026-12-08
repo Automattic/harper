@@ -142,13 +142,10 @@ impl Quantifier {
 
         // Match the minimum first
         while count < self.min {
-            if let Some(result) = self.inner.exec(tokens, source, current_idx) {
-                aggregated_captures.extend(result.captures);
-                current_idx += result.tokens_consumed;
-                count += 1;
-            } else {
-                return None; // Failed to meet minimum
-            }
+            let result = self.inner.exec(tokens, source, current_idx)?;
+            aggregated_captures.extend(result.captures);
+            current_idx += result.tokens_consumed;
+            count += 1;
         }
 
         // Try to match more, but stop as soon as possible

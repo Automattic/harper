@@ -37,6 +37,11 @@ const fw = new LintFramework(
 	},
 );
 
+// Read once at startup; changes to this preference require a page reload.
+ProtocolClient.getOpenSuggestionsOnHover()
+	.then((enabled) => fw.setOpenSuggestionsOnHover(enabled))
+	.catch((error) => console.error('Failed to load suggestion hover setting:', error));
+
 const syncGoogleDocsBridge = createGoogleDocsBridgeSync(fw);
 
 function padWithContext(source: string, start: number, end: number, contextLength: number): string {
@@ -165,12 +170,23 @@ function scan() {
 		}
 
 		const isLexicalEditor = element.getAttribute('data-lexical-editor') === 'true';
+		// Slack's message compose box (Quill-based) sets spellcheck="false" and provides its own
+		// spelling/autocomplete UI, but otherwise behaves like a normal rich-text contenteditable
+		// editor, so treat it the same way we treat Lexical editors: don't skip it purely because
+		// spellcheck is disabled.
+		const isQuillEditor = element.classList.contains('ql-editor');
+		// Allow Gmail and Outlook compose fields even when they disable browser spellcheck.
+		const isWebmail =
+			window.location.hostname === 'mail.google.com' ||
+			window.location.hostname === 'outlook.live.com';
 
 		if (
 			element.matches('[role="combobox"]') ||
 			element.getAttribute('data-enable-grammarly') === 'false' ||
 			(element.getAttribute('spellcheck') === 'false' &&
+				!isWebmail &&
 				!isLexicalEditor &&
+				!isQuillEditor &&
 				element.getAttribute('data-language') !== 'markdown')
 		) {
 			return;
@@ -197,7 +213,14 @@ function scan() {
 		const seenBlockContainers = new Set<Element>();
 
 		for (const leaf of leafs) {
-			if (leaf.parentElement?.closest('[contenteditable="false"],[disabled],[readonly]') != null) {
+			// Use `isContentEditable` rather than `closest('[contenteditable="false"]')`: editors
+			// such as the non-iframed block editor put editable blocks inside a non-editable wrapper.
+			const leafElement = leaf instanceof Element ? leaf : leaf.parentElement;
+			if (
+				!(leafElement instanceof HTMLElement) ||
+				!leafElement.isContentEditable ||
+				leafElement.closest('[disabled],[readonly]') != null
+			) {
 				continue;
 			}
 
@@ -214,6 +237,16 @@ function scan() {
 			}
 
 			fw.addTarget(blockContainer);
+		}
+
+		// An empty editor can be its own target before the host inserts paragraphs.
+		// Stop linting that ancestor once all its leaves belong to closer blocks.
+		if (
+			!element.matches('textarea, input') &&
+			!seenBlockContainers.has(element) &&
+			fw.hasTarget(element)
+		) {
+			void fw.removeTarget(element as HTMLElement);
 		}
 	});
 }
