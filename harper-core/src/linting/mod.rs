@@ -250,6 +250,7 @@ mod open_compounds;
 mod open_the_light;
 mod orthographic_consistency;
 mod ought_to_be;
+mod out_loud;
 mod out_of_curiosity;
 mod out_of_date;
 mod out_of_outside_the_box;
