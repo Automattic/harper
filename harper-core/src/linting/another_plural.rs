@@ -279,7 +279,7 @@ mod tests {
         assert_no_lints("Another aircraft landed.", linter());
         assert_no_lints("Another fish escaped.", linter());
         assert_no_lints("Invite another people to join.", linter());
-        assert_no_lints("Another ship appeared on the horizon.", linter());
+        assert_no_lints("Another sheep appeared on the horizon.", linter());
     }
 
     #[test]
