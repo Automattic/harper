@@ -45,6 +45,7 @@ jobs:
     runs-on: ${{ matrix.platform.os }}
     permissions:
       contents: write # Only needed on tag pushes, to attach the built files to the draft release.
+      id-token: write # Required for Marketplace Trusted Publishing.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -102,47 +103,9 @@ jobs:
           packagePath: "./packages/vscode-plugin/"
           extensionFile: ${{ steps.package_extension.outputs.artifact }}
           skipDuplicate: true
-      - name: Upload VSIX for Marketplace publishing
+      - name: Publish to the Visual Studio Marketplace
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: vscode-marketplace-${{ matrix.platform.code_target }}
-          path: ${{ steps.package_extension.outputs.artifact }}
-          if-no-files-found: error
-          compression-level: 0 # VSIX packages are already compressed.
-
-  publish-marketplace:
-    name: Publish to the Visual Studio Marketplace
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: vscode-plugin
-    runs-on: ubuntu-latest
-    permissions:
-      id-token: write # Required by the Marketplace Trusted Publishing policy.
-    steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-          package-manager-cache: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: vscode-marketplace-*
-          path: vsix
-          merge-multiple: true
-      - name: Publish VSIX packages
         shell: bash
-        run: |
-          shopt -s nullglob
-          targets=(win32-x64 win32-arm64 darwin-x64 darwin-arm64 linux-x64 linux-arm64 linux-armhf alpine-x64 alpine-arm64)
-          packages=(./vsix/*.vsix)
-          if (( ${#packages[@]} != ${#targets[@]} )); then
-            printf 'Expected %s VSIX packages, found %s\n' "${#targets[@]}" "${#packages[@]}" >&2
-            exit 1
-          fi
-          for target in "${targets[@]}"; do
-            matches=(./vsix/harper-"$target"-*.vsix)
-            if (( ${#matches[@]} != 1 )); then
-              printf 'Expected one VSIX package for %s, found %s\n' "$target" "${#matches[@]}" >&2
-              exit 1
-            fi
-          done
-          npx --yes @vscode/vsce@4.1.1 publish --oidc --skip-duplicate --packagePath "${packages[@]}"
+        env:
+          VSIX_PATH: ${{ steps.package_extension.outputs.artifact }}
+        run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath "$VSIX_PATH"
