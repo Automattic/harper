@@ -394,3 +394,57 @@ export type RemoveWeirpackRequest = {
 	kind: 'removeWeirpack';
 	id: string;
 };
+
+export type ErrorResponse = {
+	kind: 'error';
+	message: string;
+};
+
+export type TransportResponse = Response | ErrorResponse;
+
+type ResponseByRequestKind = {
+	lint: LintResponse;
+	getConfig: GetConfigResponse;
+	getStructuredConfig: GetStructuredConfigResponse;
+	setConfig: UnitResponse;
+	getLintDescriptions: GetLintDescriptionsResponse;
+	setDialect: UnitResponse;
+	getDialect: GetDialectResponse;
+	getIsolateEnglish: GetIsolateEnglishResponse;
+	setIsolateEnglish: UnitResponse;
+	getOpenSuggestionsOnHover: GetOpenSuggestionsOnHoverResponse;
+	setOpenSuggestionsOnHover: UnitResponse;
+	getDelay: GetDelayResponse;
+	setDelay: UnitResponse;
+	setDomainStatus: SetDomainStatusResponse;
+	getConfiguredDomains: GetConfiguredDomainsResponse;
+	setDefaultDomainsStatus: UnitResponse;
+	resetDomain: UnitResponse;
+	setDefaultStatus: UnitResponse;
+	getDomainStatus: GetDomainStatusResponse;
+	getDefaultStatus: GetDefaultStatusResponse;
+	getEnabledDomains: GetEnabledDomainsResponse;
+	addToUserDictionary: UnitResponse;
+	setUserDictionary: UnitResponse;
+	ignoreLint: UnitResponse;
+	clearIgnoredLints: ClearIgnoredLintsResponse;
+	getUserDictionary: GetUserDictionaryResponse;
+	getActivationKey: GetActivationKeyResponse;
+	setActivationKey: UnitResponse;
+	getHotkey: GetHotkeyResponse;
+	setHotkey: UnitResponse;
+	openOptions: UnitResponse;
+	getInstalledOn: GetInstalledOnResponse;
+	getReviewed: GetReviewedResponse;
+	setReviewed: UnitResponse;
+	openReportError: UnitResponse;
+	postFormData: PostFormDataResponse;
+	getWeirpacks: GetWeirpacksResponse;
+	addWeirpack: UnitResponse;
+	removeWeirpack: UnitResponse;
+};
+
+export type ResponseForRequest<TRequest extends Request> = Extract<
+	Response,
+	ResponseByRequestKind[TRequest['kind']]
+>;
