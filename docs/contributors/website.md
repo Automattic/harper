@@ -1,11 +1,14 @@
 ---
 title: Website
-description: Develop the Harper website locally with SvelteKit and SveltePress, and find its source files and build commands.
+description: Find the parts of writewithharper.com that come from the Harper repository (the documentation, the editor and Weir Studio) and learn how to change each.
 ---
 
 # Website
 
-This page describes how to develop [writewithharper.com](https://writewithharper.com) locally.
+[writewithharper.com](https://writewithharper.com) is a WordPress site. Its theme and plugins are not in this repository.
+What the site takes from this repository is the documentation, the editor and Weir Studio.
+It takes each of them from a published release, so a change merged into `master` appears on the site with the next release.
+
 Make sure you read the [introduction to contributing](./introduction.md) and [committing](./committing.md) guides before opening a pull request.
 
 ## Environment
@@ -16,17 +19,15 @@ Make sure you have [Set up your environment](./environment.md).
 
 | Path | Purpose |
 | --- | --- |
-| `packages/web/src/routes/` | Site routes: marketing pages (`.svelte`) and API handlers (`+server.ts`) |
 | `docs/` | Contributor and user documentation (this page is `docs/contributors/website.md`) |
 | `.github/scripts/publish-docs.mjs` | Sends the documentation to the website when a release is published |
+| `packages/harper.js/docs.sh` | Generates the `harper.js` API reference, which is sent with the documentation |
+| `packages/harper-editor/` | The Harper editor shown on the homepage, in the docs and at `/editor` |
 | `.github/workflows/website_editor.yml` | Attaches a build of the editor to each release, which the website downloads once the release is published |
-| `.github/workflows/website_weir_studio.yml` | Attaches a build of Weir Studio (`/weir/studio`) to each release, which the website downloads in the same way |
-| `packages/web/src/embed/` | Entry points of the builds that are attached to releases |
-| `packages/web/src/lib/` | Shared Svelte components, marketing sections, and small utilities |
-| `packages/web/vite.config.ts` | Vite config |
-| `packages/lint-framework/` | Browser linting UI (underlines, popups) reused by the site and extensions |
-| `packages/harper-editor/` | Embeddable Harper editor used on the homepage and `/editor` |
-| `packages/components/` | Shared UI primitives consumed by the site and other packages |
+| `packages/weir-studio/` | Weir Studio, shown at `/weir/studio` |
+| `.github/workflows/website_weir_studio.yml` | Attaches a build of Weir Studio to each release, which the website downloads in the same way |
+| `packages/lint-framework/` | Browser linting UI (underlines, popups) reused by the editor and extensions |
+| `packages/components/` | Shared UI primitives consumed by the editor, Weir Studio and other packages |
 | `packages/harper.js/` | JavaScript API over `harper-wasm` |
 
 ## Updating the Documentation
@@ -52,37 +53,27 @@ Three things Markdown cannot say are written as code fences with a special label
 - A fence labelled `harper-editor` becomes a live editor that starts with the text inside the fence.
 - A fence labelled `harper-rules` becomes the table of every rule.
 
-## Running the Site
+## Working on the Editor
+
+The editor is the `harper-editor` package, which Harper Desktop uses too.
+`just build-editor-embed` makes the build the website shows, in `packages/harper-editor/build/embed`: plain files a page loads with one `import()`, the grammar engine among them.
+
+## Working on Weir Studio
 
 The recommended way to start a dev server:
 
 ```bash
-just dev-web
+just dev-weir-studio
 ```
 
-This builds all the site's dependencies and runs a development server.
-You do not need to rerun anything to hot-reload changes to the `web` package.
-If you make changes to a dependency package (i.e. `components`, `harper-editor`), you MUST rerun `just dev-web` to see the changes appear on the development site.
+This builds the studio's dependencies and serves it on a page of its own.
+You do not need to rerun anything to hot-reload changes to the `weir-studio` package.
+If you make changes to a dependency package (i.e. `components`, `harper.js`), you MUST rerun `just dev-weir-studio` to see the changes appear.
 
-> `just build-web` only produces a production build; it does **not** start a dev server. Use `just dev-web` when you want to preview changes interactively.
-
-## Database
-
-The web application needs a database available for some functionality, but not most.
-You can spin up a development database locally using `docker-compose.dev.yml`.
-You can make a copy of `docker-compose.yml` to run a full instance of the entire web application.
-
-## Admin Pages
-
-Admin pages, available at `/admin` are hidden by default, but can be enabled by setting the `ENABLE_ADMIN_ROUTES=true` environment variable before building the site.
-At the time of writing, they are not admin routes as much as they are insights into the reports submitted by users.
-
-## Deployment
-
-Merges to `web-prod` trigger the **Build Web** workflow, which builds the root `Dockerfile` and publishes the site image via a private TeamCity instance.
+`just build-weir-studio-embed` makes the build the website shows, in `packages/weir-studio/build`.
 
 ## Related Reading
 
 - [Harper's architecture](./architecture.md) — how `harper-core`, `harper.js`, and integrations fit together
-- [Reviewing pull requests](./review.md) — testing patches, including the Docker demo workflow
-- [`harper.js` documentation](../harperjs/introduction.md) — if you are wiring lint behavior on the site
+- [Reviewing pull requests](./review.md) — ways to fetch artifacts and test patches
+- [`harper.js` documentation](../harperjs/introduction.md) — the API the editor and Weir Studio lint with

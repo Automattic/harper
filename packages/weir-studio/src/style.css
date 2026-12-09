@@ -1,0 +1,108 @@
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "components/components.css";
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@source "../../components/src/lib/**/*.{svelte,ts}";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+	--font-serif: Domine, serif;
+
+	--color-primary-50: #fef4e7; /* honey bronze */
+	--color-primary-100: #fce9cf;
+	--color-primary-200: #f9d49f;
+	--color-primary-300: #f7be6e;
+	--color-primary-400: #f4a83e;
+	--color-primary: #f1920e;
+	--color-primary-600: #c1750b;
+	--color-primary-700: #915808;
+	--color-primary-800: #603b06;
+	--color-primary-900: #301d03;
+	--color-primary-950: #221402;
+
+	--color-cream: #fef4e7; /* simple cream */
+	--color-cream-100: #fce9cf;
+	--color-cream-200: #f9d49f;
+	--color-cream-300: #f7be6e;
+	--color-cream-400: #f4a83e;
+	--color-cream-500: #f1920e;
+	--color-cream-600: #c1750b;
+	--color-cream-700: #915808;
+	--color-cream-800: #603b06;
+	--color-cream-900: #301d03;
+	--color-cream-950: #221402;
+}
+
+@layer theme {
+	:root,
+	:host {
+		/* The studio's white is plain white. The shared components' stylesheet, imported above, sets a warm one. */
+		--color-white: #fff;
+	}
+}
+
+html,
+body {
+	min-height: 100%;
+}
+
+body {
+	@apply bg-white text-black dark:bg-black dark:text-white;
+
+	font-family:
+		Atkinson Hyperlegible,
+		sans-serif;
+}
+
+ul {
+	@apply list-disc pl-4;
+}
+
+ol {
+	@apply list-decimal pl-4;
+}
+
+h1 {
+	@apply text-4xl font-extrabold tracking-tight lg:text-5xl;
+	font-family: Domine, serif;
+}
+
+h2 {
+	@apply text-3xl font-semibold tracking-tight;
+	font-family: Domine, serif;
+}
+
+h3 {
+	@apply text-2xl font-semibold tracking-tight;
+	font-family: Domine, serif;
+}
+
+h4 {
+	@apply text-xl font-semibold tracking-tight;
+	font-family: Domine, serif;
+}
+
+p {
+	@apply leading-[130%] [&:not(:first-child)]:mt-6;
+}
+
+a {
+	@apply underline-offset-4 text-black dark:text-white;
+}
+
+blockquote {
+	@apply mt-6 border-l-2 border-gray-200 pl-6 italic dark:border-gray-700;
+}
+
+code {
+	font-family: "JetBrains Mono", monospace;
+	word-break: keep-all;
+}
+
+code * {
+	font-family: "JetBrains Mono", monospace;
+}
