@@ -3946,6 +3946,13 @@
 						},
 						{
 							"Bool": {
+								"name": "MissingOfAfterABit",
+								"state": false,
+								"label": "Missing ‘of’ After ‘a Bit’"
+							}
+						},
+						{
+							"Bool": {
 								"name": "MissingPreposition",
 								"state": true,
 								"label": "Missing Preposition"
