@@ -287,6 +287,7 @@ mod redundant_acronyms;
 mod redundant_additive_adverbs;
 mod redundant_almost_nearly;
 mod redundant_firsts;
+mod redundant_prefer_more;
 mod redundant_progressive_comparative;
 mod redundant_self;
 mod regimen_regiment;
