@@ -183,7 +183,12 @@ fn sarif_format_is_valid_sarif() {
 
     let run = &parsed["runs"][0];
     assert_eq!(run["tool"]["driver"]["name"], "harper-cli");
-    assert!(!run["tool"]["driver"]["rules"].as_array().unwrap().is_empty());
+    assert!(
+        !run["tool"]["driver"]["rules"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
 
     let results = run["results"].as_array().unwrap();
     assert!(!results.is_empty(), "should have at least one SARIF result");
@@ -208,12 +213,7 @@ fn sarif_directory_paths_no_ansi() {
     }
 
     let output = harper_cli()
-        .args([
-            "lint",
-            "--format",
-            "sarif",
-            dir.path().to_str().unwrap(),
-        ])
+        .args(["lint", "--format", "sarif", dir.path().to_str().unwrap()])
         .env_remove("NO_COLOR")
         .output()
         .unwrap();

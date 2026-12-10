@@ -2,8 +2,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
-pub const SARIF_SCHEMA: &str =
-    "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json";
+pub const SARIF_SCHEMA: &str = "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json";
 pub const SARIF_VERSION: &str = "2.1.0";
 
 pub struct SarifLint {
@@ -218,9 +217,15 @@ mod tests {
         assert_eq!(json["$schema"], SARIF_SCHEMA);
         assert_eq!(json["version"], "2.1.0");
         assert_eq!(json["runs"][0]["tool"]["driver"]["name"], "harper-cli");
-        assert_eq!(json["runs"][0]["tool"]["driver"]["rules"], serde_json::json!([]));
+        assert_eq!(
+            json["runs"][0]["tool"]["driver"]["rules"],
+            serde_json::json!([])
+        );
         assert_eq!(json["runs"][0]["results"], serde_json::json!([]));
-        assert_eq!(json["runs"][0]["invocations"][0]["executionSuccessful"], true);
+        assert_eq!(
+            json["runs"][0]["invocations"][0]["executionSuccessful"],
+            true
+        );
     }
 
     #[test]
@@ -266,7 +271,9 @@ mod tests {
         ]);
 
         let json = serde_json::to_value(&report).unwrap();
-        let rules = json["runs"][0]["tool"]["driver"]["rules"].as_array().unwrap();
+        let rules = json["runs"][0]["tool"]["driver"]["rules"]
+            .as_array()
+            .unwrap();
         assert_eq!(rules.len(), 2);
         // Sorted alphabetically by rule ID: RepeatedWords (0), SpellCheck (1)
         assert_eq!(rules[0]["id"], "RepeatedWords");
@@ -305,7 +312,10 @@ mod tests {
         }]);
 
         let json = serde_json::to_value(&report).unwrap();
-        assert_eq!(json["runs"][0]["invocations"][0]["executionSuccessful"], false);
+        assert_eq!(
+            json["runs"][0]["invocations"][0]["executionSuccessful"],
+            false
+        );
         assert_eq!(
             json["runs"][0]["invocations"][0]["toolExecutionNotifications"][0]["level"],
             "error"
