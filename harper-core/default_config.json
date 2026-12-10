@@ -6174,6 +6174,13 @@
 						},
 						{
 							"Bool": {
+								"name": "TakeOnALifeOfItsOwn",
+								"state": true,
+								"label": "Take on a Life of Its Own"
+							}
+						},
+						{
+							"Bool": {
 								"name": "TakePrideIn",
 								"state": true,
 								"label": "Take Pride in"
