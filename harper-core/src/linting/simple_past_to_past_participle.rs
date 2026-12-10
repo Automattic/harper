@@ -1,5 +1,6 @@
 use crate::{
     Token, TokenKind,
+    char_string::CharStringExt,
     expr::{All, Expr, FirstMatchOf, SequenceExpr},
     irregular_verbs::IrregularVerbs,
     linting::{ExprLinter, Lint, LintKind, Suggestion, expr_linter::Chunk},
@@ -71,20 +72,21 @@ impl ExprLinter for SimplePastToPastParticiple {
 
         let verb_tok = &toks[2];
 
-        let simple_past = verb_tok.get_str(src);
+        let simple_past = verb_tok.get_ch(src);
 
         if let Some(past_participle) = IrregularVerbs::curated()
-            .get_past_participle_for_preterite(&simple_past)
-            .filter(|pp| !pp.eq_ignore_ascii_case(&simple_past))
+            .get_past_participle_for_preterite(simple_past)
+            .filter(|pp| !pp.eq_ch(simple_past))
         {
             let suggestions = vec![Suggestion::replace_with_match_case(
-                past_participle.chars().collect(),
-                verb_tok.get_ch(src),
+                past_participle.to_vec(),
+                simple_past,
             )];
 
             let message = format!(
                 "Use the past participle `{}` instead of `{}` when using compound tenses or passive voice.",
-                past_participle, simple_past
+                past_participle.iter().collect::<String>(),
+                simple_past.iter().collect::<String>()
             );
 
             Some(Lint {

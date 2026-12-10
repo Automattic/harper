@@ -1,7 +1,10 @@
-use serde::Deserialize;
 use std::sync::{Arc, LazyLock};
 
-type Verb = (String, String, String);
+use serde::Deserialize;
+
+use crate::char_string::CharStringExt;
+
+type Verb = (Vec<char>, Vec<char>, Vec<char>);
 
 #[derive(Debug, Deserialize)]
 pub struct IrregularVerbs {
@@ -38,9 +41,9 @@ impl IrregularVerbs {
                         (arr[0].as_str(), arr[1].as_str(), arr[2].as_str())
                     {
                         verbs.push((
-                            lemma.to_string(),
-                            preterite.to_string(),
-                            past_participle.to_string(),
+                            lemma.chars().collect(),
+                            preterite.chars().collect(),
+                            past_participle.chars().collect(),
                         ));
                     }
                 }
@@ -57,39 +60,39 @@ impl IrregularVerbs {
         (*VERBS).clone()
     }
 
-    pub fn get_past_participle_for_preterite(&self, preterite: &str) -> Option<&str> {
+    pub fn get_past_participle_for_preterite(&self, preterite: &[char]) -> Option<&[char]> {
         self.verbs
             .iter()
-            .find(|(_, pt, _)| pt.eq_ignore_ascii_case(preterite))
-            .map(|(_, _, pp)| pp.as_str())
+            .find(|(_, pt, _)| preterite.eq_ch(pt))
+            .map(|(_, _, pp)| pp.as_slice())
     }
 
-    pub fn get_lemma_for_preterite(&self, preterite: &str) -> Option<&str> {
+    pub fn get_lemma_for_preterite(&self, preterite: &[char]) -> Option<&[char]> {
         self.verbs
             .iter()
-            .find(|(_, pt, _)| pt.eq_ignore_ascii_case(preterite))
-            .map(|(lemma, _, _)| lemma.as_str())
+            .find(|(_, pt, _)| preterite.eq_ch(pt))
+            .map(|(lemma, _, _)| lemma.as_slice())
     }
 
-    pub fn get_preterite_for_lemma(&self, lemma: &str) -> Option<&str> {
+    pub fn get_preterite_for_lemma(&self, lemma: &[char]) -> Option<&[char]> {
         self.verbs
             .iter()
-            .find(|(l, _, _)| l.eq_ignore_ascii_case(lemma))
-            .map(|(_, pt, _)| pt.as_str())
+            .find(|(l, _, _)| lemma.eq_ch(l))
+            .map(|(_, pt, _)| pt.as_slice())
     }
 
-    pub fn get_past_participle_for_lemma(&self, lemma: &str) -> Option<&str> {
+    pub fn get_past_participle_for_lemma(&self, lemma: &[char]) -> Option<&[char]> {
         self.verbs
             .iter()
-            .find(|(l, _, _)| l.eq_ignore_ascii_case(lemma))
-            .map(|(_, _, pp)| pp.as_str())
+            .find(|(l, _, _)| lemma.eq_ch(l))
+            .map(|(_, _, pp)| pp.as_slice())
     }
 
-    pub fn get_pasts_for_lemma(&self, lemma: &str) -> Option<(&str, &str)> {
+    pub fn get_pasts_for_lemma(&self, lemma: &[char]) -> Option<(&[char], &[char])> {
         self.verbs
             .iter()
-            .find(|(l, _, _)| l.eq_ignore_ascii_case(lemma))
-            .map(|(_, pt, pp)| (pt.as_str(), pp.as_str()))
+            .find(|(l, _, _)| lemma.eq_ch(l))
+            .map(|(_, pt, pp)| (pt.as_slice(), pp.as_slice()))
     }
 }
 
@@ -106,31 +109,33 @@ mod tests {
     #[test]
     fn can_find_irregular_past_participle_for_preterite_lowercase() {
         assert_eq!(
-            IrregularVerbs::curated().get_past_participle_for_preterite("arose"),
-            Some("arisen")
+            IrregularVerbs::curated().get_past_participle_for_preterite(&['a', 'r', 'o', 's', 'e']),
+            Some(&['a', 'r', 'i', 's', 'e', 'n'][..])
         );
     }
 
     #[test]
     fn can_find_irregular_past_participle_for_preterite_uppercase() {
         assert_eq!(
-            IrregularVerbs::curated().get_past_participle_for_preterite("WENT"),
-            Some("gone")
+            IrregularVerbs::curated().get_past_participle_for_preterite(&['W', 'E', 'N', 'T']),
+            Some(&['g', 'o', 'n', 'e'][..])
         );
     }
 
     #[test]
     fn can_find_irregular_past_participle_same_as_past_tense() {
         assert_eq!(
-            IrregularVerbs::curated().get_past_participle_for_preterite("taught"),
-            Some("taught")
+            IrregularVerbs::curated()
+                .get_past_participle_for_preterite(&['t', 'a', 'u', 'g', 'h', 't']),
+            Some(&['t', 'a', 'u', 'g', 'h', 't'][..])
         );
     }
 
     #[test]
     fn cant_find_regular_past_participle() {
         assert_eq!(
-            IrregularVerbs::curated().get_past_participle_for_preterite("walked"),
+            IrregularVerbs::curated()
+                .get_past_participle_for_preterite(&['w', 'a', 'l', 'k', 'e', 'd']),
             None
         );
     }
@@ -138,7 +143,7 @@ mod tests {
     #[test]
     fn cant_find_non_verb() {
         assert_eq!(
-            IrregularVerbs::curated().get_past_participle_for_preterite("the"),
+            IrregularVerbs::curated().get_past_participle_for_preterite(&['t', 'h', 'e']),
             None
         );
     }
