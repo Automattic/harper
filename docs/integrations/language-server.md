@@ -313,6 +313,7 @@ These configs are under the `markdown` key:
 | Ruby                |            `ruby`             |            ✅ |
 | Rust                |            `rust`             |            ✅ |
 | Scala               |            `scala`            |            ✅ |
+| Scdoc               |            `scdoc`            |               |
 | Shell/Bash Script   |         `shellscript`         |            ✅ |
 | Solidity            |          `solidity`           |            ✅ |
 | Swift               |            `swift`            |            ✅ |
