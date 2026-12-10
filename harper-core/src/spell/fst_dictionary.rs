@@ -26,7 +26,7 @@ const EXPECTED_DISTANCE: u8 = 3;
 const TRANSPOSITION_COST_ONE: bool = true;
 
 static DICT: LazyLock<Arc<FstDictionary>> =
-    LazyLock::new(|| Arc::new((*MutableDictionary::curated()).clone().into()));
+    LazyLock::new(|| Arc::new(FstDictionary::from_shared(MutableDictionary::curated())));
 
 thread_local! {
     // Builders are computationally expensive and do not depend on the word, so we store a
@@ -58,25 +58,48 @@ impl FstDictionary {
         words.sort_unstable_by(|(a, _), (b, _)| a.cmp(b));
         words.dedup_by(|(a, _), (b, _)| a == b);
 
-        let mut builder = fst::MapBuilder::memory();
-        for (word_chars, _) in words.iter() {
-            let word = word_chars.iter().collect::<String>();
-            builder
-                .insert(word, CanonicalWordId::from_word_chars(word_chars).into())
-                .expect("Insertion not in lexicographical order!");
-        }
+        let word_map = build_word_map(words.iter().map(|(word_chars, _)| word_chars.as_slice()));
 
         let mut mutable_dict = MutableDictionary::new();
-        mutable_dict.extend_words(words.iter().cloned());
-
-        let fst_bytes = builder.into_inner().unwrap();
-        let word_map = FstMap::new(fst_bytes).expect("Unable to build FST map.");
+        mutable_dict.extend_words(words);
 
         FstDictionary {
             mutable_dict: Arc::new(mutable_dict),
             word_map,
         }
     }
+
+    /// Build the fuzzy-finding index on top of an existing [`MutableDictionary`], sharing it
+    /// instead of copying it.
+    ///
+    /// Converting a [`MutableDictionary`] with `.into()` rebuilds it from its words, so a caller
+    /// that keeps the original (like [`Self::curated`]) ends up with two resident copies.
+    pub fn from_shared(mutable_dict: Arc<MutableDictionary>) -> Self {
+        let mut words: Vec<&[char]> = mutable_dict.words_iter().collect();
+        words.sort_unstable();
+        words.dedup();
+
+        let word_map = build_word_map(words.into_iter());
+
+        FstDictionary {
+            mutable_dict,
+            word_map,
+        }
+    }
+}
+
+/// Build the FST from words that are already sorted and deduplicated.
+fn build_word_map<'a>(words: impl Iterator<Item = &'a [char]>) -> FstMap<Vec<u8>> {
+    let mut builder = fst::MapBuilder::memory();
+    for word_chars in words {
+        let word = word_chars.iter().collect::<String>();
+        builder
+            .insert(word, CanonicalWordId::from_word_chars(word_chars).into())
+            .expect("Insertion not in lexicographical order!");
+    }
+
+    let fst_bytes = builder.into_inner().unwrap();
+    FstMap::new(fst_bytes).expect("Unable to build FST map.")
 }
 
 fn build_dfa(max_distance: u8, query: &str) -> DFA {
@@ -290,6 +313,14 @@ mod tests {
 
         matches.sort_unstable_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
         matches
+    }
+
+    #[test]
+    fn curated_shares_the_curated_mutable_dictionary() {
+        assert!(std::sync::Arc::ptr_eq(
+            &FstDictionary::curated().mutable_dict,
+            &MutableDictionary::curated()
+        ));
     }
 
     #[test]

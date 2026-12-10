@@ -78,7 +78,7 @@ Keep items private by default. When an item needs to be visible outside its modu
 - `docs/contributors/visual-studio-code.md`: How to run, debug, test, and package the VS Code extension locally.
 - `docs/contributors/chrome-extension.md`: Internal architecture and local development notes for the browser extensions.
 - `docs/contributors/desktop.md`: Placeholder for Harper Desktop contributor documentation.
-- `docs/contributors/website.md`: Local development, preview, and validation for writewithharper.com (SvelteKit/mdsvex).
+- `docs/contributors/website.md`: What writewithharper.com takes from this repository (the docs, the editor and Weir Studio) and how to work on each.
 - `docs/contributors/wordpress.md`: How to build and run the WordPress plugin locally.
 - `docs/contributors/obsidian.md`: Obsidian-plugin contributor workflow and plugin-specific constraints.
 - `docs/contributors/review.md`: PR reviewer playbook, including ways to fetch artifacts and test patches locally.
@@ -106,7 +106,7 @@ Keep items private by default. When an item needs to be visible outside its modu
 - `packages/lint-framework`: A package containing the tooling necessary to read/write/highlight text on the web for the purpose of linting.
 - `packages/components`: Shared Svelte component package used by web-facing packages.
 - `packages/harper-editor`: Shared Svelte editor package used by web-facing packages and Harper Desktop.
-- `packages/web`: The Harper website, including documentation and a live demo that uses the `lint-framework`.
+- `packages/weir-studio`: Weir Studio, the browser app for writing and testing Weir rules. A build of it is attached to each release for the website.
 - `packages/harper.js`: The JavaScript package that uses `harper-wasm` to lint text from websites or Node.js processes.
 - `packages/chrome-plugin`: The Harper Chrome Extension - uses the `lint-framework`. Also support Firefox.
 - `packages/obsidian-plugin`
