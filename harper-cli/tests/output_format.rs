@@ -166,3 +166,76 @@ fn default_format_unchanged() {
         "default format should include lint count summary"
     );
 }
+
+#[test]
+fn sarif_format_is_valid_sarif() {
+    let output = harper_cli()
+        .args(["--no-color", "lint", "--format", "sarif", BAD_INPUT])
+        .output()
+        .unwrap();
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout)
+        .unwrap_or_else(|e| panic!("invalid SARIF JSON output: {e}\nstdout: {stdout}"));
+
+    assert_eq!(parsed["version"], "2.1.0");
+    assert!(parsed.get("$schema").is_some());
+
+    let run = &parsed["runs"][0];
+    assert_eq!(run["tool"]["driver"]["name"], "harper-cli");
+    assert!(!run["tool"]["driver"]["rules"].as_array().unwrap().is_empty());
+
+    let results = run["results"].as_array().unwrap();
+    assert!(!results.is_empty(), "should have at least one SARIF result");
+    let first = &results[0];
+    assert!(first.get("ruleId").is_some());
+    assert!(first.get("ruleIndex").is_some());
+    assert!(first["message"]["text"].is_string());
+    let region = &first["locations"][0]["physicalLocation"]["region"];
+    assert!(region["startLine"].as_u64().unwrap() >= 1);
+    assert!(region["startColumn"].as_u64().unwrap() >= 1);
+    assert!(region["endLine"].as_u64().unwrap() >= 1);
+    assert!(region["endColumn"].as_u64().unwrap() >= 1);
+}
+
+#[test]
+fn sarif_directory_paths_no_ansi() {
+    let dir = tempfile::tempdir().unwrap();
+    let file_path = dir.path().join("bad.md");
+    {
+        let mut f = std::fs::File::create(&file_path).unwrap();
+        writeln!(f, "{BAD_INPUT}").unwrap();
+    }
+
+    let output = harper_cli()
+        .args([
+            "lint",
+            "--format",
+            "sarif",
+            dir.path().to_str().unwrap(),
+        ])
+        .env_remove("NO_COLOR")
+        .output()
+        .unwrap();
+
+    assert!(
+        !output.stdout.contains(&0x1b),
+        "SARIF output should never contain raw ANSI escape bytes"
+    );
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let parsed: serde_json::Value = serde_json::from_str(&stdout)
+        .unwrap_or_else(|e| panic!("invalid SARIF JSON output: {e}\nstdout: {stdout}"));
+    let uri = parsed["runs"][0]["results"][0]["locations"][0]["physicalLocation"]
+        ["artifactLocation"]["uri"]
+        .as_str()
+        .unwrap();
+    assert!(
+        !uri.contains('\\'),
+        "SARIF artifact URI should use forward slashes: {uri}"
+    );
+    assert!(
+        uri.ends_with("bad.md"),
+        "SARIF artifact URI should point to bad.md: {uri}"
+    );
+}

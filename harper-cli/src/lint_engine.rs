@@ -18,6 +18,7 @@ use crate::{
         file_dict_name, load_dict,
     },
     lint_reporter::{char_index_to_line_col, single_input_report},
+    sarif::{SarifFileResult, SarifLint},
 };
 
 #[allow(clippy::too_many_arguments)]
@@ -53,6 +54,7 @@ pub fn lint_one_input(
     let mut lint_kind_rule_pairs: HashMap<(LintKind, String), usize> = HashMap::new();
     let mut spellos: HashMap<String, usize> = HashMap::new();
     let mut json: Option<JsonFileResult> = None;
+    let mut sarif: Option<SarifFileResult> = None;
 
     if let Some(single_input) = current.input.try_as_single_ref() {
         // Create a new merged dictionary for this input.
@@ -78,6 +80,12 @@ pub fn lint_one_input(
                     json = Some(JsonFileResult {
                         file: current.plain_path(),
                         lint_count: 0,
+                        lints: vec![],
+                        error: Some(err.to_string()),
+                    });
+                } else if matches!(report_mode, ReportStyle::Sarif) {
+                    sarif = Some(SarifFileResult {
+                        file: current.plain_path(),
                         lints: vec![],
                         error: Some(err.to_string()),
                     });
@@ -146,6 +154,34 @@ pub fn lint_one_input(
                         lints,
                         error: None,
                     });
+                } else if matches!(report_mode, ReportStyle::Sarif) {
+                    let file = current.plain_path();
+                    let source_chars = doc.get_source();
+                    let mut lints = Vec::new();
+
+                    for (rule_name, rule_lints) in &named_lints {
+                        for lint in rule_lints {
+                            let (start_line, start_column) =
+                                char_index_to_line_col(source_chars, lint.span.start);
+                            let (end_line, end_column) =
+                                char_index_to_line_col(source_chars, lint.span.end);
+                            lints.push(SarifLint {
+                                rule: rule_name.clone(),
+                                kind: lint.lint_kind.to_string(),
+                                message: lint.message.clone(),
+                                start_line,
+                                start_column,
+                                end_line,
+                                end_column,
+                            });
+                        }
+                    }
+
+                    sarif = Some(SarifFileResult {
+                        file,
+                        lints,
+                        error: None,
+                    });
                 }
 
                 single_input_report(
@@ -177,6 +213,7 @@ pub fn lint_one_input(
         lint_kind_rule_pairs,
         spellos,
         json,
+        sarif,
     })
 }
 
