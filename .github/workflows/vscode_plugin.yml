@@ -45,6 +45,7 @@ jobs:
     runs-on: ${{ matrix.platform.os }}
     permissions:
       contents: write # Only needed on tag pushes, to attach the built files to the draft release.
+      id-token: write # Required for Marketplace Trusted Publishing.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,9 +105,7 @@ jobs:
           skipDuplicate: true
       - name: Publish to the Visual Studio Marketplace
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: HaaLeo/publish-vscode-extension@ca5561daa085dee804bf9f37fe0165785a9b14db # v2.0.0
-        with:
-          pat: ${{ secrets.VS_MARKETPLACE_TOKEN }}
-          packagePath: "./packages/vscode-plugin/"
-          extensionFile: ${{ steps.package_extension.outputs.artifact }}
-          registryUrl: https://marketplace.visualstudio.com
+        shell: bash
+        env:
+          VSIX_PATH: ${{ steps.package_extension.outputs.artifact }}
+        run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath "$VSIX_PATH"
