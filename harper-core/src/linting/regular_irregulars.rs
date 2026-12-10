@@ -228,9 +228,8 @@ fn handle_past_verbs(dict: &dyn Dictionary, suggs: &mut HashSet<String>, chars: 
 
     lemmata.into_iter().for_each(|lem| {
         // Irregular verbs
-        if let Some((pt, pp)) = IrregularVerbs::curated().get_pasts_for_lemma(lem) {
-            pasts.insert(pt.to_vec());
-            pasts.insert(pp.to_vec());
+        for past in IrregularVerbs::curated().get_pasts_for_lemma(lem) {
+            pasts.insert(past.to_vec());
         }
     });
 

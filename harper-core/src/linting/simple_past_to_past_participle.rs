@@ -74,20 +74,31 @@ impl ExprLinter for SimplePastToPastParticiple {
 
         let simple_past = verb_tok.get_ch(src);
 
-        if let Some(past_participle) = IrregularVerbs::curated()
-            .get_past_participle_for_preterite(simple_past)
-            .filter(|pp| !pp.eq_ch(simple_past))
-        {
-            let suggestions = vec![Suggestion::replace_with_match_case(
-                past_participle.to_vec(),
-                simple_past,
-            )];
+        let irreg = IrregularVerbs::curated();
+        let past_participles: Vec<&[char]> = irreg
+            .get_past_participles_for_preterite(simple_past)
+            .into_iter()
+            .filter(|pp| !simple_past.eq_ch(pp))
+            .collect();
 
-            let message = format!(
-                "Use the past participle `{}` instead of `{}` when using compound tenses or passive voice.",
-                past_participle.iter().collect::<String>(),
-                simple_past.iter().collect::<String>()
-            );
+        if !past_participles.is_empty() {
+            let suggestions = past_participles
+                .iter()
+                .map(|pp| Suggestion::replace_with_match_case(pp.to_vec(), simple_past))
+                .collect();
+
+            let message = if past_participles.len() == 1 {
+                format!(
+                    "Use the past participle `{}` instead of `{}` when using compound tenses or passive voice.",
+                    past_participles[0].iter().collect::<String>(),
+                    simple_past.iter().collect::<String>()
+                )
+            } else {
+                format!(
+                    "Use a past participle instead of `{}` when using compound tenses or passive voice.",
+                    simple_past.iter().collect::<String>()
+                )
+            };
 
             Some(Lint {
                 span: verb_tok.span,

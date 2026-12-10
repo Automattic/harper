@@ -49,13 +49,13 @@ impl<D: Dictionary> ExprLinter for WentAheadAndAgreement<D> {
 
         // Handle irregular verbs
         let irreg = IrregularVerbs::curated();
-        let irregular_past = if is_went {
-            irreg.get_preterite_for_lemma(verb2_ch)
+        let irregular_pasts = if is_went {
+            irreg.get_preterites_for_lemma(verb2_ch)
         } else {
-            irreg.get_past_participle_for_lemma(verb2_ch)
+            irreg.get_past_participles_for_lemma(verb2_ch)
         };
 
-        if let Some(past) = irregular_past {
+        for past in irregular_pasts {
             past_verbs.push(past.to_vec());
         }
 

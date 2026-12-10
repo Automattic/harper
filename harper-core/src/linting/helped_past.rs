@@ -78,7 +78,7 @@ impl<D: Dictionary> ExprLinter for HelpedPast<D> {
 
         // Look up irregular verbs
 
-        if let Some(lemma) = IrregularVerbs::curated().get_lemma_for_preterite(vchars) {
+        for lemma in IrregularVerbs::curated().get_lemmas_for_preterite(vchars) {
             suggs.push(lemma.to_vec());
         }
 
