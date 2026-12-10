@@ -75,13 +75,10 @@ impl ExprLinter for SimplePastToPastParticiple {
         let simple_past = verb_tok.get_ch(src);
 
         let irreg = IrregularVerbs::curated();
-        let past_participles: Vec<&[char]> = irreg
-            .get_past_participles_for_preterite(simple_past)
-            .into_iter()
-            .filter(|pp| !simple_past.eq_ch(pp))
-            .collect();
+        let past_participles = irreg.get_past_participles_for_preterite(simple_past);
 
-        if !past_participles.is_empty() {
+        if !past_participles.is_empty() && !past_participles.iter().any(|pp| simple_past.eq_ch(pp))
+        {
             let suggestions = past_participles
                 .iter()
                 .map(|pp| Suggestion::replace_with_match_case(pp.to_vec(), simple_past))
