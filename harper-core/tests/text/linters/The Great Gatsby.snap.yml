@@ -4446,15 +4446,6 @@ Suggest:
 
 
 
-Lint:    WordChoice (63 priority)
-Message: |
-    3337 | “Speak for yourself!” cried Miss Baedeker violently. “Your hand shakes. I
-         |                                                            ^~~~~~~~~~~ Did you mean the closed compound noun “handshakes”?
-Suggest:
-  - Replace with: “handshakes”
-
-
-
 Lint:    Readability (127 priority)
 Message: |
     3350 | emotion. She was appalled by West Egg, this unprecedented “place” that Broadway

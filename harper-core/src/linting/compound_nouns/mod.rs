@@ -20,6 +20,15 @@ pub(crate) fn is_content_word(tok: &Token, src: &[char]) -> bool {
                 .eq_any_ignore_ascii_case_str(&["bar", "through"]))
 }
 
+// A noun phrase can end before a verb even when joining the words would
+// spell a noun, as in "my heart aches".
+fn is_subject_verb_pair(subject: &Token, verb: &Token) -> bool {
+    subject.kind.is_noun()
+        && subject.kind.is_np_member()
+        && verb.kind.is_verb_third_person_singular_present_form()
+        && !verb.kind.is_np_member()
+}
+
 pub(crate) fn predicate(
     closed: Option<&DictWordMetadata>,
     open: Option<&DictWordMetadata>,
@@ -40,6 +49,21 @@ mod tests {
     create_test_pool!(CompoundNouns, CompoundNouns, CompoundNouns::default());
     use super::CompoundNouns;
     use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+
+    #[test]
+    fn heart_aches_as_subject_and_verb() {
+        assert_no_lints("My heart aches at his succulent prose.", test_linter());
+        assert_no_lints("Sarah's heart aches at the thought.", test_linter());
+    }
+
+    #[test]
+    fn plural_compound_with_a_verb_reading() {
+        assert_suggestion_result(
+            "Her note books fell off the desk.",
+            test_linter(),
+            "Her notebooks fell off the desk.",
+        );
+    }
 
     #[test]
     fn web_cam() {
