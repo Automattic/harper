@@ -10,7 +10,7 @@ merge_linters!(HopHope => ToHop, ToHope => "Handles common errors involving `hop
 #[cfg(test)]
 mod tests {
     use super::HopHope;
-    use crate::linting::tests::assert_suggestion_result;
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_hop_to_hope() {
@@ -82,5 +82,90 @@ mod tests {
             HopHope::default(),
             "She HoPpED on a train to get home.",
         );
+    }
+
+    #[test]
+    fn corrects_hope_around_array() {
+        assert_suggestion_result(
+            "We use a pointer to hope around this contiguous array.",
+            HopHope::default(),
+            "We use a pointer to hop around this contiguous array.",
+        );
+    }
+
+    #[test]
+    fn corrects_hopping_for_alternatives() {
+        assert_suggestion_result(
+            "That had me hopping for alternative DEs.",
+            HopHope::default(),
+            "That had me hoping for alternative DEs.",
+        );
+    }
+
+    #[test]
+    fn corrects_was_hopping_for_the_best() {
+        assert_suggestion_result(
+            "I was hopping for the best.",
+            HopHope::default(),
+            "I was hoping for the best.",
+        );
+    }
+
+    #[test]
+    fn allows_hop_around() {
+        assert_no_lints(
+            "We use a pointer to hop around this array.",
+            HopHope::default(),
+        );
+    }
+
+    #[test]
+    fn allows_hope_around_number() {
+        assert_no_lints("We hope around fifty people will come.", HopHope::default());
+    }
+
+    #[test]
+    fn allows_hoping_for() {
+        assert_no_lints("I was hoping for alternative DEs.", HopHope::default());
+    }
+
+    #[test]
+    fn allows_hope_for() {
+        assert_no_lints("I hope for the best.", HopHope::default());
+    }
+
+    #[test]
+    fn allows_hopping_mad() {
+        assert_no_lints("He was hopping mad about it.", HopHope::default());
+    }
+
+    #[test]
+    fn allows_hopping_between() {
+        assert_no_lints("Frogs keep hopping between the pads.", HopHope::default());
+    }
+
+    #[test]
+    fn allows_bar_hopping_for() {
+        assert_no_lints("They went bar hopping for the night.", HopHope::default());
+    }
+
+    #[test]
+    fn allows_hopping_for_joy() {
+        assert_no_lints("She was hopping for joy.", HopHope::default());
+    }
+
+    #[test]
+    fn allows_busy_hopping_for_hours() {
+        assert_no_lints("That kept me hopping for hours.", HopHope::default());
+    }
+
+    #[test]
+    fn allows_hopping_for_a_while() {
+        assert_no_lints("I was hopping for a while on one foot.", HopHope::default());
+    }
+
+    #[test]
+    fn allows_hopping_for_cover() {
+        assert_no_lints("They were hopping for cover.", HopHope::default());
     }
 }
