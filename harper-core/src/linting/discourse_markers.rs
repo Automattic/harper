@@ -98,7 +98,14 @@ impl DiscourseMarkers {
             return false;
         };
 
-        ALSO_PREPOSITIONS.contains(&span.get_content_string(source).to_lowercase().as_str())
+        let marker_text = span.get_content_string(source).to_lowercase();
+        let next_word = next.span.get_content_string(source);
+
+        if marker_text == "in addition" && next_word.eq_ignore_ascii_case("to") {
+            return true;
+        }
+
+        ALSO_PREPOSITIONS.contains(&marker_text.as_str())
             && (next.kind.is_upos(UPOS::DET)
                 || !rest
                     .iter()
@@ -469,6 +476,56 @@ mod tests {
         assert_no_lints(
             "In addition to that we need to test this.",
             DiscourseMarkers::default(),
+        );
+    }
+
+    #[test]
+    fn allows_in_addition_to_before_gerund() {
+        assert_no_lints(
+            "In addition to doing this, I did that.",
+            DiscourseMarkers::default(),
+        );
+    }
+
+    #[test]
+    fn allows_in_addition_to_before_another_gerund() {
+        assert_no_lints(
+            "In addition to running nightly jobs, the team added alerts.",
+            DiscourseMarkers::default(),
+        );
+    }
+
+    #[test]
+    fn allows_in_addition_to_before_noun_phrase() {
+        assert_no_lints(
+            "In addition to the usual checks, we ran benchmarks.",
+            DiscourseMarkers::default(),
+        );
+    }
+
+    #[test]
+    fn allows_in_addition_to_before_proper_noun() {
+        assert_no_lints(
+            "In addition to Jenkins, we use GitHub Actions.",
+            DiscourseMarkers::default(),
+        );
+    }
+
+    #[test]
+    fn corrects_in_addition_but_not_in_addition_to_in_document() {
+        assert_suggestion_result(
+            "In addition we test locally. In addition to running CI, we ship weekly.",
+            DiscourseMarkers::default(),
+            "In addition, we test locally. In addition to running CI, we ship weekly.",
+        );
+    }
+
+    #[test]
+    fn corrects_trailing_in_addition_when_leading_in_addition_to() {
+        assert_suggestion_result(
+            "In addition to Jenkins, we use Actions. In addition we document releases.",
+            DiscourseMarkers::default(),
+            "In addition to Jenkins, we use Actions. In addition, we document releases.",
         );
     }
 

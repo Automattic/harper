@@ -1,6 +1,6 @@
 {
 	"name": "harper.js",
-	"version": "3.3.0",
+	"version": "3.4.0",
 	"license": "Apache-2.0",
 	"author": "Elijah Potter",
 	"description": "The grammar checker that respects your privacy.",
@@ -30,7 +30,6 @@
 		"@vitest/browser-playwright": "4.1.12",
 		"@vitest/ui": "4.1.12",
 		"harper-wasm": "workspace:*",
-		"marked": "^16.4.1",
 		"p-lazy": "^5.0.0",
 		"p-memoize": "^7.1.1",
 		"playwright": "1.65.0",

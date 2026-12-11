@@ -4424,6 +4424,13 @@
 						},
 						{
 							"Bool": {
+								"name": "Alienate",
+								"state": true,
+								"label": "Alienate"
+							}
+						},
+						{
+							"Bool": {
 								"name": "ALittleOfPractice",
 								"state": true,
 								"label": "A Little of Practice"
@@ -6163,6 +6170,13 @@
 								"name": "TakeItPersonally",
 								"state": true,
 								"label": "Take It Personally"
+							}
+						},
+						{
+							"Bool": {
+								"name": "TakeOnALifeOfItsOwn",
+								"state": true,
+								"label": "Take on a Life of Its Own"
 							}
 						},
 						{

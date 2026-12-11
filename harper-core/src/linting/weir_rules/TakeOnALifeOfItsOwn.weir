@@ -1,0 +1,10 @@
+expr main <([take, taken, takes, taking, took] on a life on [its, their] own), (on a life on)>
+
+let message "The second preposition in this idiom is `of`, not `on`."
+let description "Corrects `take on a life on its own` to `take on a life of its own`."
+let kind "Usage"
+let becomes "on a life of"
+
+test "Unfortunately, the ANN took on a life on its own and defected to Google." "Unfortunately, the ANN took on a life of its own and defected to Google."
+test "Very often characters take on a life on their own as you write" "Very often characters take on a life of their own as you write"
+test "Abstractions that take on a life on their own in that way aren't helpful at all." "Abstractions that take on a life of their own in that way aren't helpful at all."
