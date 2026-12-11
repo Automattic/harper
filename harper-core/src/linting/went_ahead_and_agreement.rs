@@ -45,23 +45,21 @@ impl<D: Dictionary> ExprLinter for WentAheadAndAgreement<D> {
         }
 
         let mut past_verbs: Vec<Vec<char>> = Vec::new();
-        let verb2_str = verb2_tok.get_str(src);
+        let verb2_ch = verb2_tok.get_ch(src);
 
         // Handle irregular verbs
         let irreg = IrregularVerbs::curated();
-        let irregular_past = if is_went {
-            irreg.get_preterite_for_lemma(&verb2_str)
+        let irregular_pasts = if is_went {
+            irreg.get_preterites_for_lemma(verb2_ch)
         } else {
-            irreg.get_past_participle_for_lemma(&verb2_str)
+            irreg.get_past_participles_for_lemma(verb2_ch)
         };
 
-        if let Some(past) = irregular_past {
-            past_verbs.push(past.chars().collect());
+        for past in irregular_pasts {
+            past_verbs.push(past.to_vec());
         }
 
         // Handle regular verb suffix variations
-        let verb2_ch = verb2_tok.get_ch(src);
-
         let mut candidates = vec![
             [verb2_ch, &['d']].concat(),
             [verb2_ch, &['e', 'd']].concat(),
