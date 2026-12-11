@@ -19,7 +19,7 @@ This means you can test the change using any Harper frontend (of which there are
 We run builds for a variety of platforms whenever a Pull Request is pushed to.
 You can use these to review changes to various aspects of Harper, including `harper-ls`, `harper-cli`, and the Visual Studio Code plugin.
 
-![How to download the Windows Visual Studio Code plugin from the GitHub Actions run.](/images/download_artifact.gif)
+![How to download the Windows Visual Studio Code plugin from the GitHub Actions run.](../images/download_artifact.gif)
 
 ### Testing Using Cargo and `harper-cli`
 
@@ -38,17 +38,3 @@ cargo install --git https://github.com/automattic/harper --branch somewhat-somet
 
 From there, you can run the tool on any file with `harper-cli lint <path>`.
 
-### Testing Via the Docker Image
-
-We build our web documentation in a Docker image.
-This documentation includes a [demo](/), so you can also use this image to review changes to linting rules and other aspects of the core algorithm.
-
-```bash
-git clone https://github.com/automattic/harper
-cd harper
-git switch <branch from PR>
-IMAGE_HASH=$(docker build . -q)
-docker run -p 3000:3000 -it $IMAGE_HASH
-```
-
-From there, open up `http://localhost:3000` in your web browser of choice and use the text area to test the change.

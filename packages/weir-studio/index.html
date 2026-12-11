@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Weir Studio</title>
+		<!-- The studio names its fonts and counts on the page it is on to have loaded them. -->
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&family=Domine:wght@400..700&family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap"
+		/>
+	</head>
+	<body>
+		<!-- The page `pnpm dev` serves, for working on the studio. A build does not include it. -->
+		<div id="studio"></div>
+		<script type="module">
+			import { mountWeirStudio } from './src/weir-studio.ts';
+
+			if (matchMedia('(prefers-color-scheme: dark)').matches) {
+				document.documentElement.classList.add('dark');
+			}
+
+			await mountWeirStudio(document.getElementById('studio'));
+		</script>
+	</body>
+</html>

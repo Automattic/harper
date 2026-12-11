@@ -7,7 +7,7 @@ use harper_core::linting::{Lint, LintKind, Suggestion};
 
 use super::super::fonts;
 use super::lint_kind_color32;
-use super::popup_layout::{PopupLayout, UNBOUNDED_VIEWPORT, popup_layout};
+use super::popup_layout::{PopupLayout, popup_layout};
 use crate::rect::Rect;
 
 const LIST_WIDTH: f32 = 210.0;
@@ -140,8 +140,8 @@ enum ButtonContent<'a> {
 /// Renders the suggestion popup and returns the action the user picked, if any.
 ///
 /// The layout copies the Chrome extension's suggestion popup: the suggestion list and the lint
-/// explanation are two separate floating cards. The caller supplies the same layout computed by
-/// [`popup_layout_for_lint`] for hit-testing, including any tip drawer space.
+/// explanation are two separate floating cards. The caller supplies bounded layout limits from
+/// [`popup_layout_for_lint`]. The returned rectangles are the actual card bounds for hit-testing.
 ///
 /// `shown_suggestion` only selects the highlighted row. `tip` is the session's retained decision;
 /// rendering never selects or rotates tips.
@@ -153,7 +153,7 @@ pub fn render_lint_card(
     shown_suggestion: Option<usize>,
     tip: Option<&TipLayout>,
     markdown_cache: &mut CommonMarkCache,
-) -> Option<LintCardAction> {
+) -> (Option<LintCardAction>, PopupLayout) {
     let problem_text = problem_text(lint, source_text);
     let span = (lint.span.start, lint.span.end);
 
@@ -182,7 +182,13 @@ pub fn render_lint_card(
         },
     );
 
-    list_action.or(flyout_action)
+    (
+        list_action.inner.or(flyout_action.inner),
+        PopupLayout {
+            list: list_action.response.rect,
+            flyout: flyout_action.response.rect,
+        },
+    )
 }
 
 /// Renders one floating card at `rect.min`, with content that scrolls when it is taller than
@@ -196,19 +202,24 @@ fn show_card<R>(
     id_salt: impl Hash,
     rect: egui::Rect,
     add_contents: impl FnOnce(&mut egui::Ui) -> R,
-) -> R {
+) -> egui::InnerResponse<R> {
     egui::Area::new(egui::Id::new(name))
         .order(egui::Order::Foreground)
         .fixed_pos(rect.min)
+        // The shared layout bounds both cards together; independent clamping can overlap them.
+        .constrain(false)
         .show(ctx, |ui| {
             ui.set_max_size(rect.size());
             card_frame()
                 .show(ui, |ui| {
                     ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
 
-                    egui::ScrollArea::vertical()
+                    egui::ScrollArea::both()
                         .id_salt((name, id_salt))
-                        .max_height(rect.height() - 2.0 * BORDER_WIDTH)
+                        .min_scrolled_width(0.0)
+                        .min_scrolled_height(0.0)
+                        .max_width((rect.width() - 2.0 * BORDER_WIDTH).max(0.0))
+                        .max_height((rect.height() - 2.0 * BORDER_WIDTH).max(0.0))
                         .show(ui, |ui| {
                             ui.set_width(rect.width() - 2.0 * BORDER_WIDTH);
                             add_contents(ui)
@@ -217,7 +228,6 @@ fn show_card<R>(
                 })
                 .inner
         })
-        .inner
 }
 
 /// The background, border, rounded corners, and shadow shared by both popup cards and tooltips,
@@ -852,25 +862,20 @@ fn problem_text(lint: &Lint, source_text: &str) -> String {
     lint.get_str(&source_chars)
 }
 
-/// Defines popup geometry ahead of rendering so the transparent overlay can enable or disable native
-/// hit-testing based on our intended layout, not a previous frame's measured egui output.
-///
-/// The list card combines fixed row geometry with the measured tip height. The flyout is markdown,
-/// so its bounds always have the maximum size. A flyout with less content is drawn smaller, and the
-/// overlay catches clicks on the transparent space below it instead of the editor.
-///
-/// `sidebar_position` is the flyout card's current offset from the list card's top, not its target,
-/// so hit-testing follows the card while it moves. `tip_height` is zero without a measured tip;
-/// otherwise it comes from `TipLayout`. The card remains capped at `CARD_HEIGHT`.
+/// Computes maximum card bounds in the same coordinates as the anchor and owning viewport.
+/// The list combines fixed rows with the measured tip height. Markdown can shrink the flyout;
+/// hit-testing therefore uses the returned render bounds, not these layout limits.
+/// `sidebar_position` is the current animated offset. Overflow scrolls within the viewport limits.
 pub fn popup_layout_for_lint(
     rect: &Rect,
+    viewport: egui::Rect,
     lint: &Lint,
     sidebar_position: f32,
     tip_height: f32,
 ) -> PopupLayout {
     popup_layout(
         rect,
-        UNBOUNDED_VIEWPORT,
+        viewport,
         egui::vec2(
             LIST_CARD_WIDTH,
             list_card_height(row_count(lint), tip_height),
