@@ -26,6 +26,7 @@ mod an_a;
 mod an_arm_and_a_leg;
 mod analog_acoustic_bike;
 mod and_the_like;
+mod another_plural;
 mod another_thing_coming;
 mod another_think_coming;
 mod apart_from;

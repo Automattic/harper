@@ -3597,9 +3597,9 @@
 						},
 						{
 							"Bool": {
-								"name": "AnotherThings",
+								"name": "AnotherPlural",
 								"state": true,
-								"label": "Another Things"
+								"label": "Another Plural"
 							}
 						},
 						{
