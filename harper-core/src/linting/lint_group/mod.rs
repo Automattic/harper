@@ -581,6 +581,22 @@ impl LintGroup {
             .collect()
     }
 
+    /// Get the description of one contained linter, without building the map
+    /// [`Self::all_descriptions`] returns.
+    pub fn rule_description(&self, name: &str) -> Option<&str> {
+        if let Some(linter) = self.linters.get(name) {
+            return Some(linter.description());
+        }
+
+        if let Some(linter) = self.chunk_expr_linters.get(name) {
+            return Some(ExprLinter::description(linter));
+        }
+
+        self.sentence_expr_linters
+            .get(name)
+            .map(ExprLinter::description)
+    }
+
     /// Get map from each contained linter's name to its associated description, rendered to HTML.
     pub fn all_descriptions_html(&self) -> HashMap<&str, String> {
         self.linters
