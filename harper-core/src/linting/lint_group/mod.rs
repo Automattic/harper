@@ -390,7 +390,7 @@ use crate::{
 
 pub use flat_config::FlatConfig;
 pub use structured_config::{
-    HumanReadableSetting, HumanReadableStructuredConfig, StructuredConfig,
+    HumanReadableSetting, HumanReadableStructuredConfig, Setting, StructuredConfig,
 };
 
 /// A struct for collecting the output of a number of individual [Linter]s.
@@ -548,6 +548,26 @@ impl LintGroup {
             .chain(self.chunk_expr_linters.keys())
             .chain(self.sentence_expr_linters.keys())
             .map(|v| v.as_str())
+    }
+
+    /// Iterate over all child linters registered in this group as `(name, linter)` pairs.
+    ///
+    /// Yields entries deterministically in `BTreeMap` key order per internal collection:
+    /// first general [`Linter`]s, then chunk [`ExprLinter`]s, then sentence [`ExprLinter`]s.
+    pub fn iter_linters(&self) -> impl Iterator<Item = (&str, &dyn Linter)> {
+        self.linters
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.as_ref()))
+            .chain(
+                self.chunk_expr_linters
+                    .iter()
+                    .map(|(key, value)| (key.as_str(), value as &dyn Linter)),
+            )
+            .chain(
+                self.sentence_expr_linters
+                    .iter()
+                    .map(|(key, value)| (key.as_str(), value as &dyn Linter)),
+            )
     }
 
     /// Set all contained rules to a specific value.
@@ -1192,6 +1212,10 @@ impl Linter for LintGroup {
     fn description(&self) -> &str {
         "A collection of linters that can be run as one."
     }
+
+    fn as_lint_group(&self) -> Option<&LintGroup> {
+        Some(self)
+    }
 }
 
 #[cfg(test)]
@@ -1460,5 +1484,102 @@ mod tests {
             test_linter(),
             "IMO these kind of advice never matters.",
         );
+    }
+
+    #[test]
+    fn lint_group_identifies_itself_via_as_lint_group() {
+        let group = LintGroup::empty();
+        let as_linter: &dyn Linter = &group;
+
+        let resolved = as_linter
+            .as_lint_group()
+            .expect("LintGroup should return Some(self)");
+        assert!(std::ptr::eq(resolved, &group));
+
+        let leaf = crate::linting::tests::TestLinter::new(&[]);
+        assert!(leaf.as_lint_group().is_none());
+    }
+
+    #[test]
+    fn iter_linters_exposes_all_three_collections() {
+        let chunk_weir = r#"
+            expr main foo
+            let message "Use bar."
+            let description "Chunk test rule."
+            let kind "Miscellaneous"
+            let becomes "bar"
+        "#;
+        let sentence_weir = r#"
+            expr main baz
+            let message "Use qux."
+            let description "Sentence test rule."
+            let kind "Miscellaneous"
+            let becomes "qux"
+            let scope "Sentence"
+        "#;
+
+        let mut group = LintGroup::empty();
+        assert!(group.add("DirectRule", crate::linting::tests::TestLinter::new(&[])));
+        assert!(
+            group.add_chunk_expr_linter(
+                "ChunkRule",
+                WeirLinter::new(chunk_weir)
+                    .unwrap()
+                    .into_chunk_linter()
+                    .unwrap_or_else(|_| unreachable!()),
+            )
+        );
+        assert!(
+            group.add_sentence_expr_linter(
+                "SentenceRule",
+                WeirLinter::new(sentence_weir)
+                    .unwrap()
+                    .into_sentence_linter()
+                    .unwrap_or_else(|_| unreachable!()),
+            )
+        );
+
+        let entries: Vec<_> = group
+            .iter_linters()
+            .map(|(name, linter)| (name, linter.as_lint_group().is_some()))
+            .collect();
+
+        assert_eq!(
+            entries,
+            vec![
+                ("DirectRule", false),
+                ("ChunkRule", false),
+                ("SentenceRule", false),
+            ]
+        );
+    }
+
+    #[test]
+    fn nested_lint_group_is_discoverable_through_iter_linters() {
+        let mut inner = LintGroup::empty();
+        assert!(inner.add("InnerLeaf", crate::linting::tests::TestLinter::new(&[])));
+
+        let mut outer = LintGroup::empty();
+        assert!(outer.add("OuterLeaf", crate::linting::tests::TestLinter::new(&[])));
+        assert!(outer.add("NestedGroup", inner));
+
+        let outer_entries: Vec<_> = outer.iter_linters().collect();
+        assert_eq!(outer_entries.len(), 2);
+
+        let (nested_name, nested_linter) = outer_entries[0];
+        assert_eq!(nested_name, "NestedGroup");
+        let nested_group = nested_linter
+            .as_lint_group()
+            .expect("nested LintGroup should be discoverable via as_lint_group");
+
+        let inner_names: Vec<_> = nested_group
+            .iter_linters()
+            .map(|(name, linter)| (name, linter.as_lint_group().is_some()))
+            .collect();
+        assert_eq!(inner_names, vec![("InnerLeaf", false)]);
+
+        let (leaf_name, leaf_linter) = outer_entries[1];
+        assert_eq!(leaf_name, "OuterLeaf");
+        assert!(leaf_linter.as_lint_group().is_none());
     }
 }

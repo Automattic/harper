@@ -39,12 +39,16 @@ zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
 regex = "1.12.3"
 boxcar = { version = "0.2.14", optional = true }
 
+[build-dependencies]
+syn = { version = "2.0", features = ["full", "visit"] }
+
 [dev-dependencies]
 criterion = { version = "0.8.2", default-features = false }
 rand = "0.10.1"
 quickcheck = "1.1.0"
 quickcheck_macros = "1.2.0"
 rayon = "1.12.0"
+syn = { version = "2.0", features = ["full", "visit"] }
 
 [[bench]]
 name = "parse_essay"

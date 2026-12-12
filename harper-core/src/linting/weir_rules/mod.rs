@@ -1,11 +1,50 @@
 use super::LintGroup;
 use crate::weir::WeirLinter;
 
+/// Compile-time metadata describing a single `.weir` rule file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WeirRuleMetadata {
+    pub name: &'static str,
+    pub relative_path: &'static str,
+}
+
+/// Compile-time metadata describing a directory of `.weir` files exposed as one rule group.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WeirGroupMetadata {
+    pub name: &'static str,
+    pub children: &'static [WeirRuleMetadata],
+}
+
 macro_rules! generate_boilerplate {
     (
         standalone: [$(($standalone_name:literal, $standalone_path:literal)),* $(,)?],
         groups: [$(($group_name:literal, [$(($child_name:literal, $child_path:literal)),* $(,)?])),* $(,)?],
     ) => {
+        pub const STANDALONE_RULES: &[WeirRuleMetadata] = &[
+            $(
+                WeirRuleMetadata {
+                    name: $standalone_name,
+                    relative_path: $standalone_path,
+                },
+            )*
+        ];
+
+        pub const GROUPED_RULES: &[WeirGroupMetadata] = &[
+            $(
+                WeirGroupMetadata {
+                    name: $group_name,
+                    children: &[
+                        $(
+                            WeirRuleMetadata {
+                                name: $child_name,
+                                relative_path: $child_path,
+                            },
+                        )*
+                    ],
+                },
+            )*
+        ];
+
         pub fn lint_group() -> LintGroup {
             let mut group = LintGroup::default();
 
