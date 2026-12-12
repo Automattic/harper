@@ -3384,6 +3384,13 @@
 						},
 						{
 							"Bool": {
+								"name": "RedundantPreferMore",
+								"state": true,
+								"label": "Redundant Prefer More"
+							}
+						},
+						{
+							"Bool": {
 								"name": "RedundantPretty",
 								"state": true,
 								"label": "Redundant Pretty"
