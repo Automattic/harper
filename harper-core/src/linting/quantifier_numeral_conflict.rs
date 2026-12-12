@@ -51,6 +51,15 @@ impl ExprLinter for QuantifierNumeralConflict {
             return None;
         }
 
+        // A four-digit number such as 1979 is usually a year used as a label
+        // ("both 1979 entries"), not a count.
+        if let Some(num_tok) = toks.last()
+            && num_tok.kind.is_cardinal_number()
+            && is_likely_year(num_tok.get_ch(src))
+        {
+            return None;
+        }
+
         let qtok = toks.first().unwrap();
         let quant = qtok.get_str(src);
 
@@ -107,6 +116,12 @@ impl ExprLinter for QuantifierNumeralConflict {
     fn description(&self) -> &'static str {
         "Detects quantifier-numeral conflicts."
     }
+}
+
+/// Whether the digits look like a year between 1000 and 2199, with no separators.
+fn is_likely_year(chars: &[char]) -> bool {
+    matches!(chars, ['1', b, c, d] if [b, c, d].iter().all(|ch| ch.is_ascii_digit()))
+        || matches!(chars, ['2', '0' | '1', c, d] if c.is_ascii_digit() && d.is_ascii_digit())
 }
 
 #[cfg(test)]
@@ -170,6 +185,31 @@ mod tests {
         assert_no_lints(
             "No two adjacent characters are the same.",
             QuantifierNumeralConflict::default(),
+        );
+    }
+
+    #[test]
+    fn dont_flag_both_year_entries_5216() {
+        assert_no_lints(
+            "If you choose both 1979 entries, the list shows them twice.",
+            QuantifierNumeralConflict::default(),
+        );
+    }
+
+    #[test]
+    fn dont_flag_several_2024_releases() {
+        assert_no_lints(
+            "We tested several 2024 releases of the library.",
+            QuantifierNumeralConflict::default(),
+        );
+    }
+
+    #[test]
+    fn still_flag_several_large_count() {
+        assert_lint_count(
+            "There were several 3000 hosts down at the same time.",
+            QuantifierNumeralConflict::default(),
+            1,
         );
     }
 }
