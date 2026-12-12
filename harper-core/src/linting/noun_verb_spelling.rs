@@ -124,12 +124,15 @@ fn is_do_question_verb(before: &[Token], after: &[Token], source: &[char]) -> bo
         return false;
     };
 
+    // In "Do some skip practice?", "some" can be the subject and "skip" the main verb.
+    let could_be_subject = determiner.kind.is_pronoun() || determiner.kind.is_quantifier();
+
     // Use the dictionary noun sense here because the tagger can read "cast" as a verb.
     before.next().is_none()
         && is_do_auxiliary(auxiliary)
         && determiner.kind.is_upos(UPOS::DET)
-        && subject.kind.is_noun()
-        && !subject.kind.is_possessive_noun()
+        && subject.kind.is_non_possessive_noun()
+        && !(could_be_subject && subject.kind.is_verb_lemma())
         && is_simple_time_phrase(after, source)
 }
 
@@ -398,6 +401,10 @@ mod tests {
                 "Does she often practise before rehearsal?",
             ),
             (
+                "Did some teams practice after lunch?",
+                "Did some teams practise after lunch?",
+            ),
+            (
                 "Did the team practice after school?",
                 "Did the team practise after school?",
             ),
@@ -415,6 +422,9 @@ mod tests {
         for text in [
             "Do you still practise falconry?",
             "Do you still need more practice?",
+            "Do some skip practice before exams?",
+            "Did each hold practice before camp?",
+            "Did that delay practice before dinner?",
             "Did the cast practice end early?",
             "Did the team practice after school get cancelled?",
             "Did the cast practice save the show?",
