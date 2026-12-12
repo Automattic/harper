@@ -394,7 +394,7 @@ impl Backend {
                 }
             }
             "mail" => Some(Box::new(PlainEnglish)),
-            "markdown" | "quarto" | "rmarkdown" | "rmd" => {
+            "markdown" | "quarto" | "rmarkdown" | "rmd" | "scdoc" => {
                 Some(Box::new(Markdown::new(markdown_options)))
             }
             "org" => Some(Box::new(OrgMode)),

@@ -68,6 +68,7 @@
 		"onLanguage:ruby",
 		"onLanguage:rust",
 		"onLanguage:scala",
+		"onLanguage:scdoc",
 		"onLanguage:scminput",
 		"onLanguage:shellscript",
 		"onLanguage:solidity",
