@@ -1,0 +1,10 @@
+expr main (ambitiousness)
+
+let message "This word has a more standard, more common synonym."
+let description "Suggests the more standard and common synonym `ambition`."
+let kind "WordChoice"
+let becomes "ambition"
+
+test "The very ambitiousness of the project means that it necessarily must cede control, you can't have it both ways in answering all of the" "The very ambition of the project means that it necessarily must cede control, you can't have it both ways in answering all of the"
+test "Her ambitiousness was evident in her relentless pursuit of excellence." "Her ambition was evident in her relentless pursuit of excellence."
+test "I feel like my ambitiousness is my biggest strength but also my greatest weakness." "I feel like my ambition is my biggest strength but also my greatest weakness."

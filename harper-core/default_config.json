@@ -4473,6 +4473,13 @@
 						},
 						{
 							"Bool": {
+								"name": "Ambition",
+								"state": true,
+								"label": "Ambition"
+							}
+						},
+						{
+							"Bool": {
 								"name": "AMeansToAnEnd",
 								"state": true,
 								"label": "A Means To An End"
