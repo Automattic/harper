@@ -560,6 +560,13 @@
 						},
 						{
 							"Bool": {
+								"name": "Jailbreak",
+								"state": true,
+								"label": "Jailbreak"
+							}
+						},
+						{
+							"Bool": {
 								"name": "Keystroke",
 								"state": true,
 								"label": "Keystroke"
