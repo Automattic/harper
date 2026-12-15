@@ -138,12 +138,10 @@ impl ModelManager {
             model.load_lora_from_weights(lora.weights.clone(), lora.config.clone());
         }
 
-        let rewrite = String::from_utf8_lossy_owned(model.completion(
-            context,
-            &config.sampling_config,
-            |_| {},
-            usize::MAX,
-        ));
+        let (leading, prompt, trailing) = rewrite_prompt(context);
+        let bytes = model.completion(&prompt, &config.sampling_config, |_| {}, usize::MAX);
+        let generated = String::from_utf8_lossy_owned(bytes);
+        let rewrite = format!("{leading}{generated}{trailing}");
 
         if config.lora.is_some() {
             model.unload_lora();
@@ -166,7 +164,15 @@ impl ModelManager {
             return None;
         }
         let base = self.models.get(&config.base_model)?;
-        let text: String = source.iter().collect();
+
+        let non_whitespace = |ch: &char| !ch.is_whitespace();
+        let Some(first) = source.iter().position(non_whitespace) else {
+            return Some(Vec::new());
+        };
+        let last = source.iter().rposition(non_whitespace)?;
+        let content = &source[first..=last];
+        let text: String = content.iter().collect();
+
         let bytes = if let Some(name) = &config.lora {
             let lora = self.loras.get(name)?;
             let mut model = base.clone();
@@ -175,7 +181,14 @@ impl ModelManager {
         } else {
             base.try_mask(&text)?
         };
-        Some(mask_spans(source, &bytes))
+
+        let spans = mask_spans(content, &bytes);
+        Some(
+            spans
+                .into_iter()
+                .map(|span| span.pushed_by(first))
+                .collect(),
+        )
     }
 
     /// Turn all suggestions in a lint into suggestions that no longer require access to a model.
@@ -202,6 +215,15 @@ impl ModelManager {
         lint.suggestions = suggestions;
         true
     }
+}
+
+/// Keep the surrounding whitespace for the replacement. The model expects a
+/// trimmed prompt with all line feeds removed and one final line feed appended.
+fn rewrite_prompt(context: &str) -> (&str, String, &str) {
+    let leading = &context[..context.len() - context.trim_start().len()];
+    let trailing = &context[context.trim_end().len()..];
+    let prompt = context.trim().replace('\n', "") + "\n";
+    (leading, prompt, trailing)
 }
 
 fn mask_spans(source: &[char], bytes: &[bool]) -> Vec<Span<char>> {
@@ -258,6 +280,14 @@ mod tests {
     }
 
     #[test]
+    fn rewrite_prompt_separates_whitespace_from_model_input() {
+        let (leading, prompt, trailing) = super::rewrite_prompt("\t\u{2003}caf\né \n");
+        assert_eq!(leading, "\t\u{2003}");
+        assert_eq!(prompt, "café\n");
+        assert_eq!(trailing, " \n");
+    }
+
+    #[test]
     fn byte_masks_become_contiguous_character_spans() {
         use super::mask_spans;
         use crate::Span;
@@ -287,13 +317,8 @@ mod tests {
         assert_eq!(manager.create_mask("rewrite", &['a']), None);
     }
 
-    #[test]
-    fn masking_detector_uses_full_scope_and_source_offsets() {
-        use crate::linting::Linter;
-        use crate::weir::WeirLinter;
-        use crate::{Document, TokenStringExt};
+    fn mask_manager() -> ModelManager {
         use lm_core::{Model, ModelConfig};
-        use std::sync::{Arc, RwLock};
 
         let mut manager = ModelManager::new();
         let model = Model::new_cpu(
@@ -311,7 +336,29 @@ mod tests {
         manager
             .configs
             .insert("mask".into(), serde_json::from_str(config).unwrap());
-        let manager = Arc::new(RwLock::new(manager));
+        manager
+    }
+
+    #[test]
+    fn masking_ignores_outer_whitespace_but_keeps_character_offsets() {
+        let manager = mask_manager();
+        let content = ['é', '😀', ' ', 'z'];
+        let padded = ['\u{2003}', ' ', 'é', '😀', ' ', 'z', '\n'];
+        let spans = manager.create_mask("mask", &content).unwrap();
+        let expected = spans.iter().map(|span| span.pushed_by(2)).collect();
+
+        assert_eq!(manager.create_mask("mask", &padded), Some(expected));
+        assert_eq!(manager.create_mask("mask", &[' ', '\n']), Some(Vec::new()));
+    }
+
+    #[test]
+    fn masking_detector_uses_full_scope_and_source_offsets() {
+        use crate::linting::Linter;
+        use crate::weir::WeirLinter;
+        use crate::{Document, TokenStringExt};
+        use std::sync::{Arc, RwLock};
+
+        let manager = Arc::new(RwLock::new(mask_manager()));
         let rule = "let message \"message\"\nlet description \"description\"\nlet becomes \"fix\"\nlet detector \"AreaMask\"\nlet masker \"mask\"\n";
         let document =
             Document::new_plain_english_curated("First é, second part. Another sentence.");

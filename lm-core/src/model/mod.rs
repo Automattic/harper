@@ -227,9 +227,8 @@ impl Model {
                 idxs.clone()
             };
 
-            let output = inner.forward_infer(truncated_idxs, &mut ar_cache, true);
-
-            let next_tok = self.sample(idxs.clone(), output, cur_len, sampling_config);
+            let logits = inner.forward_next_token(truncated_idxs, &mut ar_cache);
+            let next_tok = self.sample(idxs.clone(), logits, sampling_config);
 
             if next_tok as usize == self.tokenizer.pad_id() {
                 break;
@@ -250,11 +249,8 @@ impl Model {
         &self,
         inputs: Tensor<2, Int>,
         logits: Tensor<2, Float>,
-        sample_nth_token: usize,
         sampling_config: &SamplingConfig,
     ) -> u32 {
-        let logits = logits.slice_dim(0, sample_nth_token - 1..sample_nth_token);
-
         // Perform DRY penalization
         let penalties = self.compute_dry_penalties(inputs, sampling_config);
         let penalized_logits = logits.sub(penalties);
@@ -563,6 +559,26 @@ mod tests {
     #[should_panic(expected = "text exceeds token capacity")]
     fn mask_rejects_too_many_tokens() {
         mask_model(1).mask("hello world");
+    }
+
+    #[test]
+    fn next_token_logits_match_the_last_row_of_full_inference() {
+        let device = Device::flex();
+        let model = small_model(&device);
+        let tokens = Tensor::<2, Int>::from_data([[1, 2, 3, 4]], &device);
+        let mut full_cache = model.transformer.new_autoregressive_cache();
+        let mut next_cache = model.transformer.new_autoregressive_cache();
+
+        for len in 1..=tokens.dims()[1] {
+            let input = tokens.clone().slice_dim(1, 0..len);
+            let expected = model
+                .forward_infer(input.clone(), &mut full_cache, true)
+                .slice_dim(0, len - 1);
+            let actual = model.forward_next_token(input, &mut next_cache);
+            actual
+                .into_data()
+                .assert_approx_eq::<f32>(&expected.into_data(), Tolerance::default());
+        }
     }
 
     #[test]

@@ -92,20 +92,41 @@ impl ModelInner {
         cache: &mut TransformerEncoderAutoregressiveCache,
         autoregressive: bool,
     ) -> Tensor<2, Float> {
+        let hidden = self.forward_hidden(inputs, cache, autoregressive);
+        let logits = self.resizer.forward(hidden);
+        let [batch_size, seq_len, vocab_size] = logits.dims();
+        logits.reshape([batch_size * seq_len, vocab_size])
+    }
+
+    /// Compute `[batch, vocabulary]` next-token logits for a nonempty input.
+    /// Reuses the autoregressive cache, but projects only the last hidden state.
+    pub fn forward_next_token(
+        &self,
+        inputs: Tensor<2, Int>,
+        cache: &mut TransformerEncoderAutoregressiveCache,
+    ) -> Tensor<2, Float> {
+        let last_hidden = self.forward_hidden(inputs, cache, true).select_dim(1, -1);
+        self.resizer.forward(last_hidden)
+    }
+
+    /// Compute hidden states without vocabulary projection, preserving all token positions.
+    fn forward_hidden(
+        &self,
+        inputs: Tensor<2, Int>,
+        cache: &mut TransformerEncoderAutoregressiveCache,
+        autoregressive: bool,
+    ) -> Tensor<3, Float> {
         let embedding = self.embed(inputs);
         let [batch_size, seq_len, _] = embedding.dims();
         let input = TransformerEncoderInput::new(embedding);
-        let output = if autoregressive {
+        if autoregressive {
             let device = self.devices().into_iter().next().unwrap();
             let mask = generate_autoregressive_mask(batch_size, seq_len, &device);
             self.transformer
                 .forward_autoregressive_inference(input.mask_attn(mask), cache)
         } else {
             self.transformer.forward(input)
-        };
-        let logits = self.resizer.forward(output);
-        let [batch_size, seq_len, vocab_size] = logits.dims();
-        logits.reshape([batch_size * seq_len, vocab_size])
+        }
     }
 
     /// Compute binary mask loss from each token's first `MAX_TOKEN_BYTES` output logits.
