@@ -918,7 +918,7 @@ dependencies = [
  "burn-nn 0.19.1",
  "burn-optim 0.19.1",
  "burn-rocm 0.19.1",
- "burn-router",
+ "burn-router 0.19.1",
  "burn-store 0.19.1",
  "burn-train 0.19.1",
  "burn-wgpu 0.19.1",
@@ -1070,6 +1070,8 @@ dependencies = [
  "burn-dataset 0.22.1",
  "burn-derive 0.22.1",
  "burn-dispatch",
+ "burn-fusion 0.22.1",
+ "burn-ir 0.22.1",
  "burn-pack",
  "burn-rocm 0.22.1",
  "burn-std",
@@ -1095,6 +1097,7 @@ checksum = "f10c0fd4d4f7033725c838e025301c5ea149f64c887e0084511651a7bac49fab"
 dependencies = [
  "burn-backend",
  "burn-cubecl 0.22.1",
+ "burn-fusion 0.22.1",
  "cubecl 0.11.4",
 ]
 
@@ -1203,6 +1206,7 @@ checksum = "02fd76ae6dc4f22a99ce4c5cd7ceb0d15e1ceb0910001df3a2ed87743648ae9d"
 dependencies = [
  "burn-backend",
  "burn-cubecl 0.22.1",
+ "burn-fusion 0.22.1",
  "cubecl 0.11.4",
 ]
 
@@ -1281,6 +1285,7 @@ dependencies = [
  "burn-cubecl 0.22.1",
  "burn-flex",
  "burn-ndarray 0.22.1",
+ "burn-remote",
  "burn-tch",
  "paste",
  "portable-atomic",
@@ -1498,6 +1503,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "burn-remote"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1b1787a505a6d352991e1f5e1ef0f225889bdf067f334f23235ec569b8070d6d"
+dependencies = [
+ "burn-backend",
+ "burn-fusion 0.22.1",
+ "burn-ir 0.22.1",
+ "burn-router 0.22.1",
+ "burn-std",
+ "bytes",
+ "futures-util",
+ "gloo-timers",
+ "log",
+ "rand 0.10.3",
+ "rmp-serde",
+ "serde",
+ "serde_bytes",
+ "tokio",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
 name = "burn-rocm"
 version = "0.19.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1520,6 +1548,7 @@ checksum = "f01ecc3d6bdf6a6e24912a85e0d9f6faae50dcf42c8c30754e6d891068ceb4f9"
 dependencies = [
  "burn-backend",
  "burn-cubecl 0.22.1",
+ "burn-fusion 0.22.1",
  "cubecl 0.11.4",
 ]
 
@@ -1535,6 +1564,22 @@ dependencies = [
  "hashbrown 0.15.5",
  "log",
  "spin 0.10.1",
+]
+
+[[package]]
+name = "burn-router"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8ee6cc0353eb5c0aa07df9150c58887bcebfc55bdfe9476d8036c6be5ec4abdf"
+dependencies = [
+ "burn-backend",
+ "burn-fusion 0.22.1",
+ "burn-ir 0.22.1",
+ "burn-std",
+ "hashbrown 0.16.1",
+ "portable-atomic",
+ "serde",
+ "spin 0.12.3",
 ]
 
 [[package]]
@@ -1717,6 +1762,7 @@ dependencies = [
  "bon",
  "burn-core 0.22.1",
  "burn-cubecl 0.22.1",
+ "burn-fusion 0.22.1",
  "burn-std",
  "bytemuck",
  "cubecl 0.11.4",
@@ -1747,6 +1793,7 @@ checksum = "679909e6bf256e21498b5c97d668ad4b67a64e3765af5c0df13fec615d69486d"
 dependencies = [
  "burn-backend",
  "burn-cubecl 0.22.1",
+ "burn-fusion 0.22.1",
  "cubecl 0.11.4",
 ]
 
@@ -3955,6 +4002,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ccc5801fd11762e24d1e420d01d2ac518f2a2ca4329d4fbb6639f2412b6204e0"
 dependencies = [
  "enumset_derive",
+ "serde",
 ]
 
 [[package]]
@@ -4713,6 +4761,18 @@ dependencies = [
  "log",
  "regex-automata",
  "regex-syntax",
+]
+
+[[package]]
+name = "gloo-timers"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a4460540da666acdb5722b2a62ac47d18f627fcfc0c728d04dc7226b3f6d40a7"
+dependencies = [
+ "futures-channel",
+ "futures-core",
+ "js-sys",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -9543,6 +9603,7 @@ dependencies = [
  "libc",
  "mio",
  "pin-project-lite",
+ "signal-hook-registry",
  "socket2",
  "tokio-macros",
  "windows-sys 0.61.2",
