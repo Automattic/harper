@@ -117,7 +117,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
 });
 
 let linter: LocalLinter;
-const backgroundTasks = createIdleTaskScheduler(() => linter.doBackgroundTasks());
+const backgroundTasks = createIdleTaskScheduler(() => linter.doBackgroundTasks(), 400);
 const WEIRPACKS_KEY = 'installedWeirpackMetadata';
 const linterStorageKeys = [
 	'dialect',
