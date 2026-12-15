@@ -258,6 +258,11 @@ pub trait TokenStringExt: private::Sealed {
     fn iter_sentences(&self) -> impl Iterator<Item = &'_ [Token]> + '_ {
         self.tokens()
             .split_inclusive(|tok| tok.kind.is_sentence_terminator())
+            .filter(|sentence| {
+                sentence
+                    .last()
+                    .is_some_and(|token| token.kind.is_sentence_terminator())
+            })
     }
 
     /// Get an iterator over mutable token slices that represent the individual
@@ -271,15 +276,11 @@ pub trait TokenStringExt: private::Sealed {
             type Item = &'a mut [Token];
 
             fn next(&mut self) -> Option<Self::Item> {
-                if self.rem.is_empty() {
-                    return None;
-                }
                 let split = self
                     .rem
                     .iter()
-                    .position(|t| t.kind.is_sentence_terminator())
-                    .map(|i| i + 1)
-                    .unwrap_or(self.rem.len());
+                    .position(|t| t.kind.is_sentence_terminator())?
+                    + 1;
                 let tmp = core::mem::take(&mut self.rem);
                 let (sent, rest) = tmp.split_at_mut(split);
                 self.rem = rest;
@@ -315,6 +316,39 @@ mod tests {
             .iter_chunks()
             .map(|chunk| chunk.span().unwrap().get_content_string(&source_chars))
             .collect()
+    }
+
+    #[test]
+    fn sentence_iterator_omits_unterminated_tail() {
+        let document = Document::new_plain_english_curated("Done. Not finished");
+        let sentences = document.iter_sentences().collect::<Vec<_>>();
+
+        assert_eq!(sentences.len(), 1);
+        assert!(sentences[0].last().unwrap().kind.is_sentence_terminator());
+    }
+
+    #[test]
+    fn sentence_iterator_omits_only_unterminated_text() {
+        let document = Document::new_plain_english_curated("Not finished");
+        assert_eq!(document.iter_sentences().count(), 0);
+    }
+
+    #[test]
+    fn mutable_sentence_iterator_omits_unterminated_tail() {
+        let mut document = Document::new_plain_english_curated("Done. Not finished");
+        let sentences = document.iter_sentences_mut().collect::<Vec<_>>();
+
+        assert_eq!(sentences.len(), 1);
+        assert!(sentences[0].last().unwrap().kind.is_sentence_terminator());
+    }
+
+    #[test]
+    fn paragraph_break_terminates_sentence() {
+        let document = Document::new_markdown_default_curated("Not punctuated\n\nNext paragraph");
+        let sentences = document.iter_sentences().collect::<Vec<_>>();
+
+        assert_eq!(sentences.len(), 1);
+        assert!(sentences[0].last().unwrap().kind.is_sentence_terminator());
     }
 
     #[test]

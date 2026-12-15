@@ -161,6 +161,7 @@ impl Document {
         self.condense_number_suffixes();
         self.condense_ellipsis();
         self.condense_dotted_truncations();
+        self.condense_honorifics();
         self.condense_common_top_level_domains();
         self.condense_filename_extensions();
         self.condense_tldr();
@@ -178,7 +179,10 @@ impl Document {
         let chunker = burn_chunker();
         let tagger = brill_tagger();
 
-        for sent in self.tokens.iter_sentences_mut() {
+        for sent in self
+            .tokens
+            .split_inclusive_mut(|token| token.kind.is_sentence_terminator())
+        {
             let token_strings: Vec<_> = sent
                 .iter()
                 .filter(|t| !t.kind.is_whitespace())
@@ -562,6 +566,11 @@ impl Document {
 
     fn condense_dotted_truncations(&mut self) {
         self.condense_expr(&Self::DOTTED_TRUNCATION_EXPR.with(|v| v.clone()), |_| {})
+    }
+
+    fn condense_honorifics(&mut self) {
+        let expr = SequenceExpr::word_set(["mr", "mrs", "dr", "prof"]).then_period();
+        self.condense_expr(&expr, |_| {});
     }
 
     /// Searches for multiple sequential newline tokens and condenses them down
@@ -964,6 +973,40 @@ mod tests {
         let document = Document::new_markdown_curated(text, MarkdownOptions::default());
 
         assert_eq!(document.tokens.len(), final_tok_count);
+    }
+
+    #[test]
+    fn condenses_honorifics_without_ending_sentence() {
+        for text in [
+            "Mr. Smith arrived.",
+            "Mrs. Smith arrived.",
+            "Dr. Smith arrived.",
+            "Prof. Smith arrived.",
+        ] {
+            let document = Document::new_plain_english_curated(text);
+            let tokens = document.tokens().collect_vec();
+
+            assert_eq!(
+                tokens[0].get_str(document.get_source()),
+                text.split_whitespace().next().unwrap()
+            );
+            assert_eq!(document.iter_sentences().count(), 1);
+        }
+    }
+
+    #[test]
+    fn period_after_honorific_still_ends_sentence() {
+        let document = Document::new_plain_english_curated("Mr. Smith arrived. Mrs. Jones left.");
+
+        assert_eq!(document.iter_sentences().count(), 2);
+    }
+
+    #[test]
+    fn trailing_unterminated_words_receive_dictionary_metadata() {
+        let document = Document::new_plain_english_curated("The sentence is unfinished");
+        let final_word = document.tokens().last().unwrap();
+
+        assert!(final_word.kind.as_word().unwrap().is_some());
     }
 
     #[test]
