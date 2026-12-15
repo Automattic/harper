@@ -216,7 +216,7 @@ function suggestionTitle(suggestion: UnpackedSuggestion, original: string): stri
 	}
 }
 
-function button(label: string, onClick: () => void, props: Record<string, unknown> = {}) {
+function button(label: string | VNode[], onClick: () => void, props: Record<string, unknown> = {}) {
 	return h(
 		'button',
 		{
@@ -382,9 +382,8 @@ export function wordDiff(original: string, replacement: string): DiffRun[] {
 	return cleanupDiff(mergeRuns(runs));
 }
 
-/** Preview the actual edit; pending and missing suggestions have no result to show. */
-function previewBlock(original: string, suggestion: UnpackedSuggestion | undefined): VNode[] {
-	if (!suggestion || suggestion.kind === SuggestionKind.Pending) return [];
+/** Show the edit as a button that applies the selected suggestion. */
+function previewBlock(original: string, suggestion: UnpackedSuggestion, apply: () => void): VNode {
 	const runs: DiffRun[] =
 		suggestion.kind === SuggestionKind.Remove
 			? [{ kind: 'del', text: original }]
@@ -394,30 +393,41 @@ function previewBlock(original: string, suggestion: UnpackedSuggestion | undefin
 						{ kind: 'ins', text: suggestion.replacement_text },
 					]
 				: wordDiff(original, suggestion.replacement_text);
-	return [
-		h('div', { className: 'harper-preview' }, [
-			h('div', { className: 'harper-preview-label' }, 'Preview'),
+	return button(
+		[
+			h('span', { className: 'harper-preview-label' }, 'Preview'),
 			h(
-				'div',
-				{ className: 'harper-diff' },
+				'span',
+				{ id: 'harper-diff', className: 'harper-diff' },
 				runs.map((run) =>
 					run.kind === 'same'
 						? run.text
 						: h(run.kind === 'del' ? 'del' : 'ins', { className: `harper-${run.kind}` }, run.text),
 				),
 			),
-		]),
-	];
+		],
+		apply,
+		{
+			className: 'harper-preview',
+			title: 'Click to apply',
+			attributes: { 'aria-label': 'Apply previewed suggestion', 'aria-describedby': 'harper-diff' },
+		},
+	);
 }
 
-/** Show the explanation, selected edit preview, and secondary actions; rows apply edits. */
+/** Offer the preview and Apply button only when the wide panel has an actionable edit. */
 function flyoutPanel(
 	box: IgnorableLintBox,
 	actions: Parameters<typeof SuggestionBox>[0]['actions'],
 	runAndClose: (action: () => void | Promise<void>) => void,
 	long: boolean,
 	selected: UnpackedSuggestion | undefined,
+	applySelected: () => void,
 ) {
+	const preview =
+		long && selected && selected.kind !== SuggestionKind.Pending
+			? previewBlock(box.lint.problem_text, selected, applySelected)
+			: undefined;
 	const lint = box.lint;
 	const color = lintKindColor(lint.lint_kind);
 	const ignore = box.ignoreLint;
@@ -428,8 +438,11 @@ function flyoutPanel(
 			lint.lint_kind_pretty,
 		),
 		h('div', { className: 'harper-body', innerHTML: lint.message_html }, []),
-		...(long ? previewBlock(lint.problem_text, selected) : []),
+		...(preview ? [preview] : []),
 		h('div', { className: 'harper-actions' }, [
+			...(preview
+				? [button('Apply', applySelected, { className: 'harper-btn harper-apply' })]
+				: []),
 			...(ignore
 				? [
 						button('Dismiss', () => runAndClose(ignore), {
@@ -546,8 +559,9 @@ function styleTag(kind: LintKind) {
 .harper-container { position:relative; width:min(210px, calc(100vw - 16px)); padding:4px 0; }
 .harper-flyout { position:absolute; width:min(190px, calc(100vw - 16px)); overflow-x:hidden; }
 .harper-flyout-wide { width:min(280px, calc(100vw - 16px)); }
-.harper-preview { margin:0 10px 8px; padding:6px 8px; border:1px solid #eaeef2; border-radius:6px; background:#f6f8fa; }
-.harper-preview-label { margin-bottom:2px; font-size:11px; line-height:16px; font-weight:600; color:#57606a; text-transform:uppercase; letter-spacing:0.04em; }
+.harper-preview { display:block; width:calc(100% - 20px); text-align:left; margin:0 10px 8px; padding:6px 8px; border:1px solid #eaeef2; border-radius:6px; background:#f6f8fa; }
+.harper-popup .harper-preview:hover { border-color:#f1920e; }
+.harper-preview-label { display:block; margin-bottom:2px; font-size:11px; line-height:16px; font-weight:600; color:#57606a; text-transform:uppercase; letter-spacing:0.04em; }
 .harper-diff { font-size:12px; line-height:18px; color:#1f2328; overflow-wrap:anywhere; white-space:pre-wrap; }
 .harper-del { color:#c51f2a; text-decoration:line-through; background:rgba(255,129,130,0.15); }
 .harper-ins { color:#16712f; text-decoration:underline; text-decoration-thickness:1px; background:rgba(46,160,67,0.15); }
@@ -575,6 +589,7 @@ function styleTag(kind: LintKind) {
 .harper-btn svg { width:18px; height:18px; }
 .harper-btn:hover { filter:brightness(0.92); }
 .harper-btn:active { transform:scale(0.97); }
+.harper-btn.harper-apply { background:#f1920e; color:#301d03; }
 .harper-dismiss { background:#e5e5e5; color:#000000; font-weight:400; }
 .harper-disable {
  display:block; width:100%; border:0; border-top:1px solid #eaeef2;
@@ -722,7 +737,7 @@ export default function SuggestionBox(props: {
 				listFooter(props, refocusClose),
 				...(hint ? [hint] : []),
 			]),
-			flyoutPanel(box, actions, runAndClose, long, selected),
+			flyoutPanel(box, actions, runAndClose, long, selected, () => apply(selected)),
 		],
 	);
 }
