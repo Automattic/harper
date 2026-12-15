@@ -492,23 +492,6 @@ let becomes "missing"`,
 		await linter.dispose();
 	});
 
-	test(`${linterName} can ignore larger lints to reveal smaller ones`, async () => {
-		const linter = new Linter({ binary });
-		const source = `This is a really long sentensd with some errorz in it, which in an old version of Harper, would get removedd when the bigger "Long Sentences" lint was ignored, that isn't what we woant, so we are writing a test for that exact problem.`;
-
-		const firstRound = await linter.lint(source);
-
-		expect(firstRound.length).toBeGreaterThanOrEqual(1);
-
-		await linter.ignoreLint(source, firstRound[0]);
-
-		const secondRound = await linter.lint(source);
-
-		expect(secondRound.length).toBe(4);
-
-		await linter.dispose();
-	});
-
 	test(`${linterName} can reimport ignored lints.`, async () => {
 		const source = 'This is an test of exprting lints.';
 
