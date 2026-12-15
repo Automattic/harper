@@ -134,6 +134,7 @@ const defaultEnabledDomains = [
 	'chatgpt.com',
 	'www.perplexity.ai',
 	'textarea.online',
+	'textarea.org',
 	'onlinenotepad.org',
 	'webmail.porkbun.com',
 	'mail.google.com',
