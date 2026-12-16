@@ -49,6 +49,15 @@ mod tests {
     use super::BeAdverbBe;
 
     #[test]
+    fn be_actually_be() {
+        assert_suggestion_result(
+            "Several LLM-generated proofs already turned out to be actually be exploits of Lean and not real proofs.",
+            BeAdverbBe::default(),
+            "Several LLM-generated proofs already turned out to actually be exploits of Lean and not real proofs.",
+        );
+    }
+
+    #[test]
     fn be_there_be() {
         assert_suggestion_result(
             "Here in this code shouldn't be there be two times harishshima printed?",
