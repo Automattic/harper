@@ -32,6 +32,8 @@ use self::tokenizer::Tokenizer;
 
 #[cfg(feature = "train")]
 mod autoregressive_dataloader;
+#[cfg(feature = "train")]
+mod bucketed_dataset;
 mod lora;
 mod lora_config;
 mod lora_weights;
@@ -102,7 +104,6 @@ impl Model {
                 resizer: LinearConfig::new(config.embedding_dimensions, tokenizer.vocab_size())
                     .init(&device),
                 lora_config: None,
-                max_seq_len: config.max_seq_len,
                 pad_idx: tokenizer.pad_id(),
             },
             config,
@@ -453,7 +454,6 @@ mod tests {
                 .init(device),
             resizer: LinearConfig::new(4, 8).init(device),
             lora_config: None,
-            max_seq_len: 4,
             pad_idx: 0,
         }
     }

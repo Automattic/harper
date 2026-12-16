@@ -64,8 +64,6 @@ pub struct ModelInner {
     #[module(skip)]
     pub lora_config: Option<LoraConfig>,
     #[module(skip)]
-    pub max_seq_len: usize,
-    #[module(skip)]
     pub pad_idx: usize,
 }
 
@@ -167,16 +165,8 @@ impl ModelInner {
         let output = self
             .transformer
             .forward(TransformerEncoderInput::new(embedding).mask_attn(mask));
-        let logits = self.resizer.forward(output);
-        let [_, _, vocab_size] = logits.dims();
-
-        // Our cross entropy loss calculation assumes this specific shape, even if it's unintuitive.
-        // In essence, we're taking each batch and placing them end to end as if they were one
-        // really long sequence.
-        let logits_reshaped = logits.reshape([batch_size * self.max_seq_len, vocab_size]);
-        let targets_reshaped = item
-            .autoregressive_targets
-            .reshape([batch_size * self.max_seq_len]);
+        let logits_reshaped = self.resizer.forward(output).flatten::<2>(0, 1);
+        let targets_reshaped = item.autoregressive_targets.flatten::<1>(0, 1);
 
         let loss = if item.loss_indices.is_empty() {
             // Keep a gradient path for batches with no valid targets.
