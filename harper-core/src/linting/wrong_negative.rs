@@ -197,4 +197,12 @@ mod tests {
             WrongNegative::new(FstDictionary::curated()),
         );
     }
+
+    #[test]
+    fn dont_flag_deprecations() {
+        assert_no_lints(
+            "The release notes list all deprecations in this version.",
+            WrongNegative::new(FstDictionary::curated()),
+        );
+    }
 }
