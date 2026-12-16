@@ -305,3 +305,5 @@ mod tests {
         assert_eq!(post_removal_flat_hashes, lint_flat_hashes);
     }
 }
+
+// Verify desktop CI runs for shared crate changes.
