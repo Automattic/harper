@@ -20,7 +20,6 @@ use crate::{
     lint_reporter::{char_index_to_line_col, single_input_report},
 };
 
-#[allow(clippy::too_many_arguments)]
 pub fn lint_one_input(
     // Common properties of harper-cli
     markdown_options: MarkdownOptions,
@@ -30,8 +29,6 @@ pub fn lint_one_input(
     lint_options: &LintOptions,
     weirpacks: &[Weirpack],
     file_dict_path: &Path,
-    // Are we linting multiple inputs?
-    batch_mode: bool,
     // For the current input
     current: InputInfo,
 ) -> anyhow::Result<LintOneResult> {
@@ -164,7 +161,6 @@ pub fn lint_one_input(
                     &lint_kinds,
                     &lint_rules,
                     // Reporting arguments
-                    batch_mode,
                     (report_mode, lint_options.quiet),
                 );
             }

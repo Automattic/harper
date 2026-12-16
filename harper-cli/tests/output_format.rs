@@ -217,3 +217,54 @@ fn directory_reports_do_not_interleave() {
 
     assert_eq!(reports, file_count, "missing reports:\n{stdout}");
 }
+
+/// Regression test for #5246: a long line must not suppress `Advice:` snippets for the rest
+/// of the file, and the long line itself must be windowed instead of printed in full.
+#[test]
+fn long_lines_keep_advice_and_are_windowed() {
+    let dir = tempfile::tempdir().unwrap();
+    let long_line = format!(
+        "{} an test {}\n",
+        "The quick brown fox jumps over the lazy dog. ".repeat(5),
+        "Pack my box with five dozen liquor jugs. ".repeat(5)
+    );
+    let path = dir.path().join("mixed.md");
+    write!(
+        std::fs::File::create(&path).unwrap(),
+        "This is an test.\n{long_line}"
+    )
+    .unwrap();
+
+    let path = path.to_str().unwrap();
+    let dir_path = dir.path().to_str().unwrap();
+    for args in [
+        vec!["--no-color", "lint", path],
+        vec!["--no-color", "lint", dir_path],
+        vec!["--no-color", "lint", "--quiet", dir_path],
+    ] {
+        let output = harper_cli().args(&args).output().unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+
+        assert!(
+            stdout.contains("Advice:"),
+            "missing Advice snippet for {args:?}:\n{stdout}"
+        );
+        assert!(
+            stdout.contains("This is an test."),
+            "short-line lint missing for {args:?}:\n{stdout}"
+        );
+        assert!(
+            stdout.contains('…'),
+            "long line should be windowed for {args:?}:\n{stdout}"
+        );
+        assert!(
+            !stdout.contains(long_line.trim()),
+            "long line printed in full for {args:?}:\n{stdout}"
+        );
+        let longest = stdout.lines().map(str::len).max().unwrap_or(0);
+        assert!(
+            longest < 250,
+            "output line too long ({longest} chars) for {args:?}:\n{stdout}"
+        );
+    }
+}

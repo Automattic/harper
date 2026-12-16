@@ -140,7 +140,6 @@ pub struct InputInfo<'a> {
 }
 
 struct InputJob {
-    batch_mode: bool,
     parent_input_id: String,
     input: AnyInput,
 }
@@ -267,14 +266,12 @@ pub fn lint(
 
             for entry in file_entries.into_iter().map(SingleInput::from) {
                 input_jobs.push(InputJob {
-                    batch_mode: true,
                     parent_input_id: user_input.get_identifier().to_string(),
                     input: entry.into(),
                 });
             }
         } else {
             input_jobs.push(InputJob {
-                batch_mode: false,
                 parent_input_id: String::new(),
                 input: user_input.clone(),
             });
@@ -284,7 +281,6 @@ pub fn lint(
     let per_input_results = {
         let run_job = |job: InputJob| {
             let InputJob {
-                batch_mode,
                 parent_input_id,
                 input,
             } = job;
@@ -297,8 +293,6 @@ pub fn lint(
                 &lint_options,
                 &weirpacks,
                 &file_dict_path,
-                // Are we linting multiple inputs inside a directory?
-                batch_mode,
                 // The current input to be linted
                 InputInfo {
                     parent_input_id: parent_input_id.as_str(),
