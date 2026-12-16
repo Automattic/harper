@@ -3468,6 +3468,13 @@
 						},
 						{
 							"Bool": {
+								"name": "StraightInARow",
+								"state": true,
+								"label": "Straight In A Row"
+							}
+						},
+						{
+							"Bool": {
 								"name": "SufficientEnough",
 								"state": true,
 								"label": "Sufficient Enough"
