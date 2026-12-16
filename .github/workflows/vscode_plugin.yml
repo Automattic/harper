@@ -110,3 +110,5 @@ jobs:
           packagePath: "./packages/vscode-plugin/"
           extensionFile: ${{ steps.package_extension.outputs.artifact }}
           registryUrl: https://marketplace.visualstudio.com
+
+# Verify CI skips when only the VS Code workflow changes.
