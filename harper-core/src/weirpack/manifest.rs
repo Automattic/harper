@@ -116,10 +116,13 @@ mod tests {
             "autoregressive": true,
             "sampling_config": {
                 "top_p": 0.01,
-                "dry_allowed_length": 200,
-                "dry_multiplier": 2.0,
-                "dry_base": 2.0,
-                "temperature": 0.65
+                "temperature": 0.65,
+                "mode": {
+                    "type": "dry",
+                    "dry_allowed_length": 200,
+                    "dry_multiplier": 2.0,
+                    "dry_base": 2.0
+                }
             }
         })
     }
@@ -199,6 +202,84 @@ mod tests {
                 Err(super::Error::Json(_))
             ));
         }
+    }
+
+    #[test]
+    fn flat_dry_config_is_rejected() {
+        let mut legacy = configuration();
+        legacy["sampling_config"] = json!({
+            "top_p": 0.01, "temperature": 0.65,
+            "dry_allowed_length": 200, "dry_multiplier": 2.0, "dry_base": 2.0
+        });
+        let mut manifest = manifest();
+        manifest.set_field("model_configs", json!({"fix": legacy}));
+        assert!(manifest.model_configs().is_err());
+    }
+
+    #[test]
+    fn sampling_modes_reject_mixed_settings() {
+        let dry = configuration()["sampling_config"]["mode"].clone();
+        let limit = json!({"type": "limit_edit_chars", "edit_only": [","]});
+        let mut dry_with_edits = dry.clone();
+        dry_with_edits["edit_only"] = json!([","]);
+        let mut limit_with_dry = limit.clone();
+        limit_with_dry["dry_multiplier"] = json!(2.0);
+        let mut manifest = manifest();
+        for mode in [dry_with_edits, limit_with_dry, json!([dry, limit])] {
+            let mut config = configuration();
+            config["sampling_config"]["mode"] = mode;
+            manifest.set_field("model_configs", json!({"fix": config}));
+            assert!(manifest.model_configs().is_err());
+        }
+        let mut config = configuration();
+        config["sampling_config"]["dry_multiplier"] = json!(2.0);
+        manifest.set_field("model_configs", json!({"fix": config}));
+        assert!(manifest.model_configs().is_err());
+    }
+
+    #[test]
+    fn structured_rewrites_require_an_array_of_characters() {
+        let mut config = configuration();
+        config["sampling_config"]["mode"] = json!({"type": "limit_edit_chars"});
+        let mut manifest = manifest();
+        manifest.set_field("model_configs", json!({"fix": config}));
+        assert!(manifest.model_configs().is_err());
+
+        for invalid in [Value::Null, json!(","), json!(["ab"]), json!([1])] {
+            config["sampling_config"]["mode"]["edit_only"] = invalid;
+            manifest.set_field("model_configs", json!({"fix": config}));
+            assert!(manifest.model_configs().is_err());
+        }
+
+        for edits in [json!([]), json!([",", "…"])] {
+            config["sampling_config"]["mode"]["edit_only"] = edits;
+            let expected = json!({"fix": config});
+            manifest.set_field("model_configs", expected.clone());
+            assert_eq!(
+                serde_json::to_value(manifest.model_configs().unwrap()).unwrap(),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn max_consecutive_edits_requires_a_positive_integer() {
+        let mut config = configuration();
+        config["sampling_config"]["mode"] = json!({"type": "limit_edit_chars", "edit_only": [","]});
+        let mut manifest = manifest();
+        for invalid in [json!(0), json!(-1), json!(1.5), json!("2")] {
+            config["sampling_config"]["mode"]["max_consecutive_edits"] = invalid;
+            manifest.set_field("model_configs", json!({"fix": config}));
+            assert!(manifest.model_configs().is_err());
+        }
+
+        config["sampling_config"]["mode"]["max_consecutive_edits"] = json!(2);
+        let expected = json!({"fix": config});
+        manifest.set_field("model_configs", expected.clone());
+        assert_eq!(
+            serde_json::to_value(manifest.model_configs().unwrap()).unwrap(),
+            expected
+        );
     }
 
     #[test]

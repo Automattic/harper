@@ -401,15 +401,58 @@ For example, a manifest can include:
       "autoregressive": true,
       "sampling_config": {
         "top_p": 0.01,
-        "dry_allowed_length": 200,
-        "dry_multiplier": 2.0,
-        "dry_base": 2.0,
-        "temperature": 0.65
+        "temperature": 0.65,
+        "mode": {
+          "type": "limit_edit_chars",
+          "edit_only": [","]
+        }
+      }
+    },
+    "general-rewrite": {
+      "base_model": "base",
+      "autoregressive": true,
+      "sampling_config": {
+        "top_p": 0.01,
+        "temperature": 0.65,
+        "mode": {
+          "type": "dry",
+          "dry_allowed_length": 200,
+          "dry_multiplier": 2.0,
+          "dry_base": 2.0
+        }
       }
     }
   }
 }
 ```
+
+Each sampling configuration selects one mode. `dry` penalizes repetition
+without restricting which characters can change. `limit_edit_chars` restricts
+character edits without applying DRY penalties.
+
+To update a manifest or CLI config that uses flat DRY settings, move
+`dry_allowed_length`, `dry_multiplier`, and `dry_base` into the `mode` object
+and set its `type` to `"dry"`. Keep `top_p` and `temperature` outside `mode`.
+
+For `limit_edit_chars`, `edit_only` lists the characters that the model can
+insert or remove. Each entry is one Unicode character. An empty list requires
+an exact copy.
+
+In this example, the model can change `Yes please` to `Yes, please`, but not
+to `Yes, thanks`. The sampler checks the entire token, even if it starts with
+a comma. After removal of the listed characters, the input and the completed
+rewrite must match exactly.
+
+To allow an exception, set `max_consecutive_edits` to a positive integer in
+the `limit_edit_chars` mode object. For example, with `"edit_only": [",", "."]` and
+`"max_consecutive_edits": 3`, three separate tokens `,`, `.`, `,` allow
+**one unrestricted token**. A token with several editable characters counts
+once. A token that copies protected text resets the count.
+
+The unrestricted token can end the rewrite early. If it matches the next part
+of the input, the sampler advances as usual. Otherwise, the sampler inserts the
+whole token without consuming any input. The counter then resets and normal
+restrictions resume. Omit `max_consecutive_edits` to keep every step constrained.
 
 ### Model resources
 

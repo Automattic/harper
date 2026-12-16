@@ -1,7 +1,7 @@
 use std::num::NonZeroUsize;
 
 use foldhash::{HashMap, HashMapExt};
-use lm_core::{LoraConfig, Model, ModelConfig, SamplingConfig};
+use lm_core::{LoraConfig, Model, ModelConfig, SamplingConfig, SamplingMode};
 use lru::LruCache;
 use serde::{Deserialize, Serialize};
 
@@ -115,7 +115,7 @@ impl ModelManager {
     }
 
     /// Reuses a cached rewrite for the same configuration name and exact input text.
-    /// Returns `None` for configurations that are not autoregressive.
+    /// Returns `None` for non-autoregressive configurations or incomplete rewrites.
     pub fn generate_replacement(
         &mut self,
         inference_config_name: &str,
@@ -139,13 +139,22 @@ impl ModelManager {
         }
 
         let (leading, prompt, trailing) = rewrite_prompt(context);
-        let bytes = model.completion(&prompt, &config.sampling_config, |_| {}, usize::MAX);
-        let generated = String::from_utf8_lossy_owned(bytes);
-        let rewrite = format!("{leading}{generated}{trailing}");
-
+        let bytes = model.rewrite(&prompt, context, &config.sampling_config);
         if config.lora.is_some() {
             model.unload_lora();
         }
+
+        let bytes = bytes?;
+        let rewrite = match config.sampling_config.mode {
+            SamplingMode::LimitEditChars { .. } => {
+                // The sampler already accounts for all whitespace in the original context.
+                String::from_utf8(bytes).ok()?
+            }
+            SamplingMode::Dry { .. } => {
+                let generated = String::from_utf8_lossy_owned(bytes);
+                format!("{leading}{generated}{trailing}")
+            }
+        };
 
         self.rewrites.put(key, rewrite.clone());
         Some(rewrite)
@@ -251,7 +260,7 @@ fn mask_spans(source: &[char], bytes: &[bool]) -> Vec<Span<char>> {
 
 #[cfg(test)]
 mod tests {
-    use super::ModelManager;
+    use super::{ModelManager, SamplingMode};
 
     #[test]
     fn weirpack_conversion_moves_weight_buffers_without_copying() {
@@ -288,6 +297,27 @@ mod tests {
     }
 
     #[test]
+    fn structured_rewrite_preserves_source_whitespace_not_prompt_formatting() {
+        let mut manager = mask_manager();
+        let config = manager.configs.get_mut("mask").unwrap();
+        config.autoregressive = true;
+        config.sampling_config.mode = SamplingMode::LimitEditChars {
+            edit_only: vec![],
+            max_consecutive_edits: None,
+        };
+        for source in [" \té\nabc😀 ", " \t"] {
+            assert_eq!(
+                manager.generate_replacement("mask", source).as_deref(),
+                Some(source)
+            );
+            assert_eq!(
+                manager.cached_replacement("mask", source).as_deref(),
+                Some(source)
+            );
+        }
+    }
+
+    #[test]
     fn byte_masks_become_contiguous_character_spans() {
         use super::mask_spans;
         use crate::Span;
@@ -310,7 +340,7 @@ mod tests {
     fn missing_and_autoregressive_configs_cannot_mask() {
         let mut manager = ModelManager::new();
         assert_eq!(manager.create_mask("missing", &['a']), None);
-        let json = r#"{"base_model":"missing","lora":null,"sampling_config":{"top_p":1.0,"dry_allowed_length":0,"dry_multiplier":0.0,"dry_base":1.0,"temperature":1.0},"autoregressive":true}"#;
+        let json = r#"{"base_model":"missing","lora":null,"sampling_config":{"top_p":1.0,"temperature":1.0,"mode":{"type":"dry","dry_allowed_length":0,"dry_multiplier":0.0,"dry_base":1.0}},"autoregressive":true}"#;
         manager
             .configs
             .insert("rewrite".into(), serde_json::from_str(json).unwrap());
@@ -332,7 +362,7 @@ mod tests {
             false,
         );
         manager.models.insert("base".into(), model);
-        let config = r#"{"base_model":"base","lora":null,"sampling_config":{"top_p":1.0,"dry_allowed_length":0,"dry_multiplier":0.0,"dry_base":1.0,"temperature":1.0},"autoregressive":false}"#;
+        let config = r#"{"base_model":"base","lora":null,"sampling_config":{"top_p":1.0,"temperature":1.0,"mode":{"type":"dry","dry_allowed_length":0,"dry_multiplier":0.0,"dry_base":1.0}},"autoregressive":false}"#;
         manager
             .configs
             .insert("mask".into(), serde_json::from_str(config).unwrap());
@@ -392,7 +422,7 @@ mod tests {
 
     #[test]
     fn mask_config_cannot_rewrite() {
-        let json = r#"{"base_model":"missing","lora":null,"sampling_config":{"top_p":1.0,"dry_allowed_length":0,"dry_multiplier":0.0,"dry_base":1.0,"temperature":1.0},"autoregressive":false}"#;
+        let json = r#"{"base_model":"missing","lora":null,"sampling_config":{"top_p":1.0,"temperature":1.0,"mode":{"type":"dry","dry_allowed_length":0,"dry_multiplier":0.0,"dry_base":1.0}},"autoregressive":false}"#;
         let config: super::InferenceConfig = serde_json::from_str(json).unwrap();
         let mut manager = ModelManager::new();
         manager.configs.insert("mask".into(), config);

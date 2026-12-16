@@ -24,7 +24,7 @@ impl Tokenizer {
         50_257
     }
 
-    fn text_to_indices(&self, text: &str) -> Vec<u32> {
+    pub fn text_to_indices(&self, text: &str) -> Vec<u32> {
         self.bpe.encode_ordinary(text)
     }
 

@@ -371,8 +371,14 @@ mod tests {
             "lora": "adapter",
             "autoregressive": true,
             "sampling_config": {
-                "top_p": 0.01, "dry_allowed_length": 200,
-                "dry_multiplier": 2.0, "dry_base": 2.0, "temperature": 0.65
+                "top_p": 0.01,
+                "temperature": 0.65,
+                "mode": {
+                    "type": "dry",
+                    "dry_allowed_length": 200,
+                    "dry_multiplier": 2.0,
+                    "dry_base": 2.0
+                }
             }
         })
     }
@@ -614,10 +620,13 @@ mod tests {
                 "autoregressive": true,
                 "sampling_config": {
                     "top_p": 0.01,
-                    "dry_allowed_length": 200,
-                    "dry_multiplier": 2.0,
-                    "dry_base": 2.0,
-                    "temperature": 0.65
+                    "temperature": 0.65,
+                    "mode": {
+                        "type": "dry",
+                        "dry_allowed_length": 200,
+                        "dry_multiplier": 2.0,
+                        "dry_base": 2.0
+                    }
                 }
             }
         });
