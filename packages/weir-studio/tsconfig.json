@@ -6,6 +6,7 @@
 		"lib": ["ESNext", "DOM", "DOM.Iterable"],
 		"types": ["svelte", "vite/client"],
 		"verbatimModuleSyntax": true,
+		"allowImportingTsExtensions": true,
 		"isolatedModules": true,
 		"esModuleInterop": true,
 		"forceConsistentCasingInFileNames": true,

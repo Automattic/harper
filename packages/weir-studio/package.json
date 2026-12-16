@@ -8,7 +8,8 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build -l warn",
-		"check": "svelte-check --tsconfig ./tsconfig.json"
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"test": "node --test \"tests/*.test.ts\""
 	},
 	"dependencies": {
 		"brace": "^0.11.1",

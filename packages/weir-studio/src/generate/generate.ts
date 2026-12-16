@@ -1,0 +1,142 @@
+import { Dialect, type LintOptions, packWeirpackFiles } from 'harper.js';
+import { extractFindings } from './extract.ts';
+import { gateRules } from './gate.ts';
+import { runPrepass } from './prepass.ts';
+import { buildDictionary, buildRule } from './rules.ts';
+import type {
+	Findings,
+	GeneratedRule,
+	InferenceProvider,
+	LinterFactory,
+	Rejection,
+} from './types.ts';
+
+/** The dialects to try, the most common first: a tie goes to the earlier. */
+const DIALECTS = [
+	Dialect.American,
+	Dialect.British,
+	Dialect.Australian,
+	Dialect.Canadian,
+	Dialect.Indian,
+];
+
+export type GenerateOptions = {
+	source: string;
+	provider: InferenceProvider;
+	createLinter: LinterFactory;
+	/** The pack's manifest. Harper requires `author`, `version`, `description` and `license`. */
+	manifest: Record<string, unknown>;
+	lintOptions?: LintOptions;
+	onProgress?: (message: string) => void;
+};
+
+export type LintCounts = {
+	total: number;
+	spelling: number;
+};
+
+/** What the generator did, for the author to review and for comparing one model with another. */
+export type GenerateReport = {
+	dialect: string;
+	unknownWords: number;
+	findings: Findings;
+	/** The rules that made it into the pack. */
+	rules: string[];
+	rejected: Rejection[];
+	/** What Harper reports in the source text without the pack. */
+	lintsBefore: LintCounts;
+	/** What Harper reports in the source text with the pack loaded. */
+	lintsAfter: LintCounts;
+};
+
+export type GeneratedPack = {
+	/** The files of the pack, by name, ready for `packWeirpackFiles`. */
+	files: Map<string, string>;
+	report: GenerateReport;
+};
+
+function isRule(result: GeneratedRule | Rejection): result is GeneratedRule {
+	return 'source' in result;
+}
+
+/** How many problems Harper reports in the source, and how many of them are spellings. */
+async function countLints(
+	source: string,
+	createLinter: LinterFactory,
+	dialect: Dialect,
+	options: LintOptions,
+	pack?: Uint8Array,
+): Promise<LintCounts> {
+	const linter = createLinter(dialect);
+
+	try {
+		if (pack) {
+			const failures = await linter.loadWeirpackFromBytes(pack);
+			if (failures) {
+				throw new Error(`The finished pack fails its own tests: ${JSON.stringify(failures)}`);
+			}
+		}
+
+		const lints = await linter.lint(source, options);
+
+		return {
+			total: lints.length,
+			spelling: lints.filter((lint) => lint.lint_kind() === 'Spelling').length,
+		};
+	} finally {
+		await linter.dispose();
+	}
+}
+
+/**
+ * Generate a Weirpack from a sample of an author's writing.
+ *
+ * Harper does everything it can alone: it finds the words it doesn't know before the model
+ * is asked anything, and it tries every rule before the author sees one. The model only
+ * says which unknown words the author meant, and which forms the author prefers.
+ */
+export async function generateWeirpack(options: GenerateOptions): Promise<GeneratedPack> {
+	const { source, provider, createLinter, manifest } = options;
+	const lintOptions = options.lintOptions ?? {};
+	const progress = options.onProgress ?? (() => {});
+
+	progress('Checking the source with stock Harper.');
+	const prepass = await runPrepass(source, createLinter, DIALECTS, lintOptions);
+	const dialectName = Dialect[prepass.dialect];
+
+	const findings = await extractFindings(
+		source,
+		prepass.unknownWords,
+		dialectName,
+		provider,
+		(done, total) => progress(`Read part ${done} of ${total}.`),
+	);
+
+	progress('Writing and testing rules.');
+	const taken = new Set<string>();
+	const built = findings.preferences.map((preference) => buildRule(preference, source, taken));
+	const unbuildable = built.filter((result): result is Rejection => !isRule(result));
+	const gate = await gateRules(built.filter(isRule), source, createLinter, lintOptions);
+
+	const files = new Map<string, string>([
+		['manifest.json', JSON.stringify(manifest, null, '\t')],
+		...buildDictionary(findings.terms),
+		...gate.passed.map((rule): [string, string] => [`${rule.name}.weir`, rule.source]),
+	]);
+
+	progress('Checking the finished pack.');
+	const pack = packWeirpackFiles(files);
+
+	return {
+		files,
+		report: {
+			dialect: dialectName,
+			unknownWords: prepass.unknownWords.length,
+			findings,
+			rules: gate.passed.map((rule) => rule.name),
+			rejected: [...unbuildable, ...gate.rejected],
+			lintsBefore: await countLints(source, createLinter, prepass.dialect, lintOptions),
+			lintsAfter: await countLints(source, createLinter, prepass.dialect, lintOptions, pack),
+		},
+	};
+}
