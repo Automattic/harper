@@ -215,11 +215,15 @@ export function mergeAnswers(answers: ChunkAnswer[]): Findings {
 	};
 }
 
+/** How many requests may be with the model at once. */
+const CONCURRENT_REQUESTS = 3;
+
 /**
  * Ask a model what is particular to the source text.
  *
  * The source goes to the model one chunk at a time, so that no request needs a large
  * context window. Each unknown word is asked about once, with the first chunk that uses it.
+ * A few chunks are out at a time, since the wait for the model is most of the wait.
  */
 export async function extractFindings(
 	source: string,
@@ -230,18 +234,34 @@ export async function extractFindings(
 ): Promise<Findings> {
 	const chunks = chunkSource(source);
 	const remaining = new Map(unknownWords.map((word) => [word.word, word]));
-	const answers: ChunkAnswer[] = [];
 
-	for (const [index, chunk] of chunks.entries()) {
+	const jobs = chunks.map((chunk) => {
 		const inChunk = [...remaining.values()].filter(({ word }) => chunk.includes(word));
 		for (const { word } of inChunk) {
 			remaining.delete(word);
 		}
 
-		const answer = await provider(buildRequest(chunk, inChunk, dialectName));
-		answers.push(readAnswer(answer, new Set(inChunk.map(({ word }) => word))));
-		onProgress(index + 1, chunks.length);
+		return { chunk, inChunk };
+	});
+
+	// Kept by chunk, so that the findings come out in the order of the text whichever
+	// request finishes first.
+	const answers: ChunkAnswer[] = new Array(jobs.length);
+	let next = 0;
+	let done = 0;
+
+	async function work() {
+		while (next < jobs.length) {
+			const index = next++;
+			const { chunk, inChunk } = jobs[index];
+
+			const answer = await provider(buildRequest(chunk, inChunk, dialectName));
+			answers[index] = readAnswer(answer, new Set(inChunk.map(({ word }) => word)));
+			onProgress(++done, jobs.length);
+		}
 	}
+
+	await Promise.all(Array.from({ length: Math.min(CONCURRENT_REQUESTS, jobs.length) }, work));
 
 	return mergeAnswers(answers);
 }

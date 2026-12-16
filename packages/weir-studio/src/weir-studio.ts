@@ -4,6 +4,15 @@ import styles from './style.css?url';
 import { THEME_CONTEXT, type Theme } from './theme';
 import WeirStudio from './WeirStudio.svelte';
 
+export type WeirStudioOptions = {
+	/**
+	 * The address of an endpoint that answers the studio's requests to a language model
+	 * (`src/generate/endpoint.ts` says how). With it, the studio offers to generate a
+	 * Weirpack from the author's writing. Without it, the studio never mentions the idea.
+	 */
+	inferenceUrl?: string;
+};
+
 export type MountedWeirStudio = {
 	/** Remove the studio from the page. */
 	destroy: () => Promise<void>;
@@ -56,12 +65,16 @@ function pageTheme(): Readable<Theme> {
  * meanwhile stays in place if loading fails. The studio then appears at once, and says
  * itself that the code editor and the engine are still on their way.
  */
-export async function mountWeirStudio(target: HTMLElement): Promise<MountedWeirStudio> {
+export async function mountWeirStudio(
+	target: HTMLElement,
+	options: WeirStudioOptions = {},
+): Promise<MountedWeirStudio> {
 	await loadStyles();
 
 	target.replaceChildren();
 	const studio = mount(WeirStudio, {
 		target,
+		props: { inferenceUrl: options.inferenceUrl },
 		context: new Map([[THEME_CONTEXT, pageTheme()]]),
 	});
 

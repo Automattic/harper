@@ -9,6 +9,8 @@ import type {
 	InferenceProvider,
 	LinterFactory,
 	Rejection,
+	Term,
+	UnknownWord,
 } from './types.ts';
 
 /** The dialects to try, the most common first: a tie goes to the earlier. */
@@ -52,8 +54,29 @@ export type GenerateReport = {
 export type GeneratedPack = {
 	/** The files of the pack, by name, ready for `packWeirpackFiles`. */
 	files: Map<string, string>;
+	/** The rules in the pack, for showing the author what each one does. */
+	rules: GeneratedRule[];
+	/** The words Harper did not know, each with a sentence that uses it. */
+	unknownWords: UnknownWord[];
 	report: GenerateReport;
 };
+
+/**
+ * Put a pack together from the terms and rules the author wants in it.
+ *
+ * The author may leave out some of what was found, so this is separate from finding it.
+ */
+export function assemblePack(
+	manifest: Record<string, unknown>,
+	terms: Term[],
+	rules: GeneratedRule[],
+): Map<string, string> {
+	return new Map<string, string>([
+		['manifest.json', JSON.stringify(manifest, null, '\t')],
+		...buildDictionary(terms),
+		...rules.map((rule): [string, string] => [`${rule.name}.weir`, rule.source]),
+	]);
+}
 
 function isRule(result: GeneratedRule | Rejection): result is GeneratedRule {
 	return 'source' in result;
@@ -100,16 +123,17 @@ export async function generateWeirpack(options: GenerateOptions): Promise<Genera
 	const lintOptions = options.lintOptions ?? {};
 	const progress = options.onProgress ?? (() => {});
 
-	progress('Checking the source with stock Harper.');
+	progress('Checking the text with Harper.');
 	const prepass = await runPrepass(source, createLinter, DIALECTS, lintOptions);
 	const dialectName = Dialect[prepass.dialect];
 
+	progress('Asking the language model what is particular to the text.');
 	const findings = await extractFindings(
 		source,
 		prepass.unknownWords,
 		dialectName,
 		provider,
-		(done, total) => progress(`Read part ${done} of ${total}.`),
+		(done, total) => progress(`The model has read part ${done} of ${total}.`),
 	);
 
 	progress('Writing and testing rules.');
@@ -118,25 +142,28 @@ export async function generateWeirpack(options: GenerateOptions): Promise<Genera
 	const unbuildable = built.filter((result): result is Rejection => !isRule(result));
 	const gate = await gateRules(built.filter(isRule), source, createLinter, lintOptions);
 
-	const files = new Map<string, string>([
-		['manifest.json', JSON.stringify(manifest, null, '\t')],
-		...buildDictionary(findings.terms),
-		...gate.passed.map((rule): [string, string] => [`${rule.name}.weir`, rule.source]),
-	]);
+	const files = assemblePack(manifest, findings.terms, gate.passed);
 
 	progress('Checking the finished pack.');
 	const pack = packWeirpackFiles(files);
 
+	const [lintsBefore, lintsAfter] = await Promise.all([
+		countLints(source, createLinter, prepass.dialect, lintOptions),
+		countLints(source, createLinter, prepass.dialect, lintOptions, pack),
+	]);
+
 	return {
 		files,
+		rules: gate.passed,
+		unknownWords: prepass.unknownWords,
 		report: {
 			dialect: dialectName,
 			unknownWords: prepass.unknownWords.length,
 			findings,
 			rules: gate.passed.map((rule) => rule.name),
 			rejected: [...unbuildable, ...gate.rejected],
-			lintsBefore: await countLints(source, createLinter, prepass.dialect, lintOptions),
-			lintsAfter: await countLints(source, createLinter, prepass.dialect, lintOptions, pack),
+			lintsBefore,
+			lintsAfter,
 		},
 	};
 }

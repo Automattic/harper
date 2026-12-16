@@ -5,6 +5,8 @@ import { studioPrimaryButton, studioSecondaryButton } from './weirStudioTheme';
 export let onUpload: () => void;
 export let onOpenExample: () => void;
 export let onCreateEmpty: () => void;
+/** Offered only where the studio has a language model to ask. */
+export let onGenerate: (() => void) | null = null;
 export let onUploadChange: (event: Event) => void;
 export let fileInputEl: HTMLInputElement | null = null;
 export let loading = false;
@@ -64,6 +66,23 @@ export let loadingLabel = 'Checking for saved Weirpack...';
 				<span>Create an empty Weirpack</span>
 				<span class="text-xs uppercase tracking-[0.2em] text-black/40 dark:text-white/40">Empty</span>
 			</Button>
+			{#if onGenerate}
+				<div class="flex items-center gap-3 pt-2 text-xs uppercase tracking-[0.2em] text-black/40 dark:text-white/40">
+					<span class="h-px flex-1 bg-black/10 dark:bg-white/10"></span>
+					Or start from your own work
+					<span class="h-px flex-1 bg-black/10 dark:bg-white/10"></span>
+				</div>
+				<Button
+					color="white"
+					size="md"
+					className={`w-full justify-between ${studioSecondaryButton}`}
+					on:click={onGenerate}
+					disabled={loading}
+				>
+					<span>Generate a Weirpack from your writing</span>
+					<span class="text-xs uppercase tracking-[0.2em] text-black/40 dark:text-white/40">Generate</span>
+				</Button>
+			{/if}
 		</div>
 	</Card>
 </div>

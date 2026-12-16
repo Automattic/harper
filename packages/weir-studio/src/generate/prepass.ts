@@ -100,13 +100,19 @@ export async function runPrepass(
 	dialects: Dialect[],
 	options: LintOptions = {},
 ): Promise<Prepass> {
+	// All at once: in a browser each linter has a thread of its own.
+	const found = await Promise.all(
+		dialects.map(async (dialect) => ({
+			dialect,
+			...(await findUnknownWords(source, createLinter, dialect, options)),
+		})),
+	);
+
 	let best: Prepass | undefined;
 
-	for (const dialect of dialects) {
-		const found = await findUnknownWords(source, createLinter, dialect, options);
-
-		if (!best || found.spellingLints < best.spellingLints) {
-			best = { dialect, ...found };
+	for (const candidate of found) {
+		if (!best || candidate.spellingLints < best.spellingLints) {
+			best = candidate;
 		}
 	}
 

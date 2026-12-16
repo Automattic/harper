@@ -4,8 +4,15 @@ import type { ComponentType } from 'svelte';
 import { onMount } from 'svelte';
 import type { Toast } from './Toasts.svelte';
 import Toasts from './Toasts.svelte';
+import WeirStudioGenerate from './WeirStudioGenerate.svelte';
 import WeirStudioStart from './WeirStudioStart.svelte';
 import WeirStudioWorkspace from './WeirStudioWorkspace.svelte';
+
+/**
+ * The endpoint that answers requests to a language model, if the page has one. The studio
+ * offers to generate a Weirpack from the author's writing only when it does.
+ */
+export let inferenceUrl: string | undefined = undefined;
 
 type WeirpackTestFailure = {
 	expected: string;
@@ -53,6 +60,8 @@ let editorReady = false;
 let packLoaded = false;
 let fileInputEl: HTMLInputElement | null = null;
 let checkingStorage = true;
+/** Is the author generating a Weirpack from their writing? */
+let generating = false;
 
 const storageKey = 'harper-weirpack-studio';
 
@@ -132,6 +141,17 @@ function openExamplePack() {
 			['ExampleRule.weir', defaultRule],
 		]),
 	);
+}
+
+function openGeneratedPack(entries: Map<string, string>) {
+	generating = false;
+	nextId = entries.size + 1;
+	initializePack(entries);
+	pushToast({
+		title: 'Weirpack generated',
+		body: 'Edit the rules, run the tests, then download it.',
+		tone: 'success',
+	});
 }
 
 function onRenameFile(from: string, to: string) {
@@ -434,11 +454,18 @@ onMount(() => {
 
 	<Toasts {toasts} />
 
-	{#if !packLoaded}
+	{#if !packLoaded && generating && inferenceUrl}
+		<WeirStudioGenerate
+			{inferenceUrl}
+			onOpenPack={openGeneratedPack}
+			onCancel={() => (generating = false)}
+		/>
+	{:else if !packLoaded}
 		<WeirStudioStart
 			onUpload={() => fileInputEl?.click()}
 			onOpenExample={openExamplePack}
 			onCreateEmpty={createEmptyPack}
+			onGenerate={inferenceUrl ? () => (generating = true) : null}
 			onUploadChange={handleUpload}
 			bind:fileInputEl
 			loading={checkingStorage}

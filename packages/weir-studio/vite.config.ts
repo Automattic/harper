@@ -2,6 +2,7 @@ import { resolve } from 'node:path';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
+import { devInference } from './scripts/dev-inference.ts';
 
 // Builds Weir Studio as plain files a web page can load with one `import()`: the studio,
 // Svelte, the code editor, `harper.js` and its WebAssembly binary. Every address inside
@@ -9,7 +10,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
 	base: './',
 	publicDir: false,
-	plugins: [tailwindcss(), svelte()],
+	plugins: [tailwindcss(), svelte(), devInference()],
 	build: {
 		outDir: 'build',
 		emptyOutDir: true,

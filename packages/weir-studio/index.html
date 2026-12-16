@@ -20,7 +20,10 @@
 				document.documentElement.classList.add('dark');
 			}
 
-			await mountWeirStudio(document.getElementById('studio'));
+			// The dev server answers here with the Claude Code CLI (`scripts/dev-inference.ts`).
+			await mountWeirStudio(document.getElementById('studio'), {
+				inferenceUrl: '/api/inference',
+			});
 		</script>
 	</body>
 </html>
