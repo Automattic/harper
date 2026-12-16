@@ -58,18 +58,25 @@ impl ExprLinter for SeemsLikeAdjective {
 }
 
 /// Whether the words after the matched adjective reach a noun, skipping any further adjectives.
+///
+/// Words must be separated by whitespace, or joined by a hyphen or slash as in "expensive-looking" or
+/// "new/used". Any other token, such as a comma, full stop, dash or ellipsis, ends the phrase.
 fn starts_noun_phrase(ctx: Option<(&[Token], &[Token])>) -> bool {
     let Some((_, mut after)) = ctx else {
         return false;
     };
 
-    while let [ws, word, rest @ ..] = after
-        && ws.kind.is_whitespace()
-    {
+    while let [sep, word, rest @ ..] = after {
+        let hyphenated = sep.kind.is_hyphen();
+        if !(sep.kind.is_whitespace() || hyphenated || sep.kind.is_slash()) || !word.kind.is_word()
+        {
+            return false;
+        }
         if word.kind.is_noun() {
             return true;
         }
-        if !word.kind.is_adjective() {
+        // The second half of a hyphenated modifier ("expensive-looking") need not be an adjective.
+        if !hyphenated && !word.kind.is_adjective() {
             return false;
         }
         after = rest;
@@ -177,6 +184,89 @@ mod tests {
             "It sounds like loud to me.",
             SeemsLikeAdjective::default(),
             "It sounds loud to me.",
+        );
+    }
+
+    #[test]
+    fn dont_flag_hyphenated_modifier_before_noun() {
+        assert_no_lints(
+            "It looks like expensive-looking furniture.",
+            SeemsLikeAdjective::default(),
+        );
+    }
+
+    #[test]
+    fn dont_flag_slashed_adjectives_before_noun() {
+        assert_no_lints(
+            "It looks like expensive/cheap furniture.",
+            SeemsLikeAdjective::default(),
+        );
+    }
+
+    #[test]
+    fn dont_flag_before_noun_that_is_also_a_verb() {
+        assert_no_lints("It sounds like loud talk.", SeemsLikeAdjective::default());
+    }
+
+    #[test]
+    fn dont_flag_adjective_that_is_also_a_verb_before_noun() {
+        assert_no_lints(
+            "It smells like clean laundry.",
+            SeemsLikeAdjective::default(),
+        );
+    }
+
+    #[test]
+    fn flags_adjective_before_em_dash() {
+        assert_suggestion_result(
+            "It sounds like loud — really loud.",
+            SeemsLikeAdjective::default(),
+            "It sounds loud — really loud.",
+        );
+    }
+
+    #[test]
+    fn flags_adjective_before_ellipsis() {
+        assert_suggestion_result(
+            "It sounds like loud... maybe.",
+            SeemsLikeAdjective::default(),
+            "It sounds loud... maybe.",
+        );
+    }
+
+    #[test]
+    fn flags_adjective_before_semicolon() {
+        assert_suggestion_result(
+            "It sounds like loud; I can't tell.",
+            SeemsLikeAdjective::default(),
+            "It sounds loud; I can't tell.",
+        );
+    }
+
+    #[test]
+    fn flags_adjective_at_end_of_sentence_before_noun() {
+        assert_suggestion_result(
+            "It sounds like loud. Music plays.",
+            SeemsLikeAdjective::default(),
+            "It sounds loud. Music plays.",
+        );
+    }
+
+    #[test]
+    fn flags_adjective_before_spaced_hyphen() {
+        assert_suggestion_result(
+            "It sounds like loud - furniture moving, maybe.",
+            SeemsLikeAdjective::default(),
+            "It sounds loud - furniture moving, maybe.",
+        );
+    }
+
+    #[test]
+    fn flags_adjective_before_parenthesis() {
+        assert_suggestion_result(
+            "It sounds like loud (to me).",
+            SeemsLikeAdjective::default(),
+            "It sounds loud (to me).",
         );
     }
 }
