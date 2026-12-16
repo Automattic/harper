@@ -7,8 +7,8 @@ expr main <[
 ], fillings>
 
 let message "Did you mean `filings`?"
-let description "Flags `fillings` where `filings` is intended after courts, bankruptcy, tax, patents, the SEC, or nail grooming."
-let kind "WordChoice"
+let description "Flags `fillings` where `filings` is intended in legal, regulatory, and grooming contexts such as court records or SEC submissions."
+let kind "Typo"
 let becomes "filings"
 let strategy "MatchCase"
 

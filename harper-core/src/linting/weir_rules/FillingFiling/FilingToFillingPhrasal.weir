@@ -23,8 +23,8 @@ expr phrase [
 expr main <@phrase, filing>
 
 let message "Did you mean `filling`?"
-let description "Flags `filing out/in` as `filling out/in` before forms, applications, surveys, ballots, paperwork, and tax returns."
-let kind "WordChoice"
+let description "Flags `filing out/in` as `filling out/in` when completing forms and paperwork such as a job application or tax return."
+let kind "Typo"
 let becomes "filling"
 let strategy "MatchCase"
 

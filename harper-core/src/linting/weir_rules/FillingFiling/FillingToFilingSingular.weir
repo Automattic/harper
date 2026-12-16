@@ -18,7 +18,7 @@ expr main <[
 
 let message "Did you mean `filing`?"
 let description "Flags `filling` where `filing` is intended in office, legal, tax, intellectual-property, and grooming phrases."
-let kind "WordChoice"
+let kind "Typo"
 let becomes "filing"
 let strategy "MatchCase"
 

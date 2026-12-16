@@ -7,8 +7,8 @@ expr materialHead [material, materials]
 expr main <(@materialLead filing @materialHead), filing>
 
 let message "Did you mean `filling`?"
-let description "Flags `filing material(s)` as `filling material(s)` after dental, root, canal, composite, or feather."
-let kind "WordChoice"
+let description "Flags `filing material(s)` as `filling material(s)` in dental and upholstery contexts such as root canal treatment or feather padding."
+let kind "Typo"
 let becomes "filling"
 let strategy "MatchCase"
 

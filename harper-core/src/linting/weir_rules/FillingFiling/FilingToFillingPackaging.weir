@@ -10,7 +10,7 @@ expr main <(@packaging filing @machine), filing>
 
 let message "Did you mean `filling`?"
 let description "Flags `filing machine(s)` as `filling machine(s)` when a packaging word such as bottle, bag, or liquid precedes it."
-let kind "WordChoice"
+let kind "Typo"
 let becomes "filling"
 let strategy "MatchCase"
 
