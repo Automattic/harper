@@ -1,0 +1,9 @@
+expr main <(doubled[-, ( )]parked), doubled>
+
+let message "Only `parked` should be in the past tense, not both words."
+let description "Corrects `doubled parked` to `double parked`."
+let kind "Grammar"
+let becomes "double"
+
+test "... during school drop off hours, with both children and doubled parked cars in the vicinity" "... during school drop off hours, with both children and double parked cars in the vicinity"
+test "EVERY SINGLE DAY I see cars doubled-parked on Goshen Street where it meets Main Street" "EVERY SINGLE DAY I see cars double-parked on Goshen Street where it meets Main Street"
