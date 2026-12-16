@@ -11048,6 +11048,8 @@ XL/NgJ
 XML/O
 XMPP/ONV            # chat protocol
 XS/NJ
+XSL/O
+XSLT/O
 XXL/NJ
 Xamarin/g
 Xanadu/ONg
@@ -14250,6 +14252,7 @@ basis/~Ng
 bask/~VGdSN
 basket/~NSgV
 basketball/~NwgSV
+basketful/NgS
 basketry/Nmg
 basketwork/Nmg
 basmati/Ng
@@ -20866,7 +20869,7 @@ decriminalisation/Nmg!_₹
 decriminalization/Nmg
 decry/VGdS
 decrypt/VGdS
-decryption/Nmg
+decryption/NwgS
 dedicate/~VbGdSJNr
 dedication/~NwSg
 dedicator/NSg
@@ -22235,6 +22238,7 @@ door to door/R
 door-to-door/S
 door's
 doorbell/NgSV
+doorframe/NgS
 doorjamb/NS
 doorkeeper/NgS
 doorknob/NgS
@@ -24618,7 +24622,7 @@ fall/~VbGSNwg
 fall back/V/
 fallacious/JY
 fallacy/~NSg
-fallback/NgSJV
+fallback/NgSJ
 fallen/VTJ
 fallibility/Nmgi
 fallible/Jp
@@ -26223,8 +26227,8 @@ frontierswoman/N0
 frontierswomen/N9
 frontispiece/NgSV
 frontline/NSg
-frontman/N0g
-frontmen/N9
+frontman/N0g♂
+frontmen/N9♂
 frontside/J
 frontward/JS
 frosh/NgV
@@ -27357,6 +27361,7 @@ graham/~NS
 grail/~NgS
 grain/~NwSgVdi
 graininess/Nmg
+graining/Nmg
 grainy/J^>p
 gram/~NOSgVK
 grammar/~NwgSV
@@ -30628,7 +30633,7 @@ instilled/Vj
 instilling/V6
 instinct/~NgSJv
 instinctive/JY
-instinctual/J
+instinctual/JY
 institute/~NgSVGd>JXZn
 instituter/Ng
 institution/~Ng
@@ -34230,8 +34235,8 @@ merchandiser/Ng
 merchandising/~NgV
 merchant/~NgSVB
 merchantability/Ng
-merchantman/Ng
-merchantmen/9
+merchantman/N0g♂
+merchantmen/N9♂
 merciful/~JYU
 merciless/JYp
 mercilessness/Ng
@@ -38781,6 +38786,7 @@ peat/~Ng
 peaty/J^>
 pebble/~NgSVGd
 pebbly/J
+pec/NSg†
 pecan/~NSg
 peccadillo/N0g
 peccadilloes/N9
@@ -40344,10 +40350,10 @@ postindustrial/J
 posting/~VNwg
 postings/~N9
 postlude/NSgV
-postman/~Ng
+postman/~N0g♂
 postmark/NSgVdG
 postmaster/~NgS
-postmen/9
+postmen/N9♂
 postmenopausal/J
 postmeridian/J
 postmistress/NgS
@@ -44717,8 +44723,8 @@ select/~JVSGdevB
 selection/~NwSg
 selective/~JY
 selectivity/Ng
-selectman/Ng
-selectmen/9
+selectman/N0g♂
+selectmen/N9♂
 selectness/Ng
 selector/~NgS
 selenium/Nmg
@@ -46008,6 +46014,7 @@ slipway/NSg
 slit/~NgSVJ
 slither/VGdSJNg
 slithery/J
+slitted/JVj
 slitter/N
 slitting/V6N
 sliver/NSgVGd
@@ -47150,9 +47157,9 @@ stabilization/~Nmge
 stabilize/~VdSGer
 stabilizer/NgS
 stable/~NSgVd>GJ^
-stableman/Ng
+stableman/N0g♂
 stablemate/NS
-stablemen/9
+stablemen/9♂
 stably/NRyU
 staccato/NgSJ
 stack/~NSgVdGB
@@ -47836,8 +47843,8 @@ stunned/~JVj
 stunner/NS
 stunning/~JYV6N
 stunt/~NSgVGd
-stuntman/~N
-stuntmen/9
+stuntman/~N0♂
+stuntmen/N9♂
 stupa/~NgS
 stupefaction/Nmg
 stupefy/VdSG
@@ -49083,6 +49090,7 @@ teamwork/~Ng
 teapot/NgS
 tear/~VGdSNg
 tearaway/NS
+teardown/~NSg
 teardrop/~NSg
 tearful/JY
 teargas/NwgSVb
@@ -51477,6 +51485,7 @@ unhealthful/J
 unhealthy/~J^
 unhistorical/J
 unholy/~J^
+unholster/VGdS
 unhurt/J
 # uni               # prefixes that are not also words in their own right don't belong in the dictionary
 unibody/NSg
@@ -52671,7 +52680,7 @@ waistband/NgS
 waistcoat/NgS
 waistline/NgS
 wait/~VdGSNg
-waiter/~NgV
+waiter/~NgSV
 waiting/~V6Ng
 waitperson/N0gS
 waitress/~NgSV

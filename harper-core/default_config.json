@@ -560,6 +560,13 @@
 						},
 						{
 							"Bool": {
+								"name": "Jailbreak",
+								"state": true,
+								"label": "Jailbreak"
+							}
+						},
+						{
+							"Bool": {
 								"name": "Keystroke",
 								"state": true,
 								"label": "Keystroke"
@@ -1319,6 +1326,13 @@
 						},
 						{
 							"Bool": {
+								"name": "HolyGrail",
+								"state": true,
+								"label": "Holy Grail"
+							}
+						},
+						{
+							"Bool": {
 								"name": "HolyWar",
 								"state": true,
 								"label": "Holy War"
@@ -1703,6 +1717,13 @@
 						},
 						{
 							"Bool": {
+								"name": "CatsOutOfTheBag",
+								"state": true,
+								"label": "Cat's out of the Bag"
+							}
+						},
+						{
+							"Bool": {
 								"name": "ClickThroughRate",
 								"state": true,
 								"label": "Click Through Rate"
@@ -1839,6 +1860,13 @@
 								"names": ["OxfordComma", "NoOxfordComma"],
 								"name": "OxfordComma",
 								"labels": ["Oxford Comma", "No Oxford Comma"]
+							}
+						},
+						{
+							"Bool": {
+								"name": "PandorasBox",
+								"state": true,
+								"label": "Pandora's Box"
 							}
 						},
 						{
@@ -2996,13 +3024,6 @@
 						},
 						{
 							"Bool": {
-								"name": "TheTheToThatThe",
-								"state": true,
-								"label": "The The To That The"
-							}
-						},
-						{
-							"Bool": {
 								"name": "ThieveNoun",
 								"state": true,
 								"label": "Thieve Noun"
@@ -3729,6 +3750,13 @@
 						},
 						{
 							"Bool": {
+								"name": "DoubleChecked",
+								"state": true,
+								"label": "Double Checked"
+							}
+						},
+						{
+							"Bool": {
 								"name": "DoubleModal",
 								"state": true,
 								"label": "Double Modal"
@@ -3739,6 +3767,13 @@
 								"name": "DoubleNegative",
 								"state": true,
 								"label": "Double Negative"
+							}
+						},
+						{
+							"Bool": {
+								"name": "DoubleParked",
+								"state": true,
+								"label": "Double Parked"
 							}
 						},
 						{
@@ -4420,6 +4455,13 @@
 								"name": "AkinTo",
 								"state": true,
 								"label": "Akin to"
+							}
+						},
+						{
+							"Bool": {
+								"name": "Alienate",
+								"state": true,
+								"label": "Alienate"
 							}
 						},
 						{
@@ -6167,6 +6209,13 @@
 						},
 						{
 							"Bool": {
+								"name": "TakeOnALifeOfItsOwn",
+								"state": true,
+								"label": "Take on a Life of Its Own"
+							}
+						},
+						{
+							"Bool": {
 								"name": "TakePrideIn",
 								"state": true,
 								"label": "Take Pride in"
@@ -6247,6 +6296,13 @@
 								"name": "ToNoAvail",
 								"state": true,
 								"label": "To No Avail"
+							}
+						},
+						{
+							"Bool": {
+								"name": "TopDollar",
+								"state": true,
+								"label": "Top Dollar"
 							}
 						},
 						{
@@ -6397,6 +6453,13 @@
 								"name": "OutOfTheWindow",
 								"state": true,
 								"label": "Out (of) the Window"
+							}
+						},
+						{
+							"OneOfMany": {
+								"names": ["PreferIse", "PreferIze"],
+								"name": "PreferIse",
+								"labels": ["Prefer ‘-ise’", "Prefer ‘-ize’ (Oxford spelling)"]
 							}
 						},
 						{
@@ -6893,6 +6956,13 @@
 								"name": "SafeToSave",
 								"state": true,
 								"label": "Safe To Save"
+							}
+						},
+						{
+							"Bool": {
+								"name": "SameSimilarWay",
+								"state": true,
+								"label": "Same/Similar Way"
 							}
 						},
 						{

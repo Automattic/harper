@@ -986,7 +986,7 @@ dependencies = [
  "hashbrown 0.16.1",
  "num-traits",
  "oneshot",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rand_distr 0.6.0",
  "serde",
  "spin 0.12.3",
@@ -1082,7 +1082,7 @@ dependencies = [
  "hashbrown 0.16.1",
  "log",
  "num-traits",
- "rand 0.10.3",
+ "rand 0.10.4",
  "regex",
  "serde",
  "serde_json",
@@ -1238,7 +1238,7 @@ dependencies = [
  "csv",
  "derive-new",
  "dirs 7.0.0",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rmp-serde",
  "sanitize-filename",
  "serde",
@@ -1435,7 +1435,7 @@ dependencies = [
  "ndarray 0.17.2",
  "num-traits",
  "paste",
- "rand 0.10.3",
+ "rand 0.10.4",
  "seq-macro",
 ]
 
@@ -1517,7 +1517,7 @@ dependencies = [
  "futures-util",
  "gloo-timers",
  "log",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rmp-serde",
  "serde",
  "serde_bytes",
@@ -1613,7 +1613,7 @@ dependencies = [
  "half",
  "hashbrown 0.16.1",
  "num-traits",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rand_distr 0.6.0",
  "serde",
  "smallvec",
@@ -1741,7 +1741,7 @@ dependencies = [
  "burn-std",
  "derive-new",
  "log",
- "rand 0.10.3",
+ "rand 0.10.4",
  "ratatui",
  "rstest 0.27.0",
  "serde",
@@ -2793,7 +2793,7 @@ dependencies = [
  "parking_lot",
  "portable-atomic",
  "portable-atomic-util",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde",
  "serde_bytes",
  "serde_json",
@@ -3471,7 +3471,7 @@ dependencies = [
  "cubek-std",
  "half",
  "num-traits",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde",
 ]
 
@@ -4490,7 +4490,7 @@ dependencies = [
 
 [[package]]
 name = "fuzz"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-comments",
  "harper-core",
@@ -4752,9 +4752,9 @@ checksum = "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b"
 
 [[package]]
 name = "globset"
-version = "0.4.20"
+version = "0.4.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "07c34a9410465b45bd9787443bc7370f37735bad04b0f0cd57ff1a3186c98988"
+checksum = "71217a07f20b48b4938c14203b77b610f8a7fa6762c3f75394a10c5f31e5aee0"
 dependencies = [
  "aho-corasick",
  "bstr",
@@ -4910,7 +4910,7 @@ dependencies = [
 
 [[package]]
 name = "harper-asciidoc"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "harper-tree-sitter",
@@ -4921,7 +4921,7 @@ dependencies = [
 
 [[package]]
 name = "harper-brill"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-pos-utils",
  "serde_json",
@@ -4929,7 +4929,7 @@ dependencies = [
 
 [[package]]
 name = "harper-cli"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "anyhow",
  "ariadne",
@@ -4960,7 +4960,7 @@ dependencies = [
 
 [[package]]
 name = "harper-comments"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "harper-html",
@@ -4980,6 +4980,7 @@ dependencies = [
  "tree-sitter-go",
  "tree-sitter-groovy",
  "tree-sitter-haskell",
+ "tree-sitter-hcl",
  "tree-sitter-java",
  "tree-sitter-javascript",
  "tree-sitter-kotlin-ng",
@@ -5000,13 +5001,13 @@ dependencies = [
 
 [[package]]
 name = "harper-context-ranker"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "burn 0.19.1",
  "burn-ndarray 0.19.1",
  "flate2",
  "hashbrown 0.16.1",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rayon",
  "serde",
  "serde_json",
@@ -5015,7 +5016,7 @@ dependencies = [
 
 [[package]]
 name = "harper-core"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "ammonia",
  "bitflags 2.13.2",
@@ -5039,7 +5040,7 @@ dependencies = [
  "pulldown-cmark",
  "quickcheck",
  "quickcheck_macros",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rayon",
  "regex",
  "serde",
@@ -5057,7 +5058,7 @@ dependencies = [
 
 [[package]]
 name = "harper-dictionary-wordlist"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "itertools 0.14.0",
@@ -5066,7 +5067,7 @@ dependencies = [
 
 [[package]]
 name = "harper-git-commit"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "harper-tree-sitter",
@@ -5077,7 +5078,7 @@ dependencies = [
 
 [[package]]
 name = "harper-html"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "harper-tree-sitter",
@@ -5088,7 +5089,7 @@ dependencies = [
 
 [[package]]
 name = "harper-ink"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "harper-tree-sitter",
@@ -5099,7 +5100,7 @@ dependencies = [
 
 [[package]]
 name = "harper-jjdescription"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "harper-tree-sitter",
@@ -5110,7 +5111,7 @@ dependencies = [
 
 [[package]]
 name = "harper-literate-haskell"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-comments",
  "harper-core",
@@ -5121,7 +5122,7 @@ dependencies = [
 
 [[package]]
 name = "harper-ls"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -5153,14 +5154,14 @@ dependencies = [
 
 [[package]]
 name = "harper-pos-utils"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "burn 0.19.1",
  "burn-ndarray 0.19.1",
  "hashbrown 0.16.1",
  "is-macro",
  "lru",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rayon",
  "rs-conllu",
  "serde",
@@ -5171,7 +5172,7 @@ dependencies = [
 
 [[package]]
 name = "harper-python"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "harper-tree-sitter",
@@ -5182,7 +5183,7 @@ dependencies = [
 
 [[package]]
 name = "harper-stats"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "chrono",
  "harper-core",
@@ -5193,7 +5194,7 @@ dependencies = [
 
 [[package]]
 name = "harper-tex"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "paste",
@@ -5201,7 +5202,7 @@ dependencies = [
 
 [[package]]
 name = "harper-thesaurus"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "hashbrown 0.16.1",
  "indexmap",
@@ -5211,7 +5212,7 @@ dependencies = [
 
 [[package]]
 name = "harper-tree-sitter"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "tree-sitter",
@@ -5230,7 +5231,7 @@ dependencies = [
 
 [[package]]
 name = "harper-typst"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "harper-core",
  "itertools 0.15.0",
@@ -5241,7 +5242,7 @@ dependencies = [
 
 [[package]]
 name = "harper-wasm"
-version = "3.3.0"
+version = "3.4.0"
 dependencies = [
  "console_error_panic_hook",
  "getrandom 0.3.4",
@@ -6178,7 +6179,7 @@ dependencies = [
  "burn 0.22.1",
  "burn-pack",
  "parquet",
- "rand 0.10.3",
+ "rand 0.10.4",
  "serde",
  "tiktoken-rs",
 ]
@@ -7076,9 +7077,9 @@ checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
 
 [[package]]
 name = "open"
-version = "5.4.4"
+version = "5.4.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa576c76302b7b808eecc68061e67336c47833ef9d22caa74dda10fa9675eebc"
+checksum = "8d8c8b8e725ad26404d6896eb2f064294a0a7b4f1d9120210d85544684c4ca95"
 dependencies = [
  "is-wsl",
  "libc",
@@ -7709,9 +7710,9 @@ dependencies = [
 
 [[package]]
 name = "pulldown-cmark"
-version = "0.13.4"
+version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e9f068eba8e7071c5f9511831b44f32c740d5adf574e990f946ddb53db2f314e"
+checksum = "3db2be46835f013dd3f4fa7f5f7402c537787b54ebb6fe2b94bbdd7e2669bb7b"
 dependencies = [
  "bitflags 2.13.2",
  "getopts",
@@ -7778,7 +7779,7 @@ checksum = "95c589f335db0f6aaa168a7cd27b1fc6920f5e1470c804f814d9cd6e62a0f70b"
 dependencies = [
  "env_logger",
  "log",
- "rand 0.10.3",
+ "rand 0.10.4",
 ]
 
 [[package]]
@@ -7821,7 +7822,7 @@ dependencies = [
  "bytes",
  "getrandom 0.4.3",
  "lru-slab",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rand_pcg 0.10.2",
  "ring",
  "rustc-hash 2.1.3",
@@ -7899,9 +7900,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.10.3"
+version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af"
+checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
 dependencies = [
  "chacha20",
  "getrandom 0.4.3",
@@ -7970,7 +7971,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4d431c2703ccf129de4d45253c03f49ebb22b97d6ad79ee3ecfc7e3f4862c1d8"
 dependencies = [
  "num-traits",
- "rand 0.10.3",
+ "rand 0.10.4",
 ]
 
 [[package]]
@@ -8254,9 +8255,9 @@ dependencies = [
 
 [[package]]
 name = "regex"
-version = "1.13.1"
+version = "1.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d"
+checksum = "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857"
 dependencies = [
  "aho-corasick",
  "memchr",
@@ -8266,9 +8267,9 @@ dependencies = [
 
 [[package]]
 name = "regex-automata"
-version = "0.4.18"
+version = "0.4.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2"
+checksum = "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158"
 dependencies = [
  "aho-corasick",
  "memchr",
@@ -8283,9 +8284,9 @@ checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
 
 [[package]]
 name = "regex-syntax"
-version = "0.8.11"
+version = "0.8.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "relative-path"
@@ -10104,9 +10105,9 @@ dependencies = [
 
 [[package]]
 name = "tree-sitter-cmake"
-version = "0.7.5"
+version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d22893fac54133fdb93497efc45713d53a96d93b035288c7a8ab0c2af77c0ddd"
+checksum = "4af210143be775f7ceede9e5ff6340d348945b42a2bace67a93cb7808c0083f8"
 dependencies = [
  "cc",
  "tree-sitter-language",
@@ -10177,6 +10178,16 @@ name = "tree-sitter-haskell"
 version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "781de30e0d1ec8e6db4ed799d36ce1cedaf4684374dada45ebe2a8ea44c3f814"
+dependencies = [
+ "cc",
+ "tree-sitter-language",
+]
+
+[[package]]
+name = "tree-sitter-hcl"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a7b2cc3d7121553b84309fab9d11b3ff3d420403eef9ae50f9fd1cd9d9cf012"
 dependencies = [
  "cc",
  "tree-sitter-language",
@@ -10612,7 +10623,7 @@ version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
 dependencies = [
- "rand 0.10.3",
+ "rand 0.9.5",
 ]
 
 [[package]]
@@ -10746,9 +10757,9 @@ dependencies = [
 
 [[package]]
 name = "unicode-script"
-version = "0.5.8"
+version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "383ad40bb927465ec0ce7720e033cb4ca06912855fc35db31b5755d0de75b1ee"
+checksum = "aa04c955db05429d464c74d495c1ee677e1866e783a4c3747f9c0cef7756cabf"
 
 [[package]]
 name = "unicode-segmentation"

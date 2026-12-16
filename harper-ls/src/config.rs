@@ -200,7 +200,10 @@ impl Config {
                 let mut builder = GlobSet::builder();
 
                 for pattern in patterns {
-                    builder.add(Glob::new(pattern.as_str().unwrap())?);
+                    let Some(pattern) = pattern.as_str() else {
+                        bail!("excludePatterns elements must be strings.");
+                    };
+                    builder.add(Glob::new(pattern)?);
                 }
 
                 base.exclude_patterns = builder.build()?;
@@ -285,5 +288,35 @@ mod tests {
                 .ends_with("harper-ls/file_dictionaries/"),
             "file dictionary path should keep its default value"
         );
+    }
+
+    #[test]
+    fn rejects_non_string_exclude_patterns_without_panicking() {
+        let result = Config::from_lsp_config(
+            std::path::Path::new("."),
+            json!({
+                "harper-ls": {
+                    "excludePatterns": [123]
+                }
+            }),
+        );
+
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn parses_valid_exclude_patterns() {
+        let config = Config::from_lsp_config(
+            std::path::Path::new("."),
+            json!({
+                "harper-ls": {
+                    "excludePatterns": ["*.tmp", "target/**"]
+                }
+            }),
+        )
+        .unwrap();
+
+        assert!(config.exclude_patterns.is_match("notes.tmp"));
+        assert!(!config.exclude_patterns.is_match("README.md"));
     }
 }

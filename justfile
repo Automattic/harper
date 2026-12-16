@@ -22,7 +22,7 @@ soft-clean:
   rm -rf "{{justfile_directory()}}"/packages/lint-framework/{dist}
   rm -rf "{{justfile_directory()}}"/packages/obsidian-plugin/{harper-obsidian-plugin.zip,main.js}
   rm -rf "{{justfile_directory()}}"/packages/vscode-plugin/{.vscode-test,bin,build}
-  rm -rf "{{justfile_directory()}}"/packages/web/{.svelte-kit,build}
+  rm -rf "{{justfile_directory()}}"/packages/weir-studio/build
   rm -rf "{{justfile_directory()}}"/packages/wordpress-plugin/{build,harper.zip}
   rm -rf "{{justfile_directory()}}"/harper-desktop/{.svelte-kit,build,package}
   rm -rf "{{justfile_directory()}}"/harper-wasm/pkg
@@ -61,6 +61,15 @@ build-harper-editor: build-lint-framework build-components
   cd "{{justfile_directory()}}/packages/harper-editor"
   pnpm install --engine-strict=false
   pnpm build
+
+# Build the editor as plain files a web page can load, engine included
+build-editor-embed: build-lint-framework build-components
+  #!/usr/bin/env bash
+  set -eo pipefail
+
+  cd "{{justfile_directory()}}/packages/harper-editor"
+  pnpm install --engine-strict=false
+  pnpm build:embed
 
 # Build the WebAssembly module
 build-wasm:
@@ -148,23 +157,23 @@ build-wp: build-harperjs
   pnpm build
   pnpm plugin-zip
 
-# Compile the website's dependencies and start a development server. Note that if you make changes to `harper-wasm`, you will have to re-run this command.
-dev-web: build-harperjs build-lint-framework build-components build-harper-editor
+# Compile Weir Studio's dependencies and start a development server. Note that if you make changes to `harper-wasm`, you will have to re-run this command.
+dev-weir-studio: build-harperjs build-components
   #!/usr/bin/env bash
   set -eo pipefail
 
-  cd "{{justfile_directory()}}/packages/web"
+  cd "{{justfile_directory()}}/packages/weir-studio"
   pnpm install
   pnpm dev
 
-# Build the Harper website.
-build-web: build-harperjs build-lint-framework build-components build-harper-editor
+# Build Weir Studio as plain files a web page can load, engine included
+build-weir-studio-embed: build-harperjs build-components
   #!/usr/bin/env bash
   set -eo pipefail
 
-  cd "{{justfile_directory()}}/packages/web"
-  pnpm install
-  ENABLE_ADMIN_ROUTES=false pnpm build
+  cd "{{justfile_directory()}}/packages/weir-studio"
+  pnpm install --engine-strict=false
+  pnpm build
 
 # Start a development server for Harper Desktop.
 dev-desktop: build-harperjs build-lint-framework build-components build-harper-editor
@@ -478,7 +487,7 @@ check-rust: audit-dictionary
 # Perform format and type checking.
 check: check-rust check-js
 
-check-js: build-harperjs build-lint-framework build-components build-harper-editor build-web
+check-js: build-harperjs build-lint-framework build-components build-harper-editor
   #!/usr/bin/env bash
   set -eo pipefail
 
@@ -500,14 +509,14 @@ check-js: build-harperjs build-lint-framework build-components build-harper-edit
   cd "{{justfile_directory()}}/packages/harper-editor"
   pnpm check
 
-  cd "{{justfile_directory()}}/packages/web"
-  ENABLE_ADMIN_ROUTES=false pnpm check
+  cd "{{justfile_directory()}}/packages/weir-studio"
+  pnpm check
 
 # Populate build caches and install necessary local tooling (tools callable via `pnpm run <tool>`).
-setup: build-harperjs test-harperjs test-vscode build-web build-wp build-obsidian build-chrome-plugin
+setup: build-harperjs test-harperjs test-vscode build-wp build-obsidian build-chrome-plugin
 
 # Perform full format and type checking, build all projects and run all tests. Run this before pushing your code.
-precommit: check test build-harperjs build-obsidian build-web build-wp build-firefox-plugin build-chrome-plugin
+precommit: check test build-harperjs build-obsidian build-weir-studio-embed build-wp build-firefox-plugin build-chrome-plugin
   #!/usr/bin/env bash
   set -eo pipefail
 

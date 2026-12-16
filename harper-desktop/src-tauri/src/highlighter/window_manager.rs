@@ -399,6 +399,17 @@ impl ApplicationHandler for WindowManagerApp {
         window_id: WindowId,
         event: WindowEvent,
     ) {
+        if matches!(
+            &event,
+            WindowEvent::Resized(_)
+                | WindowEvent::Moved(_)
+                | WindowEvent::ScaleFactorChanged { .. }
+        ) {
+            // Old screen-space bounds must not intercept input before the new owner frame.
+            self.render_state.invalidate_popup_bounds();
+            self.request_redraws();
+        }
+
         if let WindowEvent::Occluded(occluded) = &event {
             if *occluded {
                 self.occluded_windows.insert(window_id);
