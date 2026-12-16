@@ -1,0 +1,18 @@
+expr main (deceivingly)
+
+let message "This word has a more standard, more common synonym."
+let description "Suggests the more standard and common synonym `deceptively`."
+let kind "WordChoice"
+let becomes "deceptively"
+
+# HN
+test "Surprisingly, audit logging has been deceivingly complex for us." "Surprisingly, audit logging has been deceptively complex for us."
+
+# GH
+test "If I select text from left to right, the cursor deceivingly highlights a character that is in fact not selected." "If I select text from left to right, the cursor deceptively highlights a character that is in fact not selected."
+
+# SO
+test "But it is not a FSM (despite deceivingly having the same graphical representation)." "But it is not a FSM (despite deceptively having the same graphical representation)."
+
+# SD
+test "His programs were deceivingly simple as he learned his craft in the sixties and seventies when efficiency was very, very important" "His programs were deceptively simple as he learned his craft in the sixties and seventies when efficiency was very, very important"
