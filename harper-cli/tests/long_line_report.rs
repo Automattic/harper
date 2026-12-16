@@ -55,3 +55,49 @@ fn long_lines_keep_advice_and_are_windowed() {
         );
     }
 }
+
+/// Regression test: many multi-line lints must not widen Ariadne's label margin, even when
+/// every source line is short enough to print in full.
+#[test]
+fn many_multiline_lints_keep_output_narrow() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("prose.md");
+    let mut file = std::fs::File::create(&path).unwrap();
+
+    for i in 0..120 {
+        write!(
+            file,
+            "This is a deliberately long sentence number {i} that keeps going with many\n\
+             words so that Harper flags it as a long sentence and Ariadne has to render a\n\
+             multiline label for it in the advice report because it is quite long indeed\n\
+             and continues even further with more clauses and words until it finally ends\n\
+             here.\n\n"
+        )
+        .unwrap();
+    }
+
+    let output = harper_cli()
+        .args(["--no-color", "lint", path.to_str().unwrap()])
+        .output()
+        .unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+
+    assert!(
+        stdout.contains("Advice:"),
+        "missing Advice snippet:\n{stdout}"
+    );
+    assert!(
+        stdout.contains("LongSentences"),
+        "long sentences should be reported:\n{stdout}"
+    );
+
+    let longest = stdout
+        .lines()
+        .map(|line| line.chars().count())
+        .max()
+        .unwrap_or(0);
+    assert!(
+        longest < 250,
+        "output line too long ({longest} chars):\n{stdout}"
+    );
+}

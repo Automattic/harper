@@ -52,6 +52,20 @@ impl SourceLines {
         start..end
     }
 
+    /// Clamp `span` to the first physical line it touches.
+    ///
+    /// Ariadne gives every multi-line label its own margin column, so a file with many
+    /// multi-line lints (long sentences, unclosed quotes, ...) produces enormous indentation
+    /// even when every source line is short. Rendering the first line only keeps the label
+    /// inline; the lint message still describes the full range.
+    pub fn clamp_to_line(&self, source: &[char], span: &Span<char>) -> Span<char> {
+        let start = span.start.min(source.len());
+        let end = span.end.min(source.len()).max(start);
+        let line = self.line_of(start);
+        let line_range = self.line_range(line);
+        Span::new(start, end.min(line_range.end).max(start))
+    }
+
     /// Returns `None` if every line touched by `span` is short enough for ariadne to print in
     /// full. Otherwise, returns a bounded window of the source around `span`, with the span
     /// remapped into it and truncated edges marked with `…`.
@@ -185,6 +199,43 @@ mod tests {
             lines
                 .window_for_lint(&source, &Span::new(0, 10_000), "input.md")
                 .is_none()
+        );
+    }
+
+    #[test]
+    fn multiline_spans_clamp_to_the_first_line() {
+        let source = chars("first line\nsecond line\n");
+        let lines = SourceLines::new(&source);
+
+        assert_eq!(
+            lines.clamp_to_line(&source, &Span::new(3, 15)),
+            Span::new(3, 10)
+        );
+    }
+
+    #[test]
+    fn single_line_spans_are_unchanged() {
+        let source = chars("first line\nsecond line\n");
+        let lines = SourceLines::new(&source);
+
+        assert_eq!(
+            lines.clamp_to_line(&source, &Span::new(12, 18)),
+            Span::new(12, 18)
+        );
+    }
+
+    #[test]
+    fn clamping_handles_out_of_bounds_spans() {
+        let source = chars("first line\n");
+        let lines = SourceLines::new(&source);
+
+        assert_eq!(
+            lines.clamp_to_line(&source, &Span::new(3, 10_000)),
+            Span::new(3, 10)
+        );
+        assert_eq!(
+            lines.clamp_to_line(&source, &Span::new(10_000, 20_000)),
+            Span::new(11, 11)
         );
     }
 }

@@ -77,20 +77,20 @@ pub fn print_ariadne_report(
                 lint.message
             );
 
-            let label =
-                match source_lines.window_for_lint(source_chars, &lint.span, &input_identifier) {
-                    Some(window) => {
-                        let id = sources.insert_unique(window.id, window.text);
-                        // Keep windowed snippets after the ones rendered from the full source.
-                        Label::new((id, window.span))
-                            .with_message(message)
-                            .with_color(primary_color)
-                            .with_order(1)
-                    }
-                    None => Label::new((input_identifier.clone(), lint.span.start..lint.span.end))
+            let span = source_lines.clamp_to_line(source_chars, &lint.span);
+            let label = match source_lines.window_for_lint(source_chars, &span, &input_identifier) {
+                Some(window) => {
+                    let id = sources.insert_unique(window.id, window.text);
+                    // Keep windowed snippets after the ones rendered from the full source.
+                    Label::new((id, window.span))
                         .with_message(message)
-                        .with_color(primary_color),
-                };
+                        .with_color(primary_color)
+                        .with_order(1)
+                }
+                None => Label::new((input_identifier.clone(), span.start..span.end))
+                    .with_message(message)
+                    .with_color(primary_color),
+            };
             report_builder = report_builder.with_label(label);
         }
     }
