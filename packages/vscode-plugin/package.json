@@ -2193,6 +2193,12 @@
 					"default": true,
 					"description": "Removes filler words."
 				},
+				"harper.linters.FillingFiling": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "A collection of linters that can be run as one."
+				},
 				"harper.linters.FindFine": {
 					"scope": "resource",
 					"type": "boolean",

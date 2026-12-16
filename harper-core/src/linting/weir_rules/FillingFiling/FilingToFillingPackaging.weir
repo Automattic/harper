@@ -1,0 +1,50 @@
+# In packaging and manufacturing contexts, a machine that puts product into
+# bottles, bags, cans, or other containers is a `filling machine`, not a
+# `filing machine`. Requiring a packaging word before `filing` keeps file-shop
+# machines (saw, die, band, rotary, disc, and bench filing machines) untouched.
+expr packaging [
+    bottle, bag, can, capsule, container, liquid, powder, tube, volumetric, aseptic
+]
+expr machine [machine, machines]
+expr main <(@packaging filing @machine), filing>
+
+let message "Did you mean `filling`?"
+let description "Flags `filing machine(s)` as `filling machine(s)` when a packaging word such as bottle, bag, or liquid precedes it."
+let kind "WordChoice"
+let becomes "filling"
+let strategy "MatchCase"
+
+# True positives
+
+test "The bottle filing machine is down for maintenance." "The bottle filling machine is down for maintenance."
+test "A bag filing machine sealed each pouch." "A bag filling machine sealed each pouch."
+test "The can filing machine runs at 200 units per minute." "The can filling machine runs at 200 units per minute."
+test "The capsule filing machine was installed yesterday." "The capsule filling machine was installed yesterday."
+test "The container filing machine handles large jugs." "The container filling machine handles large jugs."
+test "The liquid filing machine dispenses juice." "The liquid filling machine dispenses juice."
+test "The powder filing machine uses a funnel." "The powder filling machine uses a funnel."
+test "The tube filing machine crimps both ends." "The tube filling machine crimps both ends."
+test "A volumetric filing machine measures every dose." "A volumetric filling machine measures every dose."
+test "The aseptic filing machine operates in a clean room." "The aseptic filling machine operates in a clean room."
+
+# Singular/plural and case preservation
+
+test "These bottle filing machines are new." "These bottle filling machines are new."
+test "Bottle Filing Machine" "Bottle Filling Machine"
+test "LIQUID FILING MACHINES ARE CERTIFIED." "LIQUID FILLING MACHINES ARE CERTIFIED."
+test "Our new powder Filing machine is faster." "Our new powder Filling machine is faster."
+
+# Guardrails and false positives
+
+allows "The filing machine is broken."
+allows "The saw filing machine needs a new blade."
+allows "A die filing machine cuts metal."
+allows "The band filing machine is in the shop."
+allows "The rotary filing machine polishes edges."
+allows "The disc filing machine is noisy."
+allows "The bench filing machine sits in the corner."
+allows "The filing cabinet is full."
+allows "The bottle filling machine works well."
+allows "The filling station is closed."
+allows "Filling Machine Co."
+allows "Filling Materials Act"

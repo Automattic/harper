@@ -1,0 +1,41 @@
+# Plural `fillings` after legal, tax, IP, or grooming contexts means `filings`.
+expr legalLead [court, bankruptcy, tax, SEC, nail]
+expr main <[
+    (@legalLead fillings),
+    # Keep the legitimate "patent filling machine(s)" phrase out of this rule.
+    (patent fillings ![machine, machines])
+], fillings>
+
+let message "Did you mean `filings`?"
+let description "Flags `fillings` where `filings` is intended after courts, bankruptcy, tax, patents, the SEC, or nail grooming."
+let kind "WordChoice"
+let becomes "filings"
+let strategy "MatchCase"
+
+# True positives
+
+test "The court fillings were sealed." "The court filings were sealed."
+test "Bankruptcy fillings rose sharply." "Bankruptcy filings rose sharply."
+test "The tax fillings are under review." "The tax filings are under review."
+test "Patent fillings climbed last quarter." "Patent filings climbed last quarter."
+test "SEC fillings are public records." "SEC filings are public records."
+test "Her nail fillings looked neat." "Her nail filings looked neat."
+test "The bankruptcy fillings were posted online." "The bankruptcy filings were posted online."
+
+# Case preservation
+
+test "Tax Fillings Due Friday" "Tax Filings Due Friday"
+test "COURT FILLINGS ARE SEALED." "COURT FILINGS ARE SEALED."
+
+# Guardrails and false positives
+
+allows "The patent filling machine is patented."
+allows "The patent filling machines run on compressed air."
+allows "The court filing was accepted."
+allows "The SEC filing is complete."
+allows "The fillings in the sandwich were sweet."
+allows "Dental fillings are covered by insurance."
+allows "The pastry fillings are made fresh."
+allows "Their patent filing was published."
+allows "She had two cavity fillings last week."
+allows "The tooth fillings were replaced."
