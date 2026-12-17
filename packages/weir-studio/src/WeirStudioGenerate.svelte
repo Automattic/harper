@@ -428,7 +428,7 @@ const rightForm =
 						<div class="flex items-end justify-between gap-3">
 							<div>
 								<div class={sectionTitle}>Names and terms ({findings.terms.length})</div>
-								<div class={sectionHelp}>Words that look deliberate. Untick any that aren't yours.</div>
+								<div class={sectionHelp}>Words that look deliberate. Deselect any that aren't yours.</div>
 							</div>
 							<button
 								class={sectionLink}
@@ -436,7 +436,7 @@ const rightForm =
 								on:click={() =>
 									(keptTerms = keptTerms.size ? new Set() : new Set(findings.terms.map(({ word }) => word)))}
 							>
-								{keptTerms.size ? 'Untick all' : 'Tick all'}
+								{keptTerms.size ? 'Deselect all' : 'Select all'}
 							</button>
 						</div>
 						<div class="grid gap-2 sm:grid-cols-2">
@@ -466,7 +466,7 @@ const rightForm =
 					<section class="space-y-3">
 						<div>
 							<div class={sectionTitle}>Possible typos ({findings.typos.length})</div>
-							<div class={sectionHelp}>These look like slips, so they are left out. Tick any you meant.</div>
+							<div class={sectionHelp}>These look like slips, so they are left out. Select any you meant.</div>
 						</div>
 						<div class="grid gap-2 sm:grid-cols-2">
 							{#each findings.typos as word (word)}
@@ -520,7 +520,7 @@ const rightForm =
 								type="button"
 								on:click={() => (keptRules = keptRules.size ? new Set() : new Set(rules.map(({ name }) => name)))}
 							>
-								{keptRules.size ? 'Untick all' : 'Tick all'}
+								{keptRules.size ? 'Deselect all' : 'Select all'}
 							</button>
 						</div>
 						<div class="space-y-2">
