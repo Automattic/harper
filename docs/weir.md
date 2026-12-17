@@ -278,6 +278,9 @@ let becomes "Google Workspace"
 let strategy "Exact"
 ```
 
+Harper skips a match when one of the rule's replacements would leave the text exactly as it is.
+This means a rule can correct nothing but capitalization: since words match regardless of case, `(west egg)` with `let becomes "West Egg"` and `let strategy "Exact"` flags `west egg`, but not `West Egg`.
+
 ## Matching Scope
 
 By default, Weir rules run on chunks, which are usually clauses split by commas and sentence-ending punctuation.
