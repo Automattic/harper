@@ -39,6 +39,7 @@ mod avoid_contractions;
 mod avoid_curses;
 mod back_in_the_day;
 mod bare_bones;
+mod bare_past_participle;
 mod barely_un;
 mod be_adjective_confusions;
 mod be_allowed;
