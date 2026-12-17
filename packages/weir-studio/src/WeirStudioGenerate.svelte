@@ -310,8 +310,8 @@ const rightForm =
 				{#if stage === 'source'}
 					<h2 class="text-2xl font-semibold text-black dark:text-white">Start with your writing</h2>
 					<p class="mt-0! text-sm text-black/60 dark:text-white/60">
-						Paste a chapter or two of your own work. Harper picks out your names, invented words and
-						spelling habits, and turns them into a Weirpack that checks the rest of your writing against them.
+						Provide a sample of your writing. This could be a chapter, an essay, or an article. Unique
+						terms and styles will be identified and turned into a set of rules.
 					</p>
 				{:else if stage === 'working'}
 					<h2 class="text-2xl font-semibold text-black dark:text-white">Reading your writing</h2>
