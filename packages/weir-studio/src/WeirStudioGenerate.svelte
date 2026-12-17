@@ -73,8 +73,6 @@ let createLinter: LinterFactory | null = null;
 
 /** The words going into the pack's dictionary. */
 let words: Term[] = [];
-/** Words that could go in: the ones taken for typos, and the ones the author removed. */
-let spareWords: Term[] = [];
 let newWord = '';
 let wordError: string | null = null;
 
@@ -91,6 +89,10 @@ $: wordCount = trimmed ? trimmed.split(/\s+/).length : 0;
 $: tooShort = trimmed.length < MIN_SOURCE_LENGTH;
 $: tooLong = trimmed.length > MAX_SOURCE_LENGTH;
 $: currentStep = stepOfStage[stage];
+// Shown in alphabetical order, so that a word is found where the author looks for it.
+$: sortedWords = [...words].sort((a, b) =>
+	a.word.localeCompare(b.word, undefined, { sensitivity: 'base' }),
+);
 
 /** May the author jump to this step from the step bar? */
 function canVisit(step: number, stage: Stage, result: GeneratedPack | null): boolean {
@@ -162,7 +164,6 @@ async function generate() {
 		generatedFrom = trimmed;
 		createLinter = linters;
 		words = generated.report.findings.terms;
-		spareWords = generated.report.findings.typos.map((word) => ({ word, partOfSpeech: 'other' }));
 		rules = generated.rules;
 		removedRules = [];
 		wordError = null;
@@ -185,12 +186,6 @@ function cancelGenerating() {
 
 function removeWord(term: Term) {
 	words = words.filter(({ word }) => word !== term.word);
-	spareWords = [...spareWords, term];
-}
-
-function restoreWord(term: Term) {
-	spareWords = spareWords.filter(({ word }) => word !== term.word);
-	words = [term, ...words];
 }
 
 function addWord() {
@@ -209,12 +204,11 @@ function addWord() {
 		return;
 	}
 
-	// One the author set aside comes back as it was. A new one that starts with a capital
-	// is taken for a name, which lets Harper correct its capitalization.
-	const spare = spareWords.find((term) => term.word === word);
-	spareWords = spareWords.filter((term) => term !== spare);
+	// A word that was found in the text comes back as it was found. A new one that starts
+	// with a capital is taken for a name, which lets Harper correct its capitalization.
+	const found = result?.report.findings.terms.find((term) => term.word === word);
 	words = [
-		spare ?? { word, partOfSpeech: word[0] === word[0].toLowerCase() ? 'other' : 'properNoun' },
+		found ?? { word, partOfSpeech: word[0] === word[0].toLowerCase() ? 'other' : 'properNoun' },
 		...words,
 	];
 	newWord = '';
@@ -310,8 +304,6 @@ const iconButton =
 /** A word is a chip: it is in the list or it is not. */
 const wordChip =
 	'flex items-center gap-1 rounded-full border border-primary-300 bg-primary-50/70 py-1 pr-1 pl-3 text-sm font-medium text-black dark:border-primary-700 dark:bg-primary-950/60 dark:text-white';
-const spareChip =
-	'flex items-center gap-1 rounded-full border border-dashed border-black/25 py-1 pr-1 pl-3 text-sm text-black/60 dark:border-white/25 dark:text-white/60';
 
 /**
  * A convention is a correction: the other forms, then the author's form. The other forms
@@ -524,7 +516,7 @@ const rightForm =
 
 					{#if words.length}
 						<ul class="flex list-none flex-wrap gap-2 pl-0!">
-							{#each words as term (term.word)}
+							{#each sortedWords as term (term.word)}
 								<li class={wordChip}>
 									{term.word}
 									<button class={iconButton} type="button" aria-label={`Remove ${term.word}`} title="Remove" on:click={() => removeWord(term)}>
@@ -536,27 +528,7 @@ const rightForm =
 					{:else}
 						<p class={emptyNote}>No words yet. Add the names and terms Harper should know.</p>
 					{/if}
-
 				</section>
-
-				{#if spareWords.length}
-					<section class="space-y-3">
-						<div>
-							<div class={sectionTitle}>Left out ({spareWords.length})</div>
-							<div class={sectionHelp}>Words that look like typos, and words you removed. Add back any you want.</div>
-						</div>
-						<ul class="flex list-none flex-wrap gap-2 pl-0!">
-							{#each spareWords as term (term.word)}
-								<li class={spareChip}>
-									{term.word}
-									<button class={iconButton} type="button" aria-label={`Add ${term.word}`} title="Add" on:click={() => restoreWord(term)}>
-										<PlusIcon className="size-3" />
-									</button>
-								</li>
-							{/each}
-						</ul>
-					</section>
-				{/if}
 			</div>
 
 			<div class={footer}>
