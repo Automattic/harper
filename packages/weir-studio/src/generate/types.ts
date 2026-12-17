@@ -48,6 +48,12 @@ export type Preference = {
 	prefer: string;
 	insteadOf: string[];
 	kind: PreferenceKind;
+	/**
+	 * The author said this themselves, in a note or by adding it by hand. The source text
+	 * is then no evidence against it: the form need not appear there, and where the other
+	 * forms do, they are the slips the author wants caught.
+	 */
+	stated?: boolean;
 };
 
 /** What the model found in the source text, after the generator checked it. */

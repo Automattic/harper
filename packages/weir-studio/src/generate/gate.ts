@@ -75,7 +75,8 @@ export async function gateRules(
 		for (const rule of loaded) {
 			const hits = lints[rule.name] ?? [];
 
-			if (hits.length) {
+			// What the author stated holds even where the source breaks it.
+			if (hits.length && !rule.preference.stated) {
 				const found = [...new Set(hits.map((hit) => hit.get_problem_text()))].slice(0, 3);
 				rejected.push({
 					name: rule.name,

@@ -86,8 +86,8 @@ test('a rule is tested with the sentence the author wrote', () => {
 		rule.source,
 		`expr main [(Storm Father), (storm-father)]
 
-let message "The source text writes this as \`Stormfather\`."
-let description "Corrects \`Storm Father\`, \`storm-father\` to \`Stormfather\`, the form the source text uses."
+let message "Write this as \`Stormfather\`."
+let description "Corrects \`Storm Father\`, \`storm-father\` to \`Stormfather\`, the form this pack's author uses."
 let kind "Spelling"
 let becomes "Stormfather"
 let strategy "Exact"

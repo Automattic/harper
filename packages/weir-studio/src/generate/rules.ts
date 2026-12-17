@@ -110,7 +110,7 @@ export function buildRule(
 	if (!isPlainPhrase(prefer)) {
 		return invalid(prefer, 'The preferred form has characters a rule cannot match.');
 	}
-	if (!source.includes(prefer)) {
+	if (!preference.stated && !source.includes(prefer)) {
 		return invalid(prefer, 'The preferred form does not appear in the source text.');
 	}
 
@@ -143,8 +143,8 @@ export function buildRule(
 	const lines = [
 		`expr main ${expression}`,
 		'',
-		`let message "The source text writes this as \`${prefer}\`."`,
-		`let description "Corrects ${listForms(insteadOf)} to \`${prefer}\`, the form the source text uses."`,
+		`let message "Write this as \`${prefer}\`."`,
+		`let description "Corrects ${listForms(insteadOf)} to \`${prefer}\`, the form this pack's author uses."`,
 		`let kind "${LINT_KINDS[kind]}"`,
 		`let becomes "${prefer}"`,
 		`let strategy "${exact ? 'Exact' : 'MatchCase'}"`,

@@ -24,6 +24,11 @@ const DIALECTS = [
 
 export type GenerateOptions = {
 	source: string;
+	/**
+	 * What the author wants known about their writing that the source may not show. The
+	 * model reads it with the source, and a preference it states is kept on the author's word.
+	 */
+	notes?: string;
 	provider: InferenceProvider;
 	createLinter: LinterFactory;
 	/** The pack's manifest. Harper requires `author`, `version`, `description` and `license`. */
@@ -56,8 +61,6 @@ export type GeneratedPack = {
 	files: Map<string, string>;
 	/** The rules in the pack, for showing the author what each one does. */
 	rules: GeneratedRule[];
-	/** The words Harper did not know, each with a sentence that uses it. */
-	unknownWords: UnknownWord[];
 	report: GenerateReport;
 };
 
@@ -120,6 +123,7 @@ async function countLints(
  */
 export async function generateWeirpack(options: GenerateOptions): Promise<GeneratedPack> {
 	const { source, provider, createLinter, manifest } = options;
+	const notes = options.notes?.trim() ?? '';
 	const lintOptions = options.lintOptions ?? {};
 	const progress = options.onProgress ?? (() => {});
 
@@ -128,13 +132,28 @@ export async function generateWeirpack(options: GenerateOptions): Promise<Genera
 	const dialectName = Dialect[prepass.dialect];
 
 	progress('Asking the language model what is particular to the text.');
-	const findings = await extractFindings(
+	// A word in the note may join the dictionary on the same terms as one in the source:
+	// Harper must not know it, and the model must take it for the author's.
+	const noteWords: UnknownWord[] = notes
+		? (await runPrepass(notes, createLinter, [prepass.dialect])).unknownWords
+		: [];
+
+	const found = await extractFindings(
 		source,
 		prepass.unknownWords,
 		dialectName,
 		provider,
 		(done, total) => progress(`The model has read part ${done} of ${total}.`),
+		notes,
+		noteWords,
 	);
+	const findings: Findings = {
+		...found,
+		preferences: found.preferences.map((preference) => ({
+			...preference,
+			stated: notes.includes(preference.prefer),
+		})),
+	};
 
 	progress('Writing and testing rules.');
 	const taken = new Set<string>();
@@ -155,7 +174,6 @@ export async function generateWeirpack(options: GenerateOptions): Promise<Genera
 	return {
 		files,
 		rules: gate.passed,
-		unknownWords: prepass.unknownWords,
 		report: {
 			dialect: dialectName,
 			unknownWords: prepass.unknownWords.length,
