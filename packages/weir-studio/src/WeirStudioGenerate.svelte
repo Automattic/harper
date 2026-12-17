@@ -489,15 +489,7 @@ const rightForm =
 				<Button color="white" size="md" className={studioSecondaryButton} on:click={cancelGenerating}>Cancel</Button>
 			</div>
 		{:else if stage === 'words' && result}
-			{@const { lintsBefore, lintsAfter, dialect } = result.report}
-
 			<div class={body}>
-				<div class="rounded-lg border border-black/10 bg-[#fef4e7]/60 px-4 py-3 text-sm text-black/80 dark:border-white/10 dark:bg-white/5 dark:text-white/80">
-					Harper read this as {dialect} English and flagged {lintsBefore.total.toLocaleString()}
-					{lintsBefore.total === 1 ? 'thing' : 'things'} in it. With everything it found for your
-					pack, it flags {lintsAfter.total.toLocaleString()}.
-				</div>
-
 				<section class="space-y-3">
 					<div class={sectionTitle}>In your dictionary ({words.length})</div>
 					<form class={addForm} on:submit|preventDefault={addWord}>
