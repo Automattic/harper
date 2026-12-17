@@ -8,9 +8,13 @@ const MAX_LINE_LEN: usize = 150;
 
 /// A bounded slice of a document's source that ariadne can render without wrapping.
 pub struct LintWindow {
-    /// Source identifier, carrying the lint's real `file:line:col` location.
+    /// Source identifier, unique within one report.
+    ///
+    /// This must not carry a location: ariadne appends `line:col` to whatever it is given,
+    /// so embedding one here prints the location twice (`file.md:2:9:2:9`).
     pub id: String,
-    /// The slice text, with `…` marking truncated edges.
+    /// The slice text, with `…` marking truncated edges and newlines making its line
+    /// numbers absolute (see [`SourceLines::window_for_lint`]).
     pub text: String,
     /// The lint span, remapped into `text`.
     pub span: Range<usize>,
@@ -69,6 +73,11 @@ impl SourceLines {
     /// Returns `None` if every line touched by `span` is short enough for ariadne to print in
     /// full. Otherwise, returns a bounded window of the source around `span`, with the span
     /// remapped into it and truncated edges marked with `…`.
+    ///
+    /// The window is padded with `line` leading newlines so that ariadne prints the lint's
+    /// real location: it derives the header's `line:col` and the body gutter alike from the
+    /// snippet's own line index, ignoring `display_line_offset` for the gutter
+    /// (`ariadne 0.6.0`, `write.rs:339`).
     pub fn window_for_lint(
         &self,
         source: &[char],
@@ -98,7 +107,9 @@ impl SourceLines {
         let prefix = window_start > 0 && source[window_start - 1] != '\n';
         let suffix = window_end < source.len() && source[window_end] != '\n';
 
-        let mut text = String::with_capacity(window_end - window_start + 2);
+        let line = self.line_of(window_start);
+        let mut text = String::with_capacity(line + window_end - window_start + 2);
+        text.extend(std::iter::repeat_n('\n', line));
         if prefix {
             text.push('…');
         }
@@ -107,16 +118,16 @@ impl SourceLines {
             text.push('…');
         }
 
-        let prefix_len = usize::from(prefix);
+        let prefix_len = line + usize::from(prefix);
         let source_len = window_end - window_start;
         let remap = |index: usize| {
             (index.saturating_sub(window_start) + prefix_len).min(prefix_len + source_len)
         };
 
-        let line = self.line_of(start);
-        let col = start - self.line_range(line).start;
         Some(LintWindow {
-            id: format!("{identifier}:{}:{}", line + 1, col + 1),
+            // Bare identifier: ariadne appends `line:col` itself, and the caller
+            // disambiguates repeats with a `#n` suffix.
+            id: identifier.to_owned(),
             text,
             span: remap(start)..remap(end),
         })
@@ -176,7 +187,35 @@ mod tests {
             window_chars[window.span.clone()].iter().collect::<String>(),
             "an test"
         );
-        assert_eq!(window.id, "input.md:1:402");
+        assert_eq!(window.id, "input.md");
+    }
+
+    #[test]
+    fn windows_on_later_lines_are_padded_to_keep_line_numbers_absolute() {
+        let mut text = "first line\n".to_owned();
+        text.push_str(&"a".repeat(400));
+        text.push_str(" an test ");
+        text.push_str(&"b".repeat(400));
+        let source = chars(&text);
+        let lines = SourceLines::new(&source);
+        let lint_start = 401 + 11;
+        let lint_end = lint_start + "an test".len();
+
+        let window = lines
+            .window_for_lint(&source, &Span::new(lint_start, lint_end), "input.md")
+            .expect("a lint on a long line should be windowed");
+
+        assert_eq!(window.text.chars().take(2).collect::<String>(), "\n…");
+        let window_chars: Vec<char> = window.text.chars().collect();
+        let rendered: String = window_chars[window.span.clone()].iter().collect();
+        assert_eq!(rendered, "an test");
+        assert_eq!(
+            window_chars[..window.span.start]
+                .iter()
+                .filter(|&&c| c == '\n')
+                .count(),
+            1
+        );
     }
 
     #[test]

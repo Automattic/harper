@@ -16,12 +16,16 @@ impl ReportSources {
         Self(HashMap::new())
     }
 
+    /// Registers `source` under `id`, which ariadne will print as `id:line:col`.
     fn insert(&mut self, id: String, text: String) {
         self.0.insert(id, Source::from(text));
     }
 
     /// Registers `source` under `id`, disambiguating if that identifier was already taken,
     /// and returns the identifier to use in the label.
+    ///
+    /// The suffix goes on the bare identifier, before ariadne appends the location, so a
+    /// duplicate reads `file.md#2:12:1` rather than `file.md:12:1#2`.
     fn insert_unique(&mut self, id: String, text: String) -> String {
         let mut unique = id.clone();
         let mut n = 1;
