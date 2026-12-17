@@ -39,7 +39,7 @@ Second, list the author's preferences: places where the author consistently writ
 Each preference becomes a find-and-replace rule that matches the other forms anywhere in the author's writing, ignoring capitalization. That limits what is worth listing:
 
 - List a form only if replacing it with the author's form is right every time, in any sentence. Leave out anything that depends on meaning or context.
-- A form that differs from the author's only in capitalization cannot be matched. Leave those out. The dictionary already corrects the capitalization of names.
+- A form may differ from the author's only in capitalization when the author's form has capitals that a writer could drop ("the Shattered Plains", not "the shattered plains"; "OK", not "ok"). Do not list this for a single word from the unknown words list, because the dictionary already corrects the capitalization of names. Do not list a preference for lowercase over capitals, because the rule would also lower the first word of a sentence.
 - If the author uses both forms in the excerpt, it is not a consistent preference. Leave it out.
 - Harper already knows the standard spellings of the dialect it is set to, so leave those out too.
 - Forms may contain only letters, digits, spaces, hyphens, apostrophes and periods.

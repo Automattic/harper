@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { LocalLinter } from 'harper.js';
 import { binary } from 'harper.js/binary';
 import { chunkSource, mergeAnswers, readAnswer } from '../src/generate/extract.ts';
+import { gateRules } from '../src/generate/gate.ts';
 import { generateWeirpack } from '../src/generate/generate.ts';
 import { sentenceAround } from '../src/generate/prepass.ts';
 import { buildDictionary, buildRule } from '../src/generate/rules.ts';
@@ -107,6 +108,33 @@ test('a lowercase form keeps the case of what it replaces', () => {
 	assert.match(rule.source, /let strategy "MatchCase"/);
 });
 
+test('a form with capitals can correct other capitals of the same words', async () => {
+	const rule = buildRule(
+		{
+			prefer: 'Shattered Plains',
+			insteadOf: ['shattered plains', 'Shattered plains'],
+			kind: 'capitalization',
+		},
+		story,
+		new Set(),
+	);
+
+	assert.ok('source' in rule);
+	// The two forms are the same words, so they are one expression.
+	assert.match(rule.source, /expr main \(shattered plains\)\n/);
+	assert.match(rule.source, /let strategy "Exact"/);
+	assert.match(rule.source, /let kind "Capitalization"/);
+	assert.match(
+		rule.source,
+		/test "Kaladin walked toward the Shattered plains\." "Kaladin walked toward the Shattered Plains\."/,
+	);
+
+	// Its own tests pass, and it leaves the author's capitals alone.
+	const { passed, rejected } = await gateRules([rule], story, createLinter);
+	assert.deepEqual(rejected, []);
+	assert.equal(passed.length, 1);
+});
+
 test('rule names do not collide', () => {
 	const taken = new Set<string>();
 	const first = buildRule(prefer('Shattered Plains', 'Shatterplains'), story, taken);
@@ -118,8 +146,8 @@ test('rule names do not collide', () => {
 
 test('a preference no rule can express is turned down', () => {
 	const reasons = [
-		// Weir ignores case, so this rule would match its own correction.
-		prefer('Stormfather', 'stormfather'),
+		// Lowering capitals would also lower them at the start of a sentence.
+		prefer('toward', 'Toward'),
 		// Nothing in the source backs this up.
 		prefer('Dalinar', 'Dalinor'),
 		// A comma would end the alternative it sits in.

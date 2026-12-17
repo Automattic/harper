@@ -117,19 +117,30 @@ export function buildRule(
 	// A lowercase form is replaced in the case of what it replaces, so that it can start a
 	// sentence. A form with capitals, such as a name, is always written exactly.
 	const exact = prefer !== prefer.toLowerCase();
+	const sameWords = (form: string) => form.toLowerCase() === prefer.toLowerCase();
 
+	const candidates = preference.insteadOf
+		.map((form) => form.trim().replace(/\s+/g, ' '))
+		.filter((form) => isPlainPhrase(form) && form !== prefer);
+
+	// Weir ignores case when it matches, and passes over text that is already written as
+	// the replacement. So an exact rule can correct the capitals of its own words, and a
+	// rule that follows the case of what it replaces cannot.
 	const insteadOf = [
 		...new Set(
-			preference.insteadOf
-				.map((form) => form.trim().replace(/\s+/g, ' '))
+			candidates
 				.map((form) => (exact ? form : form.toLowerCase()))
-				// Weir ignores case, so a form that differs only in case would match the fix itself.
-				.filter((form) => isPlainPhrase(form) && form.toLowerCase() !== prefer.toLowerCase()),
+				.filter((form) => exact || !sameWords(form)),
 		),
 	];
 
 	if (!insteadOf.length) {
-		return invalid(prefer, 'None of the other forms can be matched by a rule.');
+		return invalid(
+			prefer,
+			candidates.some(sameWords)
+				? 'A rule cannot lower capitals, because it would also lower them at the start of a sentence.'
+				: 'None of the other forms can be matched by a rule.',
+		);
 	}
 
 	const example = findExamples(source, prefer)[0] ?? `They wrote ${prefer} again.`;
@@ -137,7 +148,12 @@ export function buildRule(
 		.slice(0, MAX_TESTS)
 		.map((form) => `test "${example.replace(wholePhrase(prefer), form)}" "${example}"`);
 
-	const alternatives = insteadOf.map((form) => `(${form})`);
+	// Forms that differ only in their capitals are one expression to Weir.
+	const matched = insteadOf.filter(
+		(form, index) =>
+			insteadOf.findIndex((other) => other.toLowerCase() === form.toLowerCase()) === index,
+	);
+	const alternatives = matched.map((form) => `(${form})`);
 	const expression = alternatives.length === 1 ? alternatives[0] : `[${alternatives.join(', ')}]`;
 
 	const lines = [

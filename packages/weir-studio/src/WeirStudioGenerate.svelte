@@ -244,19 +244,16 @@ async function addConvention() {
 		conventionError = 'Give the form you write, and at least one form to correct.';
 		return;
 	}
-	if (insteadOf.every((form) => form.toLowerCase() === prefer.toLowerCase())) {
-		conventionError =
-			'A rule cannot correct capitalization alone yet. The forms must differ in more than their capitals.';
-		return;
-	}
-
 	addingConvention = true;
 
 	try {
 		const taken = new Set([...rules, ...removedRules].map(({ name }) => name));
-		const kind: PreferenceKind = insteadOf.every((form) => bare(form) === bare(prefer))
-			? 'hyphenation'
-			: 'wordChoice';
+		const sameWords = (form: string) => form.toLowerCase() === prefer.toLowerCase();
+		const kind: PreferenceKind = insteadOf.every(sameWords)
+			? 'capitalization'
+			: insteadOf.every((form) => bare(form) === bare(prefer))
+				? 'hyphenation'
+				: 'wordChoice';
 		const built = buildRule({ prefer, insteadOf, kind, stated: true }, generatedFrom, taken);
 
 		// The author's own rule is tested like any other before it joins the pack.
