@@ -318,7 +318,7 @@ const rightForm =
 </script>
 
 <div class="absolute inset-0 z-30 flex items-center justify-center bg-[#fef4e7]/95 dark:bg-black/90">
-	<Card className="flex max-h-[92vh] w-[min(780px,94vw)] flex-col overflow-hidden border-black/10 bg-white/95 p-0! dark:border-white/10 dark:bg-[#1c1a16]/95">
+	<Card className="flex h-[min(820px,92vh)] w-[min(780px,94vw)] flex-col overflow-hidden border-black/10 bg-white/95 p-0! dark:border-white/10 dark:bg-[#1c1a16]/95">
 		<div class="space-y-5 px-8 pt-8 pb-4">
 			<div class="text-xs font-semibold uppercase tracking-[0.25em] text-black/50 dark:text-white/50">
 				Weir Studio · Generate a Weirpack
