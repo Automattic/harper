@@ -1,7 +1,10 @@
 use crate::{
-    CharStringExt, Lint, Token, TokenStringExt,
-    expr::{Expr, Repeating, SequenceExpr, SpelledNumberExpr},
-    linting::{ExprLinter, LintKind, Suggestion, expr_linter::Chunk},
+    CharStringExt, Lint, Token, TokenKind, TokenStringExt,
+    expr::{Expr, SequenceExpr, SpelledNumberExpr},
+    linting::{
+        ExprLinter, LintKind, Suggestion,
+        expr_linter::{Chunk, find_the_only_token_index_matching},
+    },
 };
 
 /// Head nouns that form a fixed compound with `straight`, such as a "straight flush" in poker.
@@ -14,6 +17,14 @@ const COMPOUNDS: &[&str] = &[
 /// Words that can't be part of the noun phrase between `straight` and `in a row`.
 /// `in` would run into `in a row` itself and the conjunctions join two separate requirements.
 const NOT_IN_NOUN_PHRASE: &[&str] = &["in", "and", "or", "nor", "but", "vs"];
+
+/// Token kinds that can be part of the noun phrase being counted.
+const NP_WORD_KINDS: &[fn(&TokenKind) -> bool] = &[
+    TokenKind::is_np_member,
+    TokenKind::is_noun,
+    TokenKind::is_adjective,
+    TokenKind::is_oov,
+];
 
 pub struct StraightInARow {
     expr: SequenceExpr,
@@ -50,6 +61,9 @@ impl Default for StraightInARow {
             "eightieth",
             "ninetieth",
             "hundredth",
+            "thousandth",
+            "millionth",
+            "billionth",
             "nth",
             "umpteenth",
         ]);
@@ -66,17 +80,12 @@ impl Default for StraightInARow {
 
         // A word that can be part of the noun phrase being counted: "wins", "3s",
         // "conference shutout", "big wins"...
-        let np_word = |t: &Token, s: &[char]| {
-            let k = &t.kind;
-            (k.is_np_member() || k.is_noun() || k.is_adjective() || k.is_oov())
-                && !t.get_ch(s).eq_any_ignore_ascii_case_str(NOT_IN_NOUN_PHRASE)
-        };
+        let np_word =
+            || SequenceExpr::default().then_kind_any_except(NP_WORD_KINDS, NOT_IN_NOUN_PHRASE);
 
         // The noun phrase is optional: "lost 16 straight in a row".
-        let noun_phrase = SequenceExpr::with(np_word).then_optional(Repeating::new(
-            Box::new(SequenceExpr::default().t_ws().then(np_word)),
-            1,
-        ));
+        let noun_phrase =
+            np_word().then_zero_or_more(SequenceExpr::default().t_ws().then(np_word()));
 
         Self {
             expr: SequenceExpr::with(count)
@@ -98,17 +107,19 @@ impl ExprLinter for StraightInARow {
 
     fn match_to_lint(&self, toks: &[Token], src: &[char]) -> Option<Lint> {
         // The count can be more than one token ("twenty one"), so find `straight` by its text.
-        let straight_idx = toks.iter().position(|t| t.get_ch(src).eq_str("straight"))?;
+        let straight_idx =
+            find_the_only_token_index_matching(toks, src, |t, s| t.get_ch(s).eq_str("straight"))?;
 
         // Every match ends with the five tokens of `in a row`: in, ws, a, ws, row.
         let in_a_row_idx = toks.len() - 5;
 
-        // Everything between `straight` and `in a row`, trimmed of whitespace.
-        let noun_phrase = &toks[straight_idx + 1..in_a_row_idx - 1];
-        let noun_phrase = noun_phrase.get(1..).unwrap_or_default();
-
-        if let Some(first) = noun_phrase.first()
-            && first.get_ch(src).eq_any_ignore_ascii_case_str(COMPOUNDS)
+        // Without a noun phrase the match is `straight`, ws, `in a row`, so the first word
+        // of the noun phrase, if there is one, sits two tokens after `straight`.
+        let noun_phrase_start = straight_idx + 2;
+        if noun_phrase_start < in_a_row_idx
+            && toks[noun_phrase_start]
+                .get_ch(src)
+                .eq_any_ignore_ascii_case_str(COMPOUNDS)
         {
             return None;
         }
@@ -202,6 +213,19 @@ mod tests {
             &[
                 "decline for the third year in a row",
                 "decline for the third straight year",
+            ],
+            &[],
+        );
+    }
+
+    #[test]
+    fn ordinal_word_large() {
+        assert_good_and_bad_suggestions(
+            "I told him for the thousandth straight time in a row",
+            StraightInARow::default(),
+            &[
+                "I told him for the thousandth time in a row",
+                "I told him for the thousandth straight time",
             ],
             &[],
         );
