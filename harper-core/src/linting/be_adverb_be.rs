@@ -23,7 +23,7 @@ impl Default for BeAdverbBe {
 impl ExprLinter for BeAdverbBe {
     type Unit = Chunk;
 
-    fn match_to_lint(&self, matched_tokens: &[Token], source: &[char]) -> Option<Lint> {
+    fn match_to_lint(&self, matched_tokens: &[Token], _source: &[char]) -> Option<Lint> {
         Some(Lint {
             span: matched_tokens.get(0..=1)?.span()?,
             lint_kind: LintKind::Redundancy,
