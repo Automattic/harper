@@ -1552,8 +1552,8 @@
 # N🅪Sg/VB+ VP/J    R     NSg/VB/J NPr/J/R/P D   N🅪Sg/VB+ .
 >
 #
-> “ And  yet      what   a    dear      little      puppy   it       was  ! ” said Alice , as    she  leant against a
-# . VB/C NSg/VB/C NSg/I+ D/P+ NSg/VB/J+ NPr/I/J/Dq+ NSg/VB+ NSg/ISg+ VLPt . . VP/J NPr+  . R/C/P ISg+ ?     C/P     D/P
+> “ And  yet      what   a    dear      little      puppy   it       was  ! ” said Alice , as    she  leant   against a
+# . VB/C NSg/VB/C NSg/I+ D/P+ NSg/VB/J+ NPr/I/J/Dq+ NSg/VB+ NSg/ISg+ VLPt . . VP/J NPr+  . R/C/P ISg+ VP/Comm C/P     D/P
 > buttercup to rest   herself , and  fanned herself with one     of the leaves  : “ I       should
 # NSg       P  NSg/VB ISg+    . VB/C VP     ISg+    P    NSg/I/J P  D   NPl/V3+ . . ISg/#r+ VXB
 > have    liked teaching   it       tricks  very much         , if    — if    I’d only  been   the right    size     to

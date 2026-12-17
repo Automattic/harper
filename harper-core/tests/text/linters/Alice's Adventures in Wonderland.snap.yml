@@ -1207,18 +1207,6 @@ Message: |
 
 
 
-Lint:    Spelling (32 priority)
-Message: |
-     777 | “And yet what a dear little puppy it was!” said Alice, as she leant against a
-         |                                                               ^~~~~ Did you mean to spell `leant` this way?
-     778 | buttercup to rest herself, and fanned herself with one of the leaves: “I should
-Suggest:
-  - Replace with: “leans”
-  - Replace with: “lent”
-  - Replace with: “meant”
-
-
-
 Lint:    Readability (127 priority)
 Message: |
      786 | the right thing to eat or drink under the circumstances. There was a large
