@@ -18,8 +18,8 @@
 #
 > “ Whenever you    feel     like         criticising   any     one      , ” he       told me       , “ just remember that
 # . C        ISgPl+ NSg/I/VB NSg/VB/J/C/P Nᴹ/Vg/J/Au/Br I/R/Dq+ NSg/I/J+ . . NPr/ISg+ VP   NPr/ISg+ . . J/R  NSg/VB   I/C/Ddem
-> all          the people in        this    world   haven’t had the advantages that      you’ve had . ”
-# NSg/I/J/C/Dq D   NPl/VB NPr/J/R/P I/Ddem+ NSg/VB+ VXB     VP  D+  NPl/V3+    I/C/Ddem+ K      VP  . .
+> all          the people   in        this    world   haven’t had the advantages that      you’ve had . ”
+# NSg/I/J/C/Dq D   NSgPl/VB NPr/J/R/P I/Ddem+ NSg/VB+ VXB     VP  D+  NPl/V3+    I/C/Ddem+ K      VP  . .
 >
 #
 > He       didn’t say    any    more         , but     we’ve always been   unusually communicative in        a
@@ -94,8 +94,8 @@
 # NPl/V3+ VB/C NPr/VB/J/P . VP/J   NPl      P  NPl+ .
 >
 #
-> My  family  have    been   prominent , well       - to - do  people in        this   Middle   Western city for
-# D$+ N🅪Sg/J+ NSg/VXB VLPp/B NSg/J     . NSg/VB/J/R . P  . VXB NPl/VB NPr/J/R/P I/Ddem NSg/VB/J NPr/J   NSg  R/C/P
+> My  family  have    been   prominent , well       - to - do  people   in        this   Middle   Western city for
+# D$+ N🅪Sg/J+ NSg/VXB VLPp/B NSg/J     . NSg/VB/J/R . P  . VXB NSgPl/VB NPr/J/R/P I/Ddem NSg/VB/J NPr/J   NSg  R/C/P
 > three generations . The Carraways are something of a   clan , and  we   have    a
 # NSg+  NPl+        . D   ?         VLB NSg/I/J   P  D/P NSg+ . VB/C IPl+ NSg/VXB D/P
 > tradition that      we’re descended from the Dukes  of Buccleuch , but     the actual
@@ -287,7 +287,7 @@
 > Why    they came      East   I       don’t know . They had spent a   year in        France for   no
 # NSg/VB IPl+ NSg/VPt/P NPr/J+ ISg/#r+ VXB   VB   . IPl+ VP  VP/J  D/P NSg+ NPr/J/R/P NPr+   R/C/P NSg/Dq/P+
 > particular reason   , and  then      drifted here and  there unrestfully wherever people
-# NSg/J+     N🅪Sg/VB+ . VB/C NSg/J/R/C VP/J    R    VB/C R+    R           C        NPl/VB+
+# NSg/J+     N🅪Sg/VB+ . VB/C NSg/J/R/C VP/J    R    VB/C R+    R           C        NSgPl/VB+
 > played polo  and  were rich     together . This    was  a   permanent move   , said Daisy over
 # VP/J   NPrᴹ+ VB/C VLPt NPr/VB/J J        . I/Ddem+ VLPt D/P NSg/J     NSg/VB . VP/J NPr+  NSg/J/P
 > the telephone , but     I       didn’t believe it       — I       had no       sight    into Daisy’s heart    , but     I
@@ -342,8 +342,8 @@
 # ISg/D$+ Nᴹ/Vg/J  N🅪Sg/VB+ . D/P NSg/VB/J NSg/J NSg/J . VP/J  P  D   NSg/VB+    P
 > fractiousness he       conveyed . There was  a   touch   of paternal contempt in        it       , even
 # NSg           NPr/ISg+ VP/J     . R+    VLPt D/P N🅪Sg/VB P  J        Nᴹ       NPr/J/R/P NSg/ISg+ . NSg/VB/J/R
-> toward people  he       liked — and  there were men  at    New    Haven   who    had hated his     guts    .
-# J/P    NPl/VB+ NPr/ISg+ VP/J  . VB/C R+    VLPt NPl+ NSg/P NSg/J+ NSg/VB+ NPr/I+ VP  VP/J  ISg/D$+ NPl/V3+ .
+> toward people    he       liked — and  there were men  at    New    Haven   who    had hated his     guts    .
+# J/P    NSgPl/VB+ NPr/ISg+ VP/J  . VB/C R+    VLPt NPl+ NSg/P NSg/J+ NSg/VB+ NPr/I+ VP  VP/J  ISg/D$+ NPl/V3+ .
 >
 #
 > “ Now       , don’t think  my  opinion on  these  matters is  final    , ” he       seemed to say    , “ just
@@ -446,8 +446,8 @@
 # ISg+ NSg/I/J/R/C NSg/I/J/R/Dq VP/J   P  NSg/VB . I/C/Ddem+ VLPt D/P NSg/J ISg+ VP  . ISg+ VP/J   NPr/J/R/P D/P NSg/VB I/C/Ddem
 > the surname of the balancing girl    was  Baker . ( I’ve heard it       said that     Daisy’s
 # D   NSg/VB  P  D   Nᴹ/Vg/J+  NSg/VB+ VLPt NPr+  . . K    VP/J  NSg/ISg+ VP/J I/C/Ddem NPr$
-> murmur was  only  to make   people  lean     toward her     ; an  irrelevant criticism that
-# NSg/VB VLPt J/R/C P  NSg/VB NPl/VB+ NPr/VB/J J/P    ISg/D$+ . D/P J          N🅪Sg+     I/C/Ddem+
+> murmur was  only  to make   people    lean     toward her     ; an  irrelevant criticism that
+# NSg/VB VLPt J/R/C P  NSg/VB NSgPl/VB+ NPr/VB/J J/P    ISg/D$+ . D/P J          N🅪Sg+     I/C/Ddem+
 > made it       no       less    charming . )
 # VP   NSg/ISg+ NSg/Dq/P J/R/C/P Nᴹ/Vg/J  . .
 >
@@ -484,8 +484,8 @@
 #
 > I       told her     how   I       had stopped off        in        Chicago for   a    day     on  my  way    East   , and  how   a
 # ISg/#r+ VP   ISg/D$+ NSg/C ISg/#r+ VP  VP/J    NSg/VB/J/P NPr/J/R/P NPr+    R/C/P D/P+ NPr🅪Sg+ J/P D$+ NSg/J+ NPr/J+ . VB/C NSg/C D/P+
-> dozen people  had sent   their love      through me       .
-# NSg+  NPl/VB+ VP  NSg/VP D$+   NPr🅪Sg/VB J/P     NPr/ISg+ .
+> dozen people    had sent   their love      through me       .
+# NSg+  NSgPl/VB+ VP  NSg/VP D$+   NPr🅪Sg/VB J/P     NPr/ISg+ .
 >
 #
 > “ Do  they miss   me       ? ” she  cried ecstatically .
@@ -666,8 +666,8 @@
 #
 > “ All          right    , ” said Daisy . ‘ ‘ What’ll we   plan    ? ” She  turned to me       helplessly : ‘ ‘ What
 # . NSg/I/J/C/Dq NPr/VB/J . . VP/J NPr+  . . . K       IPl+ NSg/VB+ . . ISg+ VP/J   P  NPr/ISg+ R          . . . NSg/I+
-> do  people  plan    ? ”
-# VXB NPl/VB+ NSg/VB+ . .
+> do  people    plan    ? ”
+# VXB NSgPl/VB+ NSg/VB+ . .
 >
 #
 > Before I       could answer her     eyes    fastened with an  awed expression on  her     little
@@ -812,8 +812,8 @@
 #
 > “ Well       , he       wasn’t always a   butler ; he       used to be       the silver   polisher for   some
 # . NSg/VB/J/R . NPr/ISg+ VPt    R      D/P NPr/VB . NPr/ISg+ VP/J P  NSg/VLXB D   Nᴹ/VB/J+ NSg      R/C/P I/J/R/Dq
-> people  in        New   York that      had a   silver   service  for   two hundred people  . He       had to
-# NPl/VB+ NPr/J/R/P NSg/J NPr+ I/C/Ddem+ VP  D/P Nᴹ/VB/J+ N🅪Sg/VB+ R/C/P NSg NSg     NPl/VB+ . NPr/ISg+ VP  P
+> people    in        New   York that      had a   silver   service  for   two hundred people    . He       had to
+# NSgPl/VB+ NPr/J/R/P NSg/J NPr+ I/C/Ddem+ VP  D/P Nᴹ/VB/J+ N🅪Sg/VB+ R/C/P NSg NSg     NSgPl/VB+ . NPr/ISg+ VP  P
 > polish   it       from morning    till       night    , until finally it       began to affect his     nose    — — — ”
 # NSg/VB/J NSg/ISg+ P    N🅪Sg/Vg/J+ NSg/VB/C/P N🅪Sg/VB+ . C/P   R       NSg/ISg+ VPt   P  NSg/VB ISg/D$+ NSg/VB+ . . . .
 >
@@ -1040,8 +1040,8 @@
 #
 > “ You    see    I       think  everything’s terrible anyhow , ” she  went on  in        a   convinced way    .
 # . ISgPl+ NSg/VB ISg/#r+ NSg/VB NSg$         J        R      . . ISg+ VPt  J/P NPr/J/R/P D/P VP/J      NSg/J+ .
-> “ Everybody thinks so          — the most         advanced people  . And  I       know . I’ve been   everywhere
-# . NSg/I+    NPl/V3 NSg/I/J/R/C . D   NSg/I/J/R/Dq VP/J+    NPl/VB+ . VB/C ISg/#r+ VB   . K    VLPp/B Nᴹ/R
+> “ Everybody thinks so          — the most         advanced people    . And  I       know . I’ve been   everywhere
+# . NSg/I+    NPl/V3 NSg/I/J/R/C . D   NSg/I/J/R/Dq VP/J+    NSgPl/VB+ . VB/C ISg/#r+ VB   . K    VLPp/B Nᴹ/R
 > and  seen    everything and  done      everything . ” Her     eyes    flashed around her     in        a
 # VB/C NSg/VPp NSg/I/VB+  VB/C NSg/VPp/J NSg/I/VB+  . . ISg/D$+ NPl/V3+ VP/J    J/P    ISg/D$+ NPr/J/R/P D/P
 > defiant way    , rather like         Tom’s , and  she  laughed with thrilling scorn   .
@@ -1222,8 +1222,8 @@
 #
 > “ But     we   heard it       , ” insisted Daisy , surprising me       by opening   up         again in        a
 # . NSg/C/P IPl+ VP/J  NSg/ISg+ . . VP/J     NPr+  . Nᴹ/Vg/J    NPr/ISg+ P  N🅪Sg/Vg/J NSg/VB/J/P R     NPr/J/R/P D/P+
-> flower  - like         way    . “ We   heard it       from three people  , so          it       must    be       true     . ”
-# NSg/VB+ . NSg/VB/J/C/P NSg/J+ . . IPl+ VP/J  NSg/ISg+ P    NSg+  NPl/VB+ . NSg/I/J/R/C NSg/ISg+ NSg/VXB NSg/VLXB NSg/VB/J . .
+> flower  - like         way    . “ We   heard it       from three people    , so          it       must    be       true     . ”
+# NSg/VB+ . NSg/VB/J/C/P NSg/J+ . . IPl+ VP/J  NSg/ISg+ P    NSg+  NSgPl/VB+ . NSg/I/J/R/C NSg/ISg+ NSg/VXB NSg/VLXB NSg/VB/J . .
 >
 #
 > Of course  I       knew what   they were referring to , but     I       wasn’t even       vaguely engaged .
@@ -1654,8 +1654,8 @@
 #
 > “ Come       on  , ” she  urged . “ I'll telephone my  sister  Catherine . She’s said to be       very
 # . NSg/VBPp/P J/P . . ISg+ VP/J  . . K    NSg/VB+   D$+ NSg/VB+ NPr+      . K     VP/J P  NSg/VLXB J/R
-> beautiful by people  who    ought     to know . ”
-# NSg/J     P  NPl/VB+ NPr/I+ NSg/I/VXB P  VB   . .
+> beautiful by people    who    ought     to know . ”
+# NSg/J     P  NSgPl/VB+ NPr/I+ NSg/I/VXB P  VB   . .
 >
 #
 > “ Well       , I’d like         to , but     — ”
@@ -1714,8 +1714,8 @@
 # NSg/I/J/R/C NSg/I/VB+  I/C/Ddem+ VP/J     V3  D/P NSg/VB/J . NSg/J NSg/VB/J NSg/J/P NSg/ISg+ . C        C/P   P
 > eight o’clock the apartment was  full     of cheerful sun     . Sitting  on  Tom’s lap       Mrs  .
 # NSg/J R       D+  NSg+      VLPt NSg/VB/J P  J+       NPr/VB+ . NSg/Vg/J J/P NPr$  NSg/VB/J+ NPl+ .
-> Wilson called up         several people  on  the telephone ; then      there were no        cigarettes ,
-# NPr+   VP/J   NSg/VB/J/P J/Dq    NPl/VB+ J/P D+  NSg/VB+   . NSg/J/R/C R+    VLPt NSg/Dq/P+ NPl/V3+    .
+> Wilson called up         several people    on  the telephone ; then      there were no        cigarettes ,
+# NPr+   VP/J   NSg/VB/J/P J/Dq    NSgPl/VB+ J/P D+  NSg/VB+   . NSg/J/R/C R+    VLPt NSg/Dq/P+ NPl/V3+    .
 > and  I       went out          to buy    some     at    the drugstore on  the corner  . When    I       came      back     they
 # VB/C ISg/#r+ VPt  NSg/VB/J/R/P P  NSg/VB I/J/R/Dq NSg/P D   NSg       J/P D   NSg/VB+ . NSg/I/C ISg/#r+ NSg/VPt/P NSg/VB/J IPl+
 > had both   disappeared , so          I       sat    down        discreetly in        the living     - room     and  read    a
@@ -1866,8 +1866,8 @@
 #
 > “ I       told that     boy    about the ice        . ” Myrtle raised her     eyebrows in        despair at    the
 # . ISg/#r+ VP   I/C/Ddem NSg/VB J/P   D+  NPr🅪Sg/VB+ . . NPr    VP/J   ISg/D$+ NPl/V3   NPr/J/R/P NSg/VB+ NSg/P D
-> shiftlessness of the lower     orders  . “ These   people  ! You    have    to keep   after them
-# Nᴹ            P  D   NSg/VB/JC NPl/V3+ . . I/Ddem+ NPl/VB+ . ISgPl+ NSg/VXB P  NSg/VB P     NSg/IPl+
+> shiftlessness of the lower     orders  . “ These   people    ! You    have    to keep   after them
+# Nᴹ            P  D   NSg/VB/JC NPl/V3+ . . I/Ddem+ NSgPl/VB+ . ISgPl+ NSg/VXB P  NSg/VB P     NSg/IPl+
 > all           the time       . ”
 # NSg/I/J/C/Dq+ D+  N🅪Sg/VB/J+ . .
 >
@@ -2226,8 +2226,8 @@
 #
 > The little      dog       was  sitting  on  the table   looking with blind     eyes    through the
 # D+  NPr/I/J/Dq+ NSg/VB/J+ VLPt NSg/Vg/J J/P D+  NSg/VB+ Nᴹ/Vg/J P    NSg/VB/J+ NPl/V3+ J/P     D+
-> smoke    , and  from time       to time      groaning faintly . People  disappeared , reappeared ,
-# N🅪Sg/VB+ . VB/C P    N🅪Sg/VB/J+ P  N🅪Sg/VB/J Nᴹ/Vg/J  R       . NPl/VB+ VP/J        . VP/J       .
+> smoke    , and  from time       to time      groaning faintly . People    disappeared , reappeared ,
+# N🅪Sg/VB+ . VB/C P    N🅪Sg/VB/J+ P  N🅪Sg/VB/J Nᴹ/Vg/J  R       . NSgPl/VB+ VP/J        . VP/J       .
 > made plans   to go       somewhere , and  then      lost each other    , searched for   each other    ,
 # VP   NPl/V3+ P  NSg/VB/J R         . VB/C NSg/J/R/C VP/J Dq   NSg/VB/J . VP/J     R/C/P Dq   NSg/VB/J .
 > found  each other    a   few      feet away . Some     time      toward midnight Tom     Buchanan and
@@ -2426,8 +2426,8 @@
 #
 > I       believe that     on  the first  night    I       went to Gatsby’s house   I       was  one     of the few
 # ISg/#r+ VB      I/C/Ddem J/P D+  NSg/J+ N🅪Sg/VB+ ISg/#r+ VPt  P  NPr$     NPr/VB+ ISg/#r+ VLPt NSg/I/J P  D   NSg/I/Dq
-> guests  who    had actually been   invited  . People  were not     invited  — they went there .
-# NPl/V3+ NPr/I+ VP  R        VLPp/B NSg/VP/J . NPl/VB+ VLPt NSg/R/C NSg/VP/J . IPl+ VPt  R     .
+> guests  who    had actually been   invited  . People    were not     invited  — they went there .
+# NPl/V3+ NPr/I+ VP  R        VLPp/B NSg/VP/J . NSgPl/VB+ VLPt NSg/R/C NSg/VP/J . IPl+ VPt  R     .
 > They got into automobiles which bore     them     out          to Long     Island  , and  somehow they
 # IPl+ VP  P    NPl/V3      I/C+  NSg/VBPt NSg/IPl+ NSg/VB/J/R/P P  NPr/VB/J NSg/VB+ . VB/C R       IPl+
 > ended up         at    Gatsby’s door    . Once  there they were introduced by somebody who    knew
@@ -2458,8 +2458,8 @@
 #
 > Dressed up         in        white       flannels I       went over    to his     lawn   a   little     after seven , and
 # VP/J    NSg/VB/J/P NPr/J/R/P NPr🅪Sg/VB/J NPl/V3   ISg/#r+ VPt  NSg/J/P P  ISg/D$+ NSg/VB D/P NPr/I/J/Dq P     NSg   . VB/C
-> wandered around rather ill      at    ease   among swirls and  eddies of people  I       didn’t
-# VP/J     J/P    NPr/R  NSg/VB/J NSg/P Nᴹ/VB+ P     NPl/V3 VB/C NPl/V3 P  NPl/VB+ ISg/#r+ VXPt
+> wandered around rather ill      at    ease   among swirls and  eddies of people    I       didn’t
+# VP/J     J/P    NPr/R  NSg/VB/J NSg/P Nᴹ/VB+ P     NPl/V3 VB/C NPl/V3 P  NSgPl/VB+ ISg/#r+ VXPt
 > know — though here and  there was  a   face    I       had noticed on  the commuting train   . I
 # VB   . C      R    VB/C R+    VLPt D/P NSg/VB+ ISg/#r+ VP  VP/J    J/P D   Nᴹ/Vg/J   NSg/VB+ . ISg/#r+
 > was  immediately struck by the number      of young    Englishmen dotted about ; all          well
@@ -2478,8 +2478,8 @@
 #
 > As    soon as    I       arrived I       made an  attempt to find   my  host    , but     the two or    three
 # R/C/P J/R  R/C/P ISg/#r+ VP/J    ISg/#r+ VP   D/P NSg/VB+ P  NSg/VB D$+ NSg/VB+ . NSg/C/P D   NSg NPr/C NSg
-> people of whom I       asked his     whereabouts stared at    me       in        such  an  amazed way    , and
-# NPl/VB P  I+   ISg/#r+ VP/J  ISg/D$+ NSg+        VP/J   NSg/P NPr/ISg+ NPr/J/R/P NSg/I D/P VP/J   NSg/J+ . VB/C
+> people   of whom I       asked his     whereabouts stared at    me       in        such  an  amazed way    , and
+# NSgPl/VB P  I+   ISg/#r+ VP/J  ISg/D$+ NSg+        VP/J   NSg/P NPr/ISg+ NPr/J/R/P NSg/I D/P VP/J   NSg/J+ . VB/C
 > denied so          vehemently any    knowledge of his     movements , that     I       slunk  off        in        the
 # VP/J   NSg/I/J/R/C R          I/R/Dq Nᴹ        P  ISg/D$+ NPl+      . I/C/Ddem ISg/#r+ NSg/VB NSg/VB/J/P NPr/J/R/P D
 > direction of the cocktail  table   — the only  place    in        the garden    where   a   single   man
@@ -2766,8 +2766,8 @@
 #
 > “ Who    brought you    ? ” he       demanded . “ Or    did  you    just come       ? I       was  brought . Most
 # . NPr/I+ VP      ISgPl+ . . NPr/ISg+ VP/J     . . NPr/C VXPt ISgPl+ J/R  NSg/VBPp/P . ISg/#r+ VLPt VP      . NSg/I/J/R/Dq
-> people  were brought . ”
-# NPl/VB+ VLPt VP      . .
+> people    were brought . ”
+# NSgPl/VB+ VLPt VP      . .
 >
 #
 > Jordan looked at    him  alertly , cheerfully , without answering .
@@ -2812,8 +2812,8 @@
 # N🅪Sg/VB P  D   NSg/VB NPr/C D   NPl/V3 . P  NSg/J+   D   NSg      VP  VP/J      . D/P
 > celebrated tenor had sung    in        Italian , and  a   notorious contralto had sung    in
 # VP/J       NSg/J VP  NPr/VPp NPr/J/R/P N🅪Sg/J  . VB/C D/P J         NSg       VP  NPr/VPp NPr/J/R/P
-> jazz    , and  between the numbers   people  were doing   ‘ ‘ stunts ” all          over    the garden    ,
-# NSg/VB+ . VB/C NSg/P   D   NPrPl/V3+ NPl/VB+ VLPt Nᴹ/Vg/J . . NPl/V3 . NSg/I/J/C/Dq NSg/J/P D   NSg/VB/J+ .
+> jazz    , and  between the numbers   people    were doing   ‘ ‘ stunts ” all          over    the garden    ,
+# NSg/VB+ . VB/C NSg/P   D   NPrPl/V3+ NSgPl/VB+ VLPt Nᴹ/Vg/J . . NPl/V3 . NSg/I/J/C/Dq NSg/J/P D   NSg/VB/J+ .
 > while      happy    , vacuous bursts of laughter rose      toward the summer     sky      . A   pair   of
 # NSg/VB/C/P NSg/VB/J . J       NPl/V3 P  Nᴹ+      NPr/VPt/J J/P    D   NPr🅪Sg/VB+ N🅪Sg/VB+ . D/P NSg/VB P
 > stage   twins   , who    turned out          to be       the girls   in        yellow   , did  a    baby      act     in
@@ -3110,8 +3110,8 @@
 # NSg NSg/VB+ NPl/V3+ . VB/C NPr/I+ VP/J     NPr/ISg+ P  NSg/VB ISg+ . ISg/#r+ VPt  NSg/J/P .
 >
 #
-> The large  room     was  full     of people  . One     of the girls   in        yellow   was  playing the
-# D+  NSg/J+ N🅪Sg/VB+ VLPt NSg/VB/J P  NPl/VB+ . NSg/I/J P  D+  NPl/V3+ NPr/J/R/P NSg/VB/J VLPt Nᴹ/Vg/J D+
+> The large  room     was  full     of people    . One     of the girls   in        yellow   was  playing the
+# D+  NSg/J+ N🅪Sg/VB+ VLPt NSg/VB/J P  NSgPl/VB+ . NSg/I/J P  D+  NPl/V3+ NPr/J/R/P NSg/VB/J VLPt Nᴹ/Vg/J D+
 > piano     , and  beside her     stood a   tall  , red    - haired young    lady   from a   famous chorus  ,
 # NSg/VB/J+ . VB/C P      ISg/D$+ VP    D/P NSg/J . N🅪Sg/J . VP/J   NPr/VB/J NPr/VB P    D/P VB/J   NSg/VB+ .
 > engaged in        song  . She  had drunk     a   quantity of champagne  , and  during the course of
@@ -3199,7 +3199,7 @@
 > Baker and  Gatsby came      out          together . He       was  saying    some     last      word    to her     , but     the
 # NPr+  VB/C NPr    NSg/VPt/P NSg/VB/J/R/P J        . NPr/ISg+ VLPt N🅪Sg/Vg/J I/J/R/Dq NSg/VB/J+ NSg/VB+ P  ISg/D$+ . NSg/C/P D
 > eagerness in        his     manner tightened abruptly into formality as    several people
-# NSg       NPr/J/R/P ISg/D$+ NSg+   VP/J      R        P    NSg+      R/C/P J/Dq    NPl/VB+
+# NSg       NPr/J/R/P ISg/D$+ NSg+   VP/J      R        P    NSg+      R/C/P J/Dq    NSgPl/VB+
 > approached him  to say    good     - by .
 # VP/J       ISg+ P  NSg/VB NPr/VB/J . P  .
 >
@@ -3610,8 +3610,8 @@
 # . NSg/Dq/P . K      NSg/R/C . .
 >
 #
-> “ Well       , other     people  are , ” she  said lightly .
-# . NSg/VB/J/R . NSg/VB/J+ NPl/VB+ VLB . . ISg+ VP/J R       .
+> “ Well       , other     people    are , ” she  said lightly .
+# . NSg/VB/J/R . NSg/VB/J+ NSgPl/VB+ VLB . . ISg+ VP/J R       .
 >
 #
 > “ What’s that      got to do  with it       ? ”
@@ -3626,8 +3626,8 @@
 # . VB      ISgPl+ VP  NSg/I+   J/R  R/C/P J        R/C/P ISg+     . .
 >
 #
-> “ I       hope      I       never will    , ” she  answered . “ I       hate    careless people  . That’s why    I       like
-# . ISg/#r+ NPr🅪Sg/VB ISg/#r+ R     NPr/VXB . . ISg+ VP/J     . . ISg/#r+ N🅪Sg/VB J        NPl/VB+ . K      NSg/VB ISg/#r+ NSg/VB/J/C/P
+> “ I       hope      I       never will    , ” she  answered . “ I       hate    careless people    . That’s why    I       like
+# . ISg/#r+ NPr🅪Sg/VB ISg/#r+ R     NPr/VXB . . ISg+ VP/J     . . ISg/#r+ N🅪Sg/VB J        NSgPl/VB+ . K      NSg/VB ISg/#r+ NSg/VB/J/C/P
 > you    . ”
 # ISgPl+ . .
 >
@@ -3652,8 +3652,8 @@
 #
 > Every one     suspects himself of at    least    one     of the cardinal virtues , and  this    is
 # Dq    NSg/I/J NPl/V3   ISg+    P  NSg/P NSg/J/Dq NSg/I/J P  D+  NSg/J+   NPl+    . VB/C I/Ddem+ VL3
-> mine      : I       am        one     of the few       honest people  that      I       have    ever known .
-# NSg/I/VB+ . ISg/#r+ NPr/VLB/J NSg/I/J P  D+  NSg/I/Dq+ VB/J+  NPl/VB+ I/C/Ddem+ ISg/#r+ NSg/VXB J/R  VPp/J .
+> mine      : I       am        one     of the few       honest people    that      I       have    ever known .
+# NSg/I/VB+ . ISg/#r+ NPr/VLB/J NSg/I/J P  D+  NSg/I/Dq+ VB/J+  NSgPl/VB+ I/C/Ddem+ ISg/#r+ NSg/VXB J/R  VPp/J .
 >
 #
 >              CHAPTER IV
@@ -3750,8 +3750,8 @@
 #
 > A    man     named Klipspringer was  there so          often and  so          long     that     he       became known as
 # D/P+ NPr/VB+ VP/J  ?            VLPt R+    NSg/I/J/R/C R     VB/C NSg/I/J/R/C NPr/VB/J I/C/Ddem NPr/ISg+ VPt    VPp/J R/C/P
-> “ the boarder ” — I       doubt   if    he       had any    other    home      . Of theatrical people  there were
-# . D   NSg+    . . ISg/#r+ N🅪Sg/VB NSg/C NPr/ISg+ VP  I/R/Dq NSg/VB/J NSg/VB/J+ . P  NSg/J+     NPl/VB+ R+    VLPt
+> “ the boarder ” — I       doubt   if    he       had any    other    home      . Of theatrical people    there were
+# . D   NSg+    . . ISg/#r+ N🅪Sg/VB NSg/C NPr/ISg+ VP  I/R/Dq NSg/VB/J NSg/VB/J+ . P  NSg/J+     NSgPl/VB+ R+    VLPt
 > Gus  Waize and  Horace O’Donavan and  Lester Myer and  George Duckweed and  Francis
 # NPr+ ?     VB/C NPr+   ?         VB/C NPr    ?    VB/C NPr+   Nᴹ       VB/C NPr+
 > Bull      . Also from New    York were the Chromes and  the Backhyssons and  the Dennickers
@@ -3796,8 +3796,8 @@
 # I+   IPl+ VP/J   NPr/VB+ . VB/C I+    NSg/VB+ . NSg/C ISg/#r+ J/R  VPt  NSg/ISg+ . ISg/#r+ NSg/VXB NSg/VPp/J .
 >
 #
-> All          these   people  came      to Gatsby’s house   in        the summer     .
-# NSg/I/J/C/Dq I/Ddem+ NPl/VB+ NSg/VPt/P P  NPr$     NPr/VB+ NPr/J/R/P D   NPr🅪Sg/VB+ .
+> All          these   people    came      to Gatsby’s house   in        the summer     .
+# NSg/I/J/C/Dq I/Ddem+ NSgPl/VB+ NSg/VPt/P P  NPr$     NPr/VB+ NPr/J/R/P D   NPr🅪Sg/VB+ .
 >
 #
 > At    nine o’clock , one     morning    late  in        July , Gatsby’s gorgeous car  lurched up         the
@@ -3900,8 +3900,8 @@
 #
 > “ I’ll tell   you    God’s truth    . ” His     right     hand    suddenly ordered divine   retribution
 # . K    NPr/VB ISgPl+ NPr$  N🅪Sg/VB+ . . ISg/D$+ NPr/VB/J+ NSg/VB+ R        VP/J    NPr/VB/J NSg
-> to stand  by . “ I       am        the son    of some     wealthy people in        the Middle    West      — all          dead
-# P  NSg/VB P  . . ISg/#r+ NPr/VLB/J D   NPr/VB P  I/J/R/Dq NSg/J   NPl/VB NPr/J/R/P D+  NSg/VB/J+ NPr/VB/J+ . NSg/I/J/C/Dq NSg/VB/J
+> to stand  by . “ I       am        the son    of some     wealthy people   in        the Middle    West      — all          dead
+# P  NSg/VB P  . . ISg/#r+ NPr/VLB/J D   NPr/VB P  I/J/R/Dq NSg/J   NSgPl/VB NPr/J/R/P D+  NSg/VB/J+ NPr/VB/J+ . NSg/I/J/C/Dq NSg/VB/J
 > now       . I       was  brought up         in        America but     educated at    Oxford , because all           my
 # NSg/J/R/C . ISg/#r+ VLPt VP      NSg/VB/J/P NPr/J/R/P NPr+    NSg/C/P VP/J     NSg/P NPr+   . C/P     NSg/I/J/C/Dq+ D$+
 > ancestors have    been   educated there for   many        years . It       is  a   family tradition . ”
@@ -3988,8 +3988,8 @@
 # NPr/I/J/Dq+ NPr+       . NPr/ISg+ VP/J   NSg/VB/J/P D+  NPl/V3+ VB/C VP     NSg/P NSg/IPl+ . P    ISg/D$+ NSg/VB+ . D+
 > smile   comprehended Montenegro’s troubled history and  sympathized with the brave
 # NSg/VB+ VP/J         NPr$         VP/J     N🅪Sg+   VB/C VP/J        P    D   NSg/VB/J
-> struggles of the Montenegrin people  . It       appreciated fully the chain   of national
-# NPl/V3    P  D   NSg/J       NPl/VB+ . NSg/ISg+ VP/J        R     D   N🅪Sg/VB P  NSg/J+
+> struggles of the Montenegrin people    . It       appreciated fully the chain   of national
+# NPl/V3    P  D   NSg/J       NSgPl/VB+ . NSg/ISg+ VP/J        R     D   N🅪Sg/VB P  NSg/J+
 > circumstances which had elicited this   tribute from Montenegro’s warm      little
 # NPl/V3+       I/C+  VP  VP/J     I/Ddem NSg/VB  P    NPr$         NSg/VB/J+ NPr/I/J/Dq
 > heart    . My  incredulity was  submerged in        fascination now       ; it       was  like         skimming
@@ -4326,8 +4326,8 @@
 # N🅪Sg       P  D   NSg/J ?         . VPt   P  VB  P    J         NSg+     . ISg/D$+ NPl/V3+ .
 > meanwhile , roved very slowly all          around the room     — he       completed the arc       by turning
 # NSg/R     . VP/J  J/R  R      NSg/I/J/C/Dq J/P    D   N🅪Sg/VB+ . NPr/ISg+ VP/J      D   NPr/VB/J+ P  Nᴹ/Vg/J
-> to inspect the people  directly behind  . I       think  that      , except for   my  presence , he
-# P  VB      D   NPl/VB+ R/C      NSg/J/P . ISg/#r+ NSg/VB I/C/Ddem+ . VB/C/P R/C/P D$+ N🅪Sg/VB+ . NPr/ISg+
+> to inspect the people    directly behind  . I       think  that      , except for   my  presence , he
+# P  VB      D   NSgPl/VB+ R/C      NSg/J/P . ISg/#r+ NSg/VB I/C/Ddem+ . VB/C/P R/C/P D$+ N🅪Sg/VB+ . NPr/ISg+
 > would have    taken one     short       glance  beneath our own       table   .
 # VXB   NSg/VXB VPp/J NSg/I/J NPr/VB/J/P+ NSg/VB+ P       D$+ NSg/VB/J+ NSg/VB+ .
 >
@@ -4500,8 +4500,8 @@
 # NSg+  I/C/Ddem+ R      VP/J     . D   NSg/VB P  I/J/R/Dq NSg/J      N🅪Sg/VB+ . NSg/ISg+ R     VP
 > to me       that      one      man     could start  to play    with the faith  of fifty million
 # P  NPr/ISg+ I/C/Ddem+ NSg/I/J+ NPr/VB+ VXB   NSg/VB P  N🅪Sg/VB P    D   NPr🅪Sg P  NSg   NSg+
-> people  — with the single   - mindedness of a    burglar blowing a   safe     .
-# NPl/VB+ . P    D   NSg/VB/J . Nᴹ         P  D/P+ NSg/VB+ Nᴹ/Vg/J D/P NSg/VB/J .
+> people    — with the single   - mindedness of a    burglar blowing a   safe     .
+# NSgPl/VB+ . P    D   NSg/VB/J . Nᴹ         P  D/P+ NSg/VB+ Nᴹ/Vg/J D/P NSg/VB/J .
 >
 #
 > “ How   did  he       happen to do  that      ? ” I       asked after a    minute    .
@@ -4660,8 +4660,8 @@
 # NPr🅪Sg    . VB/C NPr/J/R/P NPr+     ISg+ VLPt R          VP/J    P  D/P NPr/VB+ P    NSg/J NPr+    .
 > In        June she  married  Tom     Buchanan of Chicago , with more         pomp   and  circumstance
 # NPr/J/R/P NPr+ ISg+ NSg/VP/J NPr/VB+ NPr      P  NPr+    . P    NPr/I/J/R/Dq NSg/VB VB/C NSg/VB
-> than Louisville ever knew before . He       came      down        with a   hundred people  in        four
-# C/P  NPr        J/R  VPt  C/P    . NPr/ISg+ NSg/VPt/P N🅪Sg/VB/J/P P    D/P NSg     NPl/VB+ NPr/J/R/P NSg+
+> than Louisville ever knew before . He       came      down        with a   hundred people    in        four
+# C/P  NPr        J/R  VPt  C/P    . NPr/ISg+ NSg/VPt/P N🅪Sg/VB/J/P P    D/P NSg     NSgPl/VB+ NPr/J/R/P NSg+
 > private   cars , and  hired a   whole floor  of the Muhlbach Hotel , and  the day     before
 # NSg/VB/J+ NPl+ . VB/C VP/J  D/P NSg/J NSg/VB P  D   ?        NSg+  . VB/C D   NPr🅪Sg+ C/P
 > the wedding he       gave her     a   string of pearls  valued at    three hundred and  fifty
@@ -4762,8 +4762,8 @@
 # P    D/P+ NSg/VB/J/R+ NSg/VB+ . NSg/I/J/C/Dq P  NSg/IPl+ NPr/VB/J VB/C NPr/VB/J VB/C NSg/VB/J . NSg/C/P ISg+ NSg/VPt/P NSg/VB/J/R/P P    D/P
 > absolutely perfect   reputation . Perhaps because she  doesn’t drink   . It’s a   great
 # R          NSg/VB/J+ NSg+       . NSg/R   C/P     ISg+ VX3     NSg/VB+ . NSg$ D/P NSg/J
-> advantage not     to drink  among hard     - drinking people  . You    can     hold     your tongue   ,
-# N🅪Sg/VB+  NSg/R/C P  NSg/VB P     N🅪Sg/J/R . Nᴹ/Vg/J  NPl/VB+ . ISgPl+ NPr/VXB NSg/VB/J D$+  N🅪Sg/VB+ .
+> advantage not     to drink  among hard     - drinking people    . You    can     hold     your tongue   ,
+# N🅪Sg/VB+  NSg/R/C P  NSg/VB P     N🅪Sg/J/R . Nᴹ/Vg/J  NSgPl/VB+ . ISgPl+ NPr/VXB NSg/VB/J D$+  N🅪Sg/VB+ .
 > and  , moreover , you    can     time      any    little     irregularity of your own      so          that
 # VB/C . R        . ISgPl+ NPr/VXB N🅪Sg/VB/J I/R/Dq NPr/I/J/Dq NSg          P  D$+  NSg/VB/J NSg/I/J/R/C I/C/Ddem
 > everybody else    is  so          blind    that     they don’t see    or    care     . Perhaps Daisy never went
@@ -4872,8 +4872,8 @@
 #
 > “ I       think  he       half      expected her     to wander into one     of his     parties , some      night    , ”
 # . ISg/#r+ NSg/VB NPr/ISg+ N🅪Sg/J/P+ NSg/VP/J ISg/D$+ P  NSg/VB P    NSg/I/J P  ISg/D$+ NPl/V3+ . I/J/R/Dq+ N🅪Sg/VB+ . .
-> went on  Jordan , “ but     she  never did  . Then      he       began asking  people  casually if    they
-# VPt  J/P NPr+   . . NSg/C/P ISg+ R     VXPt . NSg/J/R/C NPr/ISg+ VPt   Nᴹ/Vg/J NPl/VB+ R        NSg/C IPl+
+> went on  Jordan , “ but     she  never did  . Then      he       began asking  people    casually if    they
+# VPt  J/P NPr+   . . NSg/C/P ISg+ R     VXPt . NSg/J/R/C NPr/ISg+ VPt   Nᴹ/Vg/J NSgPl/VB+ R        NSg/C IPl+
 > knew her     , and  I       was  the first one     he       found  . It       was  that     night   he       sent   for   me       at
 # VPt  ISg/D$+ . VB/C ISg/#r+ VLPt D   NSg/J NSg/I/J NPr/ISg+ NSg/VP . NSg/ISg+ VLPt I/C/Ddem N🅪Sg/VB NPr/ISg+ NSg/VP R/C/P NPr/ISg+ NSg/P
 > his     dance    , and  you    should have    heard the elaborate way    he       worked up         to it       . Of
@@ -5642,10 +5642,10 @@
 # . ISg/#r+ NPr🅪Sg/VB NSg/ISg+ . NSg/C/P ISg/#r+ VXB   NSg/VB NSg/C ISgPl+ VB/J R+    NSg/I/J/C/Dq J     . .
 >
 #
-> “ I       keep   it       always full     of interesting people  , night   and  day     . People  who    do
-# . ISg/#r+ NSg/VB NSg/ISg+ R      NSg/VB/J P  Vg/J        NPl/VB+ . N🅪Sg/VB VB/C NPr🅪Sg+ . NPl/VB+ NPr/I+ VXB
-> interesting things . Celebrated people  . ”
-# Vg/J+       NPl+   . VP/J       NPl/VB+ . .
+> “ I       keep   it       always full     of interesting people    , night   and  day     . People    who    do
+# . ISg/#r+ NSg/VB NSg/ISg+ R      NSg/VB/J P  Vg/J        NSgPl/VB+ . N🅪Sg/VB VB/C NPr🅪Sg+ . NSgPl/VB+ NPr/I+ VXB
+> interesting things . Celebrated people    . ”
+# Vg/J+       NPl+   . VP/J       NSgPl/VB+ . .
 >
 #
 > Instead of taking   the short      cut       along the Sound      we   went down        to the road    and
@@ -6066,8 +6066,8 @@
 #
 > I       suppose he’d had the name    ready    for   a   long     time       , even       then      . His     parents were
 # ISg/#r+ VB      K    VP  D   NSg/VB+ NSg/VB/J R/C/P D/P NPr/VB/J N🅪Sg/VB/J+ . NSg/VB/J/R NSg/J/R/C . ISg/D$+ NPl/V3+ VLPt
-> shiftless and  unsuccessful farm    people  — his     imagination had never really accepted
-# J         VB/C J            NSg/VB+ NPl/VB+ . ISg/D$+ NSg+        VP  R     R      VP/J
+> shiftless and  unsuccessful farm    people    — his     imagination had never really accepted
+# J         VB/C J            NSg/VB+ NSgPl/VB+ . ISg/D$+ NSg+        VP  R     R      VP/J
 > them     as    his     parents at    all          . The truth    was  that     Jay  Gatsby of West      Egg      , Long
 # NSg/IPl+ R/C/P ISg/D$+ NPl/V3+ NSg/P NSg/I/J/C/Dq . D+  N🅪Sg/VB+ VLPt I/C/Ddem NPr+ NPr    P  NPr/VB/J+ N🅪Sg/VB+ . NPr/VB/J+
 > Island  , sprang from his     Platonic conception of himself . He       was  a   son    of God     — a
@@ -6158,8 +6158,8 @@
 # P  NPr/VB/J ?    . Nᴹ/Vg/J+ J/P ISg/D$+ NPl/V3 VB/C Nᴹ/Vg/J NSg/VB/J/P NSg/P D   VP/J   NSg/VB+ . I/C/Ddem NSg/VB+
 > represented all          the beauty    and  glamour in        the world   . I       suppose he       smiled at
 # VP/J        NSg/I/J/C/Dq D   N🅪Sg/VB/J VB/C NSg/VB+ NPr/J/R/P D   NSg/VB+ . ISg/#r+ VB      NPr/ISg+ VP/J   NSg/P
-> Cody — he       had probably discovered that     people  liked him  when    he       smiled . At    any
-# NPr  . NPr/ISg+ VP  R        VP/J       I/C/Ddem NPl/VB+ VP/J  ISg+ NSg/I/C NPr/ISg+ VP/J   . NSg/P I/R/Dq+
+> Cody — he       had probably discovered that     people    liked him  when    he       smiled . At    any
+# NPr  . NPr/ISg+ VP  R        VP/J       I/C/Ddem NSgPl/VB+ VP/J  ISg+ NSg/I/C NPr/ISg+ VP/J   . NSg/P I/R/Dq+
 > rate    Cody asked him  a   few      questions ( one     of them     elicited the brand   new   name    )
 # NSg/VB+ NPr  VP/J  ISg+ D/P NSg/I/Dq NPl/V3+   . NSg/I/J P  NSg/IPl+ VP/J     D   NSg/VB+ NSg/J NSg/VB+ .
 > and  found  that     he       was  quick    and  extravagantly ambitious . A    few       days later he
@@ -6366,8 +6366,8 @@
 # . VB     VXB   NSg/VB+ . . NPr    VP/J  NSg/IPl+ . NPr/ISg+ VP  N🅪Sg/VB P  ISg+    NSg/J/R/C . VB/C NPr/ISg+
 > wanted to see    more         of Tom     . “ Why    don’t you    — why    don’t you    stay     for   supper  ? I
 # VP/J   P  NSg/VB NPr/I/J/R/Dq P  NPr/VB+ . . NSg/VB VXB   ISgPl+ . NSg/VB VXB   ISgPl+ NSg/VB/J R/C/P NSg/VB+ . ISg/#r+
-> wouldn’t be       surprised if    some     other    people  dropped in        from New   York . ”
-# VXB      NSg/VLXB VP/J      NSg/C I/J/R/Dq NSg/VB/J NPl/VB+ VP/J    NPr/J/R/P P    NSg/J NPr+ . .
+> wouldn’t be       surprised if    some     other    people    dropped in        from New   York . ”
+# VXB      NSg/VLXB VP/J      NSg/C I/J/R/Dq NSg/VB/J NSgPl/VB+ VP/J    NPr/J/R/P P    NSg/J NPr+ . .
 >
 #
 > “ You    come       to supper with me       , ” said the lady    enthusiastically . “ Both   of you    . ”
@@ -6468,8 +6468,8 @@
 # N🅪Sg/VB+ VPt  D+  N🅪Sg/Vg/J+ ISg/D$+ NSg/J    N🅪Sg/J  P  Nᴹ             . NSg/ISg+ NPl/V3 NSg/VB/J/R/P
 > in        my  memory from Gatsby’s other     parties that      summer     . There were the same
 # NPr/J/R/P D$+ N🅪Sg   P    NPr$     NSg/VB/J+ NPl/V3+ I/C/Ddem+ NPr🅪Sg/VB+ . R+    VLPt D+  I/J+
-> people  , or    at    least    the same sort   of people  , the same profusion of champagne  ,
-# NPl/VB+ . NPr/C NSg/P NSg/J/Dq D   I/J  NSg/VB P  NPl/VB+ . D   I/J  N🅪Sg/VB   P  N🅪Sg/VB/J+ .
+> people    , or    at    least    the same sort   of people    , the same profusion of champagne  ,
+# NSgPl/VB+ . NPr/C NSg/P NSg/J/Dq D   I/J  NSg/VB P  NSgPl/VB+ . D   I/J  N🅪Sg/VB   P  N🅪Sg/VB/J+ .
 > the same many       - colored     , many       - keyed commotion , but     I       felt      an  unpleasantness in        the
 # D   I/J  NSg/I/J/Dq . NSg/VP/J/Am . NSg/I/J/Dq . VP/J  N🅪Sg      . NSg/C/P ISg/#r+ N🅪Sg/VP/J D/P NSg            NPr/J/R/P D
 > air      , a   pervading harshness that      hadn’t been   there before . Or    perhaps I       had
@@ -6508,8 +6508,8 @@
 # . K   Nᴹ/Vg/J J/P    . K   Nᴹ/Vg/J D/P J/Comm     . .
 >
 #
-> “ You    must    see    the faces  of many        people  you’ve heard about . ”
-# . ISgPl+ NSg/VXB NSg/VB D   NPl/V3 P  NSg/I/J/Dq+ NPl/VB+ K      VP/J  J/P   . .
+> “ You    must    see    the faces  of many        people    you’ve heard about . ”
+# . ISgPl+ NSg/VXB NSg/VB D   NPl/V3 P  NSg/I/J/Dq+ NSgPl/VB+ K      VP/J  J/P   . .
 >
 #
 > Tom’s arrogant eyes    roamed the crowd   .
@@ -6576,8 +6576,8 @@
 #
 > “ I’d a   little     rather not     be       the polo  player , ” said Tom     pleasantly , “ I’d rather
 # . K   D/P NPr/I/J/Dq NPr/R  NSg/R/C NSg/VLXB D   NPrᴹ+ NSg+   . . VP/J NPr/VB+ R          . . K   NPr/R
-> look   at    all          these  famous people  in        — in        oblivion . ”
-# NSg/VB NSg/P NSg/I/J/C/Dq I/Ddem VB/J   NPl/VB+ NPr/J/R/P . NPr/J/R/P NSg/VB+  . .
+> look   at    all          these  famous people    in        — in        oblivion . ”
+# NSg/VB NSg/P NSg/I/J/C/Dq I/Ddem VB/J   NSgPl/VB+ NPr/J/R/P . NPr/J/R/P NSg/VB+  . .
 >
 #
 > Daisy and  Gatsby danced . I       remember being        surprised by his     graceful ,
@@ -6594,8 +6594,8 @@
 #
 > Tom     appeared from his     oblivion as    we   were sitting  down        to supper together . “ Do
 # NPr/VB+ VP/J     P    ISg/D$+ NSg/VB+  R/C/P IPl+ VLPt NSg/Vg/J N🅪Sg/VB/J/P P  NSg/VB J        . . VXB
-> you    mind    if    I       eat with some      people  over    here ? ” he       said . “ A   fellow’s getting off
-# ISgPl+ NSg/VB+ NSg/C ISg/#r+ VB  P    I/J/R/Dq+ NPl/VB+ NSg/J/P R    . . NPr/ISg+ VP/J . . D/P NSg$     NSg/Vg+ NSg/VB/J/P
+> you    mind    if    I       eat with some      people    over    here ? ” he       said . “ A   fellow’s getting off
+# ISgPl+ NSg/VB+ NSg/C ISg/#r+ VB  P    I/J/R/Dq+ NSgPl/VB+ NSg/J/P R    . . NPr/ISg+ VP/J . . D/P NSg$     NSg/Vg+ NSg/VB/J/P
 > some     funny stuff  . ”
 # I/J/R/Dq NSg/J Nᴹ/VB+ . .
 >
@@ -6612,8 +6612,8 @@
 #
 > We   were at    a   particularly tipsy table   . That      was  my  fault   — Gatsby had been   called
 # IPl+ VLPt NSg/P D/P R            J     NSg/VB+ . I/C/Ddem+ VLPt D$+ NSg/VB+ . NPr    VP  VLPp/B VP/J
-> to the phone   , and  I’d enjoyed these  same people  only  two weeks  before . But     what
-# P  D   NSg/VB+ . VB/C K   VP/J    I/Ddem I/J  NPl/VB+ J/R/C NSg NPrPl+ C/P    . NSg/C/P NSg/I+
+> to the phone   , and  I’d enjoyed these  same people    only  two weeks  before . But     what
+# P  D   NSg/VB+ . VB/C K   VP/J    I/Ddem I/J  NSgPl/VB+ J/R/C NSg NPrPl+ C/P    . NSg/C/P NSg/I+
 > had amused me       then      turned septic on  the air      now       .
 # VP  VP/J   NPr/ISg+ NSg/J/R/C VP/J   NSg/J  J/P D+  N🅪Sg/VB+ NSg/J/R/C .
 >
@@ -6728,8 +6728,8 @@
 # . K       ISgPl+ VB   I/C/Ddem+ . . ISg/#r+ VP/J     .
 >
 #
-> “ I       didn’t hear it       . I       imagined it       . A   lot    of these  newly rich      people  are just big
-# . ISg/#r+ VXPt   VB   NSg/ISg+ . ISg/#r+ VP/J     NSg/ISg+ . D/P NPr/VB P  I/Ddem R     NPr/VB/J+ NPl/VB+ VLB J/R  NSg/J
+> “ I       didn’t hear it       . I       imagined it       . A   lot    of these  newly rich      people    are just big
+# . ISg/#r+ VXPt   VB   NSg/ISg+ . ISg/#r+ VP/J     NSg/ISg+ . D/P NPr/VB P  I/Ddem R     NPr/VB/J+ NSgPl/VB+ VLB J/R  NSg/J
 > bootleggers , you    know . ”
 # NPl         . ISgPl+ VB   . .
 >
@@ -6750,8 +6750,8 @@
 # D/P+ NSg/VB+ VP      D   NPr🅪Sg/VB/J/Am N🅪Sg/VB P  NPr$    N🅪Sg/VB/C/P+ NSg/VB+ .
 >
 #
-> “ At    least    they are more         interesting than the people  we   know , ” she  said with an
-# . NSg/P NSg/J/Dq IPl+ VLB NPr/I/J/R/Dq Vg/J        C/P  D+  NPl/VB+ IPl+ VB   . . ISg+ VP/J P    D/P+
+> “ At    least    they are more         interesting than the people    we   know , ” she  said with an
+# . NSg/P NSg/J/Dq IPl+ VLB NPr/I/J/R/Dq Vg/J        C/P  D+  NSgPl/VB+ IPl+ VB   . . ISg+ VP/J P    D/P+
 > effort   .
 # N🅪Sg/VB+ .
 >
@@ -6786,8 +6786,8 @@
 # N🅪Sg/VB/J+ P    D   N🅪Sg/VB+ .
 >
 #
-> “ Lots   of people  come       who    haven’t been   invited  , ” she  said suddenly . “ That     girl
-# . NPl/V3 P  NPl/VB+ NSg/VBPp/P NPr/I+ VXB     VLPp/B NSg/VP/J . . ISg+ VP/J R        . . I/C/Ddem NSg/VB+
+> “ Lots   of people    come       who    haven’t been   invited  , ” she  said suddenly . “ That     girl
+# . NPl/V3 P  NSgPl/VB+ NSg/VBPp/P NPr/I+ VXB     VLPp/B NSg/VP/J . . ISg+ VP/J R        . . I/C/Ddem NSg/VB+
 > hadn’t been   invited  . They simply force   their way    in        and  he’s too polite to
 # VPt    VLPp/B NSg/VP/J . IPl+ R      N🅪Sg/VB D$+   NSg/J+ NPr/J/R/P VB/C NPr$ R   VB/J   P
 > object . ”
@@ -7040,8 +7040,8 @@
 # NSg+    P  NSg/VLXB VP/J   P  D   NPl       . NSg/C/P VP/J    NSg/VB/J NPl/V3+  NSg/J/P D
 > telephone . The grocery boy     reported that     the kitchen looked like         a    pigsty , and
 # NSg/VB+   . D+  NSg/VB+ NSg/VB+ VP/J     I/C/Ddem D+  NSg/VB+ VP/J   NSg/VB/J/C/P D/P+ NSg+   . VB/C
-> the general  opinion in        the village was  that     the new   people  weren’t servants at
-# D   NSg/VB/J N🅪Sg    NPr/J/R/P D+  NSg+    VLPt I/C/Ddem D   NSg/J NPl/VB+ VPt     NPl/V3+  NSg/P
+> the general  opinion in        the village was  that     the new   people    weren’t servants at
+# D   NSg/VB/J N🅪Sg    NPr/J/R/P D+  NSg+    VLPt I/C/Ddem D   NSg/J NSgPl/VB+ VPt     NPl/V3+  NSg/P
 > all          .
 # NSg/I/J/C/Dq .
 >
@@ -7074,8 +7074,8 @@
 # ISg/D$+ NPl/V3+ .
 >
 #
-> “ They’re some      people  Wolfshiem wanted to do  something for   . They’re all          brothers
-# . K       I/J/R/Dq+ NPl/VB+ ?         VP/J   P  VXB NSg/I/J+  R/C/P . K       NSg/I/J/C/Dq NPl/V3
+> “ They’re some      people    Wolfshiem wanted to do  something for   . They’re all          brothers
+# . K       I/J/R/Dq+ NSgPl/VB+ ?         VP/J   P  VXB NSg/I/J+  R/C/P . K       NSg/I/J/C/Dq NPl/V3
 > and  sisters . They used to run      a    small     hotel . ”
 # VB/C NPl/V3+ . IPl+ VP/J P  NSg/VBPp D/P+ NPr/VB/J+ NSg+  . .
 >
@@ -8294,8 +8294,8 @@
 # . NSg/I/VB/J+ . N🅪Sg/VB+ . . VP/J     NPr/VB+ R             . . ISg/#r+ VB      D+  NSg/JS+ NSg+  VL3 P
 > sit    back     and  let     Mr   . Nobody from Nowhere make   love      to your wife      . Well       , if    that’s
 # NSg/VB NSg/VB/J VB/C NSg/VBP NSg+ . NSg/I+ P    NSg/J   NSg/VB NPr🅪Sg/VB P  D$+  NSg/VB/J+ . NSg/VB/J/R . NSg/C K
-> the idea you    can     count  me       out          . . . . Nowadays people  begin  by sneering at    family
-# D+  NSg+ ISgPl+ NPr/VXB NSg/VB NPr/ISg+ NSg/VB/J/R/P . . . . NSg      NPl/VB+ NSg/VB P  Nᴹ/Vg/J  NSg/P N🅪Sg/J+
+> the idea you    can     count  me       out          . . . . Nowadays people    begin  by sneering at    family
+# D+  NSg+ ISgPl+ NPr/VXB NSg/VB NPr/ISg+ NSg/VB/J/R/P . . . . NSg      NSgPl/VB+ NSg/VB P  Nᴹ/Vg/J  NSg/P N🅪Sg/J+
 > life    and  family  institutions , and  next    they’ll throw  everything overboard and
 # N🅪Sg/VB VB/C N🅪Sg/J+ +            . VB/C NSg/J/P K       NSg/VB NSg/I/VB+  VB/J      VB/C
 > have    intermarriage between black     and  white       . ”
@@ -8806,8 +8806,8 @@
 # R     VP/J   R       J       P  NSg/I D/P+ NSg/VB/J+ . R         NPr/ISg+ VLPt NSg/I/J P  I/Ddem+
 > worn   - out          men  : when    he       wasn’t working , he       sat    on  a   chair   in        the doorway and
 # VPp/J+ . NSg/VB/J/R/P NPl+ . NSg/I/C NPr/ISg+ VPt    Nᴹ/Vg/J . NPr/ISg+ NSg/VP J/P D/P NSg/VB+ NPr/J/R/P D   NSg+    VB/C
-> stared at    the people  and  the cars that      passed along the road    . When    any    one      spoke
-# VP/J   NSg/P D   NPl/VB+ VB/C D   NPl+ I/C/Ddem+ VP/J   P     D   N🅪Sg/J+ . NSg/I/C I/R/Dq NSg/I/J+ NSg/VPt
+> stared at    the people    and  the cars that      passed along the road    . When    any    one      spoke
+# VP/J   NSg/P D   NSgPl/VB+ VB/C D   NPl+ I/C/Ddem+ VP/J   P     D   N🅪Sg/J+ . NSg/I/C I/R/Dq NSg/I/J+ NSg/VPt
 > to him  he       invariably laughed in        an  agreeable , colorless way    . He       was  his     wife’s
 # P  ISg+ NPr/ISg+ R          VP/J    NPr/J/R/P D/P J         . J/Am      NSg/J+ . NPr/ISg+ VLPt ISg/D$+ NSg$
 > man     and  not     his     own      .
@@ -8886,8 +8886,8 @@
 #
 > He       slowed down        , but     still      without any    intention of stopping , until , as    we   came
 # NPr/ISg+ VP/J   N🅪Sg/VB/J/P . NSg/C/P NSg/VB/J/R C/P     I/R/Dq N🅪Sg/VB   P  NSg/Vg+  . C/P   . R/C/P IPl+ NSg/VPt/P
-> nearer , the hushed , intent faces  of the people  at    the garage  door    made him
-# NSg/JC . D   VP/J   . NSg/J+ NPl/V3 P  D   NPl/VB+ NSg/P D   NSg/VB+ NSg/VB+ VP   ISg+
+> nearer , the hushed , intent faces  of the people    at    the garage  door    made him
+# NSg/JC . D   VP/J   . NSg/J+ NPl/V3 P  D   NSgPl/VB+ NSg/P D   NSg/VB+ NSg/VB+ VP   ISg+
 > automatically put     on  the brakes  .
 # R             NSg/VBP J/P D   NPl/V3+ .
 >
@@ -9268,8 +9268,8 @@
 # R       . I/C/Ddem+ VP/J   D/P NSg/J      N🅪Sg+      . R/C/P NSg/I/J/C/Dq+ ISg/#r+ VPt  NPr/ISg+ VLPt Nᴹ/Vg/J P  NPr/VB+
 > the house   in        a    moment ; I       wouldn’t have    been   surprised to see    sinister faces   , the
 # D+  NPr/VB+ NPr/J/R/P D/P+ NSg+   . ISg/#r+ VXB      NSg/VXB VLPp/B VP/J      P  NSg/VB J        NPl/V3+ . D
-> faces  of “ Wolfshiem’s people  , ” behind  him  in        the dark     shrubbery .
-# NPl/V3 P  . ?           NPl/VB+ . . NSg/J/P ISg+ NPr/J/R/P D   NSg/VB/J NSg       .
+> faces  of “ Wolfshiem’s people    , ” behind  him  in        the dark     shrubbery .
+# NPl/V3 P  . ?           NSgPl/VB+ . . NSg/J/P ISg+ NPr/J/R/P D   NSg/VB/J NSg       .
 >
 #
 > “ Did  you    see    any    trouble  on  the road    ? ” he       asked after a    minute    .
@@ -9546,8 +9546,8 @@
 #
 > She  was  the first “ nice  ” girl    he       had ever known . In        various unrevealed
 # ISg+ VLPt D   NSg/J . NPr/J . NSg/VB+ NPr/ISg+ VP  J/R  VPp/J . NPr/J/R/P J       VP/J
-> capacities he       had come       in        contact  with such  people  , but     always with
-# NPl+       NPr/ISg+ VP  NSg/VBPp/P NPr/J/R/P N🅪Sg/VB+ P    NSg/I NPl/VB+ . NSg/C/P R      P
+> capacities he       had come       in        contact  with such  people    , but     always with
+# NPl+       NPr/ISg+ VP  NSg/VBPp/P NPr/J/R/P N🅪Sg/VB+ P    NSg/I NSgPl/VB+ . NSg/C/P R      P
 > indiscernible barbed wire     between . He       found  her     excitingly desirable . He       went to
 # J             VP/J   N🅪Sg/VB+ NSg/P   . NPr/ISg+ NSg/VP ISg/D$+ R          J         . NPr/ISg+ VPt  P
 > her     house   , at    first with other    officers from Camp      Taylor , then      alone . It       amazed
@@ -9808,8 +9808,8 @@
 # P  D   NSg/VB/J NSg/VB    VB/C NSg/VP N🅪Sg/VB/J/P J/P D/P Nᴹ/Vg/J+ . NSg/VB+ . VB/C D   NSg/VB+ VP   VB/J
 > and  the backs  of unfamiliar buildings moved by . Then      out          into the spring   fields    ,
 # VB/C D   NPl/V3 P  NSg/J      NPl/V3+   VP/J  P  . NSg/J/R/C NSg/VB/J/R/P P    D+  N🅪Sg/VB+ NPrPl/V3+ .
-> where   a   yellow   trolley raced them     for   a   minute    with people  in        it       who    might    once
-# NSg/R/C D/P NSg/VB/J NSg/VB  VP/J  NSg/IPl+ R/C/P D/P NSg/VB/J+ P    NPl/VB+ NPr/J/R/P NSg/ISg+ NPr/I+ Nᴹ/VXB/J NSg/C
+> where   a   yellow   trolley raced them     for   a   minute    with people    in        it       who    might    once
+# NSg/R/C D/P NSg/VB/J NSg/VB  VP/J  NSg/IPl+ R/C/P D/P NSg/VB/J+ P    NSgPl/VB+ NPr/J/R/P NSg/ISg+ NPr/I+ Nᴹ/VXB/J NSg/C
 > have    seen    the pale     magic     of her     face    along the casual street    .
 # NSg/VXB NSg/VPp D   NSg/VB/J N🅪Sg/VB/J P  ISg/D$+ NSg/VB+ P     D   NSg/J  NSg/VB/J+ .
 >
@@ -10580,8 +10580,8 @@
 #
 > I       went back     to the drawing    - room     and  thought for   an  instant  that     they were chance
 # ISg/#r+ VPt  NSg/VB/J P  D+  N🅪Sg/Vg/J+ . N🅪Sg/VB+ VB/C N🅪Sg/VP R/C/P D/P NSg/VB/J I/C/Ddem IPl+ VLPt NPr/VB/J+
-> visitors , all          these   official people  who    suddenly filled it       . But     , though they
-# NPl+     . NSg/I/J/C/Dq I/Ddem+ NSg/J+   NPl/VB+ NPr/I+ R        VP/J   NSg/ISg+ . NSg/C/P . C      IPl+
+> visitors , all          these   official people    who    suddenly filled it       . But     , though they
+# NPl+     . NSg/I/J/C/Dq I/Ddem+ NSg/J+   NSgPl/VB+ NPr/I+ R        VP/J   NSg/ISg+ . NSg/C/P . C      IPl+
 > drew    back     the sheet   and  looked at    Gatsby with shocked eyes    , his     protest
 # NPr/VPt NSg/VB/J D+  NSg/VB+ VB/C VP/J   NSg/P NPr    P    J       NPl/V3+ . ISg/D$+ N🅪Sg/VB+
 > continued in        my  brain      :
@@ -10854,8 +10854,8 @@
 # ISg/#r+ VLPt VP/J     R   . R/C/P I/C/Ddem+ VP/J   P  NSg/VB  I/D+    NPr/VB/J+ NSg/P NPr$     NSg/VB/J+ .
 > I       didn’t want   it       to be       in        the papers  and  draw   a   sightseeing crowd   , so          I’d been
 # ISg/#r+ VXPt   NSg/VB NSg/ISg+ P  NSg/VLXB NPr/J/R/P D   NPl/V3+ VB/C NSg/VB D/P NSg/Vg+     NSg/VB+ . NSg/I/J/R/C K   VLPp/B
-> calling   up         a   few      people  myself . They were hard     to find   .
-# N🅪Sg/Vg/J NSg/VB/J/P D/P NSg/I/Dq NPl/VB+ ISg+   . IPl+ VLPt N🅪Sg/J/R P  NSg/VB .
+> calling   up         a   few      people    myself . They were hard     to find   .
+# N🅪Sg/Vg/J NSg/VB/J/P D/P NSg/I/Dq NSgPl/VB+ ISg+   . IPl+ VLPt N🅪Sg/J/R P  NSg/VB .
 >
 #
 > “ The funeral’s to - morrow , ” I       said . “ Three o’clock , here at    the house   . I       wish
@@ -10887,7 +10887,7 @@
 >
 #
 > “ Well       , the fact is  — the truth   of the matter   is  that      I’m staying with some     people
-# . NSg/VB/J/R . D+  NSg+ VL3 . D   N🅪Sg/VB P  D+  N🅪Sg/VB+ VL3 I/C/Ddem+ K   Nᴹ/Vg/J P    I/J/R/Dq NPl/VB+
+# . NSg/VB/J/R . D+  NSg+ VL3 . D   N🅪Sg/VB P  D+  N🅪Sg/VB+ VL3 I/C/Ddem+ K   Nᴹ/Vg/J P    I/J/R/Dq NSgPl/VB+
 > up         here in        Greenwich , and  they rather expect me       to be       with them     tomorrow . In
 # NSg/VB/J/P R    NPr/J/R/P NPr+      . VB/C IPl+ NPr/R  VB     NPr/ISg+ P  NSg/VLXB P    NSg/IPl+ NSg+     . NPr/J/R/P
 > fact , there’s a   sort   of picnic  or    something . Of course  I’ll do  my  very best       to
@@ -11556,12 +11556,12 @@
 # ISg/#r+ VXB      VB      ISg+ NPr/C NSg/VB/J/C/P ISg+ . NSg/C/P ISg/#r+ NSg/VPt I/C/Ddem NSg/I+ NPr/ISg+ VP  NSg/VPp/J VLPt . P  ISg+ .
 > entirely justified . It       was  all          very careless and  confused . They were careless
 # R        VP/J      . NSg/ISg+ VLPt NSg/I/J/C/Dq J/R  J        VB/C VP/J     . IPl+ VLPt J
-> people , Tom    and  Daisy — they smashed up         things and  creatures and  then      retreated
-# NPl/VB . NPr/VB VB/C NPr+  . IPl+ VP/J    NSg/VB/J/P NPl    VB/C NPl+      VB/C NSg/J/R/C VP/J
+> people   , Tom    and  Daisy — they smashed up         things and  creatures and  then      retreated
+# NSgPl/VB . NPr/VB VB/C NPr+  . IPl+ VP/J    NSg/VB/J/P NPl    VB/C NPl+      VB/C NSg/J/R/C VP/J
 > back     into their money   or    their vast  carelessness , or    whatever it       was  that      kept
 # NSg/VB/J P    D$+   N🅪Sg/J+ NPr/C D$+   NSg/J Nᴹ           . NPr/C NSg/I/J+ NSg/ISg+ VLPt I/C/Ddem+ VP
-> them     together , and  let     other    people  clean    up         the mess    they had made . . . .
-# NSg/IPl+ J        . VB/C NSg/VBP NSg/VB/J NPl/VB+ NSg/VB/J NSg/VB/J/P D   NSg/VB+ IPl+ VP  VP   . . . .
+> them     together , and  let     other    people    clean    up         the mess    they had made . . . .
+# NSg/IPl+ J        . VB/C NSg/VBP NSg/VB/J NSgPl/VB+ NSg/VB/J NSg/VB/J/P D   NSg/VB+ IPl+ VP  VP   . . . .
 >
 #
 > I       shook     hands   with him  ; it       seemed silly not     to , for   I       felt      suddenly as    though I
