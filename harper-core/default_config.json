@@ -854,6 +854,13 @@
 						},
 						{
 							"Bool": {
+								"name": "Twofold",
+								"state": true,
+								"label": "Twofold"
+							}
+						},
+						{
+							"Bool": {
 								"name": "Underclock",
 								"state": true,
 								"label": "Underclock"
