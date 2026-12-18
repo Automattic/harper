@@ -1,0 +1,35 @@
+expr main [
+    (follow suite),
+    (followed suite),
+    (follows suite),
+    (following suite)
+]
+
+let message "Use the idiom `follow suit`."
+let description "Corrects variants of `follow suite` to the matching form of `follow suit`."
+let kind "Eggcorn"
+let becomes ["follow suit", "followed suit", "follows suit", "following suit"]
+let strategy "MatchCase"
+
+test "They will follow suite next." "They will follow suit next."
+test "Several states followed suite with similar laws." "Several states followed suit with similar laws."
+test "Once the first team moved, the others followed suite." "Once the first team moved, the others followed suit."
+test "Our neighbors followed suite and installed solar panels." "Our neighbors followed suit and installed solar panels."
+test "Banks followed suite by raising fees." "Banks followed suit by raising fees."
+test "FOLLOWED SUITE" "FOLLOWED SUIT"
+test "She follows suite in every situation." "She follows suit in every situation."
+test "The client follows suite after each update." "The client follows suit after each update."
+test "He is following suite by adopting the policy." "He is following suit by adopting the policy."
+test "More groups are following suite." "More groups are following suit."
+test "Follows Suite" "Follows Suit"
+test "FOLLOW SUITE" "FOLLOW SUIT"
+test "Our committee will follow suite." "Our committee will follow suit."
+test "Will you follow suite or wait?" "Will you follow suit or wait?"
+test "The team follows suite each season." "The team follows suit each season."
+test "Leaders are following suite worldwide." "Leaders are following suit worldwide."
+
+allows "The others followed suit."
+allows "She followed suit with a cautious smile."
+allows "The suits followed the team into the room."
+allows "They stayed in an executive suite."
+allows "The bride followed the wedding suite as planned."
