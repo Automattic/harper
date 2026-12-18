@@ -5,13 +5,13 @@ use serde::{Deserialize, Serialize};
 use super::{Parser, PlainEnglish};
 use crate::{Span, Token, TokenKind, TokenStringExt, VecExt, offsets::build_byte_to_char_map};
 
-/// A parser that wraps the [`PlainEnglish`] parser that allows one to parse
-/// CommonMark files.
+/// A CommonMark parser that passes prose to an inner parser.
 ///
-/// Will ignore code blocks and tables.
-#[derive(Default, Clone, Debug, Copy)]
-pub struct Markdown {
+/// Uses [`PlainEnglish`] by default and ignores code blocks and tables.
+#[derive(Clone, Debug, Copy)]
+pub struct Markdown<P = PlainEnglish> {
     options: MarkdownOptions,
+    prose_parser: P,
 }
 
 #[derive(Copy, Clone, Debug, Serialize, Deserialize)]
@@ -32,7 +32,23 @@ impl Default for MarkdownOptions {
 
 impl Markdown {
     pub fn new(options: MarkdownOptions) -> Self {
-        Self { options }
+        Self::with_prose_parser(options, PlainEnglish)
+    }
+}
+
+impl Default for Markdown {
+    fn default() -> Self {
+        Self::new(MarkdownOptions::default())
+    }
+}
+
+impl<P: Parser> Markdown<P> {
+    /// Use the supplied parser for prose while retaining Markdown's markup handling.
+    pub fn with_prose_parser(options: MarkdownOptions, prose_parser: P) -> Self {
+        Self {
+            options,
+            prose_parser,
+        }
     }
 
     /// Remove hidden Wikilink target text.
@@ -142,12 +158,10 @@ fn is_html_tag(html: &str, prefix: &str) -> bool {
         && html[prefix.len()..].starts_with(|c: char| c == '>' || c.is_ascii_whitespace())
 }
 
-impl Parser for Markdown {
+impl<P: Parser> Parser for Markdown<P> {
     /// This implementation is quite gross to look at, but it works.
     /// If any issues arise, it would likely help to refactor this out first.
     fn parse(&self, source: &[char]) -> Vec<Token> {
-        let english_parser = PlainEnglish;
-
         let source_str: String = source.iter().collect();
         let md_parser = pulldown_cmark::Parser::new_ext(
             &source_str,
@@ -274,7 +288,7 @@ impl Parser for Markdown {
                         }
                     }
 
-                    let mut new_tokens = english_parser.parse(&source[span_start..span_end]);
+                    let mut new_tokens = self.prose_parser.parse(&source[span_start..span_end]);
 
                     new_tokens
                         .iter_mut()
@@ -320,9 +334,36 @@ impl Parser for Markdown {
 
 #[cfg(test)]
 mod tests {
-    use super::super::StrParser;
+    use super::super::{Parser, StrParser};
     use super::Markdown;
-    use crate::{Punctuation, TokenKind, TokenStringExt, parsers::markdown::MarkdownOptions};
+    use crate::{
+        Punctuation, Span, Token, TokenKind, TokenStringExt, parsers::markdown::MarkdownOptions,
+    };
+
+    #[test]
+    fn custom_prose_parser_preserves_source_spans() {
+        struct WholeProse;
+
+        impl Parser for WholeProse {
+            fn parse(&self, source: &[char]) -> Vec<Token> {
+                vec![Token::new(
+                    Span::new(0, source.len()),
+                    TokenKind::blank_word(),
+                )]
+            }
+        }
+
+        let source: Vec<char> = "`é`\n\n**één fiets**".chars().collect();
+        let parser = Markdown::with_prose_parser(MarkdownOptions::default(), WholeProse);
+        let tokens = parser.parse(&source);
+        let words: Vec<_> = tokens
+            .iter()
+            .filter(|token| matches!(token.kind, TokenKind::Word(_)))
+            .map(|token| token.get_str(&source))
+            .collect();
+
+        assert_eq!(words, ["één fiets"]);
+    }
 
     #[test]
     fn survives_emojis() {

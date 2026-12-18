@@ -4,7 +4,7 @@ use crate::lexing::{lex_english_token, lex_with};
 
 /// A parser that will attempt to lex as many tokens as possible,
 /// without discrimination and until the end of input.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub struct PlainEnglish;
 
 impl Parser for PlainEnglish {
