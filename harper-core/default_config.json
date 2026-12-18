@@ -5208,6 +5208,13 @@
 						},
 						{
 							"Bool": {
+								"name": "FollowedSuite",
+								"state": true,
+								"label": "Followed Suite"
+							}
+						},
+						{
+							"Bool": {
 								"name": "ForArgumentsSake",
 								"state": true,
 								"label": "For Arguments Sake"
