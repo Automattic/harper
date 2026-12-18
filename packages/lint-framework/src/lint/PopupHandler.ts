@@ -232,6 +232,9 @@ export default class PopupHandler {
 	};
 
 	private onOutsidePointerDown = (event: PointerEvent) => {
+		// Gutenberg forwards clicks inside the editor as synthetic events on its iframe element.
+		if (!event.isTrusted && event.target === window.frameElement) return;
+
 		const path = event.composedPath();
 		if (path.includes(this.renderBox.getShadowHost())) return;
 		// Editor pointer-downs are handled by the existing source listeners.
