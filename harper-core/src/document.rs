@@ -13,7 +13,7 @@ use crate::vec_ext::VecExt;
 use crate::{CharStringExt, FatStringToken, FatToken, Lrc, Token, TokenKind, TokenStringExt};
 use crate::{OrdinalSuffix, Span};
 
-/// A document containing some amount of lexed and parsed English text.
+/// A document containing lexed and parsed text.
 #[derive(Debug, Clone)]
 pub struct Document {
     source: Lrc<[char]>,
@@ -102,6 +102,29 @@ impl Document {
         let tokens = parser.parse(&source);
         let mut document = Self { source, tokens };
         document.apply_fixups();
+        document
+    }
+
+    /// Tokenize text and attach word metadata from the supplied dictionary.
+    ///
+    /// Skips the English part-of-speech tagger and noun-phrase chunker.
+    /// Applies the same token fixups as [`Self::new`], including English-specific fixups.
+    pub fn new_without_english_models(
+        text: &str,
+        parser: &impl Parser,
+        dictionary: &impl Dictionary,
+    ) -> Self {
+        let mut document = Self::new_basic_tokenize(text, parser);
+
+        for token in &mut document.tokens {
+            if matches!(token.kind, TokenKind::Word(_)) {
+                let metadata = dictionary
+                    .get_word_metadata(token.get_ch(&document.source))
+                    .map(|entry| entry.into_owned());
+                token.kind = TokenKind::Word(metadata);
+            }
+        }
+
         document
     }
 
@@ -953,8 +976,30 @@ mod tests {
     use itertools::Itertools;
 
     use super::Document;
-    use crate::TokenStringExt;
-    use crate::{Span, parsers::MarkdownOptions};
+    use crate::parsers::{MarkdownOptions, PlainEnglish};
+    use crate::spell::MutableDictionary;
+    use crate::{DictWordMetadata, Span, TokenKind, TokenStringExt};
+
+    #[test]
+    fn document_without_english_models_uses_dictionary_metadata() {
+        let mut dictionary = MutableDictionary::new();
+        let metadata = DictWordMetadata::default();
+        dictionary.append_word_str("fiets", metadata.clone());
+
+        let document =
+            Document::new_without_english_models("fiets zqzx", &PlainEnglish, &dictionary);
+
+        let mut words = document
+            .tokens
+            .iter()
+            .filter_map(|token| match &token.kind {
+                TokenKind::Word(metadata) => Some(metadata.as_ref()),
+                _ => None,
+            });
+        assert_eq!(words.next(), Some(Some(&metadata)));
+        assert_eq!(words.next(), Some(None));
+        assert_eq!(words.next(), None);
+    }
 
     fn assert_condensed_contractions(text: &str, final_tok_count: usize) {
         let document = Document::new_plain_english_curated(text);
