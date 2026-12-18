@@ -2,7 +2,7 @@ use crate::expr::{Expr, LongestMatchOf, SequenceExpr};
 use crate::{Lrc, Token, patterns::WordSet};
 
 use super::{ExprLinter, Lint, LintKind, Suggestion};
-use crate::linting::expr_linter::Chunk;
+use crate::linting::expr_linter::{Sentence, at_start_of_sentence};
 use hashbrown::HashMap;
 
 pub struct OpenCompounds {
@@ -22,6 +22,7 @@ impl Default for OpenCompounds {
             "in case",
             "in fact",
             "in front",
+            "never mind",
             "up to",
         ];
         let mut compound_to_phrase = HashMap::new();
@@ -62,13 +63,18 @@ impl Default for OpenCompounds {
 }
 
 impl ExprLinter for OpenCompounds {
-    type Unit = Chunk;
+    type Unit = Sentence;
 
     fn expr(&self) -> &dyn Expr {
         &self.expr
     }
 
-    fn match_to_lint(&self, matched_toks: &[Token], source_chars: &[char]) -> Option<Lint> {
+    fn match_to_lint_with_context(
+        &self,
+        matched_toks: &[Token],
+        source_chars: &[char],
+        context: Option<(&[Token], &[Token])>,
+    ) -> Option<Lint> {
         // Because we don't have anything like regex captures we need to find which token matched which compound
         let index = self
             .compound_to_phrase
@@ -94,6 +100,14 @@ impl ExprLinter for OpenCompounds {
             .chars()
             .nth(phrase.find(' ')?)?
             .is_uppercase()
+        {
+            return None;
+        }
+
+        // Nevermind is also an album, so only correct it capitalized at the start of a sentence
+        if phrase == "never mind"
+            && compound_string.starts_with(char::is_uppercase)
+            && !at_start_of_sentence(context)
         {
             return None;
         }
@@ -391,6 +405,89 @@ mod tests {
             "Yes I do infact exist :O",
             test_linter(),
             "Yes I do in fact exist :O",
+        );
+    }
+
+    // Never mind
+
+    #[test]
+    fn correct_nevermind_issue_5102() {
+        assert_suggestion_result(
+            "Nevermind. That friend got their scholarship invitation.",
+            test_linter(),
+            "Never mind. That friend got their scholarship invitation.",
+        );
+    }
+
+    #[test]
+    fn correct_nevermind_mid_sentence() {
+        assert_suggestion_result(
+            "look at key, actually nevermind, what is your battery level?",
+            test_linter(),
+            "look at key, actually never mind, what is your battery level?",
+        );
+    }
+
+    #[test]
+    fn correct_capitalized_nevermind_after_full_stop() {
+        assert_suggestion_result(
+            "Anyway. Nevermind. Have a good day :)",
+            test_linter(),
+            "Anyway. Never mind. Have a good day :)",
+        );
+    }
+
+    #[test]
+    fn correct_capitalized_nevermind_in_parentheses() {
+        assert_suggestion_result(
+            "(Nevermind the fact that inflation reduces the amount of debt in the future.)",
+            test_linter(),
+            "(Never mind the fact that inflation reduces the amount of debt in the future.)",
+        );
+    }
+
+    #[test]
+    fn correct_quoted_nevermind_at_sentence_start() {
+        assert_suggestion_result(
+            "\"Nevermind\" should cancel and take priority over all other context of the sentence",
+            test_linter(),
+            "\"Never mind\" should cancel and take priority over all other context of the sentence",
+        );
+    }
+
+    #[test]
+    fn ignore_capitalized_nevermind_after_word() {
+        assert_lint_count(
+            "With a budget of $65,000, Nirvana recorded Nevermind at Sound City Studios in Van Nuys, California, in May and June 1991.",
+            test_linter(),
+            0,
+        );
+    }
+
+    #[test]
+    fn ignore_capitalized_nevermind_after_comma() {
+        assert_lint_count(
+            "After signing, the band began recording its first major label album, Nevermind.",
+            test_linter(),
+            0,
+        );
+    }
+
+    #[test]
+    fn ignore_quoted_nevermind_mid_sentence() {
+        assert_lint_count(
+            "Antra proceeds to name it \"Nevermind\" with the Remastered artwork",
+            test_linter(),
+            0,
+        );
+    }
+
+    #[test]
+    fn correct_capitalized_infront_after_word() {
+        assert_suggestion_result(
+            "Camera UI Infront of the drone appears to trip auto-focus.",
+            test_linter(),
+            "Camera UI In front of the drone appears to trip auto-focus.",
         );
     }
 

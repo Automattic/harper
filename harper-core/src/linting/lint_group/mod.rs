@@ -882,7 +882,6 @@ impl LintGroup {
         insert_expr_rule!(OneAndTheSame);
         insert_expr_rule_with_dict!(OneOfTheSingular);
         insert_expr_rule!(OnesOwnAccord);
-        insert_expr_rule!(OpenCompounds);
         insert_expr_rule!(OpenTheLight);
         insert_expr_rule!(OrthographicConsistency);
         insert_expr_rule!(OughtToBe);
@@ -1042,6 +1041,9 @@ impl LintGroup {
 
         // Uses Sentence rather than Chunk
         out.add("NoHarmNoFoul", NoHarmNoFoul::default());
+
+        // Uses Sentence rather than Chunk
+        out.add("OpenCompounds", OpenCompounds::default());
 
         // Uses Sentence rather than Chunk
         out.add("OutOfCuriosity", OutOfCuriosity::default());
