@@ -1,6 +1,7 @@
 import { Dialect, type LintOptions, packWeirpackFiles } from 'harper.js';
 import { extractFindings } from './extract.ts';
 import { gateRules } from './gate.ts';
+import { buildHabitRules } from './habits.ts';
 import { runPrepass } from './prepass.ts';
 import { buildDictionary, buildRule } from './rules.ts';
 import type {
@@ -159,7 +160,14 @@ export async function generateWeirpack(options: GenerateOptions): Promise<Genera
 	const taken = new Set<string>();
 	const built = findings.preferences.map((preference) => buildRule(preference, source, taken));
 	const unbuildable = built.filter((result): result is Rejection => !isRule(result));
-	const gate = await gateRules(built.filter(isRule), source, createLinter, lintOptions);
+	// Habits of punctuation are counted in the text itself, and tested like the rest.
+	const habits = buildHabitRules(source, taken);
+	const gate = await gateRules(
+		[...built.filter(isRule), ...habits],
+		source,
+		createLinter,
+		lintOptions,
+	);
 
 	const files = assemblePack(manifest, findings.terms, gate.passed);
 

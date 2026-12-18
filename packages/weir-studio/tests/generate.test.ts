@@ -7,6 +7,7 @@ import { binary } from 'harper.js/binary';
 import { chunkSource, mergeAnswers, readAnswer } from '../src/generate/extract.ts';
 import { gateRules } from '../src/generate/gate.ts';
 import { generateWeirpack } from '../src/generate/generate.ts';
+import { buildHabitRules } from '../src/generate/habits.ts';
 import { sentenceAround } from '../src/generate/prepass.ts';
 import { buildDictionary, buildRule } from '../src/generate/rules.ts';
 import type { InferenceProvider, LinterFactory, Preference } from '../src/generate/types.ts';
@@ -215,4 +216,36 @@ test('a pack is generated, and Harper turns down the rules that are wrong', asyn
 
 	assert.ok(report.lintsBefore.spelling > 0);
 	assert.equal(report.lintsAfter.total, 0);
+});
+
+test('a habit of punctuation becomes a rule without asking the model', async () => {
+	const text =
+		'He ran—and fell. She came—and went. “I thought—” she said. Sales rose 10 percent, then 3 percent.';
+	const rules = buildHabitRules(text, new Set());
+
+	assert.deepEqual(
+		rules.map((rule) => rule.name),
+		['UseEmDash', 'UsePercent'],
+	);
+	assert.deepEqual(rules[0].preference, {
+		prefer: 'word—word',
+		insteadOf: ['word — word', 'word – word', 'word--word', 'word -- word'],
+		kind: 'punctuation',
+	});
+
+	// Each rule passes its own tests and leaves the author's text alone.
+	const { passed, rejected } = await gateRules(rules, text, createLinter);
+	assert.deepEqual(rejected, []);
+	assert.equal(passed.length, 2);
+});
+
+test('an author with no one habit gets no rule for it', () => {
+	// Two styles of dash, and a single percent sign, are not habits.
+	const mixed = 'He ran—and fell. She came — and went. Sales rose 10% that year.';
+	assert.deepEqual(buildHabitRules(mixed, new Set()), []);
+
+	// A style the author also uses now and then is left out of the rule.
+	const mostly = `${'He ran—and fell. '.repeat(12)}She came -- and went.`;
+	const [rule] = buildHabitRules(mostly, new Set());
+	assert.deepEqual(rule.preference.insteadOf, ['word — word', 'word – word', 'word--word']);
 });
