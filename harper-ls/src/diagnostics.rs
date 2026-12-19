@@ -35,6 +35,9 @@ pub fn lint_to_code_actions<'a>(
 ) -> Vec<CodeActionOrCommand> {
     let mut results = Vec::new();
     let source = document.get_source();
+    // One suggestion is unambiguous, so editors can apply it with auto-fix.
+    // Several suggestions stay unpreferred so nothing is picked for the user.
+    let is_preferred = (lint.suggestions.len() == 1).then_some(true);
 
     results.extend(
         lint.suggestions
@@ -72,7 +75,7 @@ pub fn lint_to_code_actions<'a>(
                             serde_json::to_string(&RecordKind::from_lint(lint, document)).unwrap(),
                         )]),
                     }),
-                    is_preferred: None,
+                    is_preferred,
                     disabled: None,
                     data: None,
                 })
@@ -136,5 +139,129 @@ fn lint_to_diagnostic(
         related_information: None,
         tags: None,
         data: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use harper_core::linting::{Lint, LintKind, Suggestion};
+    use harper_core::{Document, Span};
+    use tower_lsp_server::lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand};
+
+    use super::lint_to_code_actions;
+    use crate::config::CodeActionConfig;
+
+    fn replace(with: &str) -> Suggestion {
+        Suggestion::ReplaceWith(with.chars().collect())
+    }
+
+    fn code_actions(
+        suggestions: Vec<Suggestion>,
+        lint_kind: LintKind,
+        force_stable: bool,
+    ) -> Vec<CodeActionOrCommand> {
+        let source = "teh";
+        let document = Document::new_plain_english_curated(source);
+        let lint = Lint {
+            span: Span::new(0, source.len()),
+            lint_kind,
+            suggestions,
+            message: "Example.".to_owned(),
+            ..Lint::default()
+        };
+        let uri = "file:///example.txt".parse().unwrap();
+
+        lint_to_code_actions(&lint, &uri, &document, &CodeActionConfig { force_stable })
+    }
+
+    fn quick_fixes(actions: &[CodeActionOrCommand]) -> Vec<&CodeAction> {
+        actions
+            .iter()
+            .filter_map(|action| match action {
+                CodeActionOrCommand::CodeAction(action) => Some(action),
+                CodeActionOrCommand::Command(_) => None,
+            })
+            .collect()
+    }
+
+    /// `None` for commands, which have no preferred flag.
+    fn preferred_marks(actions: &[CodeActionOrCommand]) -> Vec<Option<bool>> {
+        actions
+            .iter()
+            .map(|action| match action {
+                CodeActionOrCommand::CodeAction(action) => action.is_preferred,
+                CodeActionOrCommand::Command(_) => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn one_suggestion_lint_is_preferred() {
+        let actions = code_actions(vec![replace("the")], LintKind::Grammar, false);
+        let fixes = quick_fixes(&actions);
+
+        assert_eq!(fixes.len(), 1);
+        assert_eq!(fixes[0].is_preferred, Some(true));
+        assert_eq!(fixes[0].kind, Some(CodeActionKind::QUICKFIX));
+        assert!(fixes[0].edit.is_some());
+    }
+
+    #[test]
+    fn two_suggestion_lint_has_no_preferred_fix() {
+        let actions = code_actions(
+            vec![replace("the"), replace("tea")],
+            LintKind::Grammar,
+            false,
+        );
+        let fixes = quick_fixes(&actions);
+
+        assert_eq!(fixes.len(), 2);
+        assert!(fixes.iter().all(|action| action.is_preferred.is_none()));
+    }
+
+    #[test]
+    fn ignore_and_dictionary_commands_are_not_preferred() {
+        let actions = code_actions(vec![replace("the")], LintKind::Spelling, false);
+
+        let ignore = actions.iter().find(|action| {
+            matches!(
+                action,
+                CodeActionOrCommand::Command(command)
+                    if command.title == "Ignore Harper error."
+                        && command.command == "HarperIgnoreLint"
+            )
+        });
+        assert!(ignore.is_some());
+
+        let dictionary_commands = actions
+            .iter()
+            .filter(|action| {
+                matches!(
+                    action,
+                    CodeActionOrCommand::Command(command)
+                        if command.command.starts_with("HarperAddTo")
+                            && command.title.contains("dictionary")
+                )
+            })
+            .count();
+        assert_eq!(dictionary_commands, 3);
+
+        // Commands have no preferred flag. The only preferred entry is the quick fix.
+        let preferred = quick_fixes(&actions)
+            .into_iter()
+            .filter(|action| action.is_preferred == Some(true))
+            .count();
+        assert_eq!(preferred, 1);
+    }
+
+    #[test]
+    fn preferred_flag_survives_force_stable() {
+        let suggestions = vec![replace("the")];
+        let normal = code_actions(suggestions.clone(), LintKind::Grammar, false);
+        let stable = code_actions(suggestions, LintKind::Grammar, true);
+
+        assert_eq!(preferred_marks(&normal), vec![Some(true), None]);
+        // `force_stable` reverses action order. The preferred flag moves with the fix.
+        assert_eq!(preferred_marks(&stable), vec![None, Some(true)]);
     }
 }
