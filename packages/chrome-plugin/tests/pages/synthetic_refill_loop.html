@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+	<head>
+		<meta charset="utf-8" />
+		<title>Synthetic refill loop</title>
+	</head>
+	<body>
+		<!-- A form like the ones password managers fill. -->
+		<textarea id="name" spellcheck="true"></textarea>
+		<input id="secret" type="password" />
+		<script>
+			// Like a password manager: whenever the page changes, fill the password field again and
+			// announce it with the events a typing user would cause, none of them trusted.
+			window.refills = 0;
+			const secret = document.getElementById('secret');
+			const refill = () => {
+				if (window.refills >= 5000) return;
+				window.refills++;
+				secret.value = 'not-a-real-password';
+				secret.dispatchEvent(new FocusEvent('focus'));
+				secret.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true }));
+				secret.dispatchEvent(new Event('input', { bubbles: true }));
+				secret.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+				secret.dispatchEvent(new Event('change', { bubbles: true }));
+			};
+			new MutationObserver(refill).observe(document, {
+				subtree: true,
+				childList: true,
+				attributes: true,
+				characterData: true,
+			});
+		</script>
+	</body>
+</html>
