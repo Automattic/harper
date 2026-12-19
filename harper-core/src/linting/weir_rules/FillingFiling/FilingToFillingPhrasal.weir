@@ -1,0 +1,70 @@
+# The phrasal verb is "filling out" or "filling in" a form, application, survey,
+# ballot, questionnaire, or tax return. Since Weir has no optional group, the
+# optional determiner/possessive/modifier window is enumerated from zero to
+# three tokens. Only POS classes that can modify a noun are allowed, which keeps
+# prepositions such as "of", "into", "through", "from", and "to" out.
+expr documentNoun [
+    form, forms,
+    application, applications,
+    questionnaire, questionnaires,
+    survey, surveys,
+    ballot, ballots,
+    paperwork,
+    (tax return),
+    (tax returns)
+]
+expr modifier [DET, PRON, ADJ, ADV, NUM, NUMBER, NOUN, PROPN]
+expr phrase [
+    (filing [out, in] @documentNoun),
+    (filing [out, in] @modifier @documentNoun),
+    (filing [out, in] @modifier @modifier @documentNoun),
+    (filing [out, in] @modifier @modifier @modifier @documentNoun)
+]
+expr main <@phrase, filing>
+
+let message "Did you mean `filling`?"
+let description "Flags `filing out/in` as `filling out/in` when completing forms and paperwork such as a job application or tax return."
+let kind "Typo"
+let becomes "filling"
+let strategy "MatchCase"
+
+# True positives
+
+test "We are filing out the application." "We are filling out the application."
+test "They were filing out the long application form." "They were filling out the long application form."
+test "He was filing out a form." "He was filling out a form."
+test "Stop filing out forms and help me." "Stop filling out forms and help me."
+test "I am filing in the survey." "I am filling in the survey."
+test "They are filing in the questionnaire." "They are filling in the questionnaire."
+test "We are filing out the tax return." "We are filling out the tax return."
+test "She was filing out her tax returns." "She was filling out her tax returns."
+test "He is filing in the paperwork." "He is filling in the paperwork."
+test "We are filing out the ballots." "We are filling out the ballots."
+test "The intern was filing out the application." "The intern was filling out the application."
+test "Please stop filing out my questionnaire." "Please stop filling out my questionnaire."
+test "They are filing in an application." "They are filling in an application."
+test "She was filing out the detailed application." "She was filling out the detailed application."
+test "They were filing out the new tax return." "They were filling out the new tax return."
+
+# Case preservation
+
+test "Filing Out the Form" "Filling Out the Form"
+test "FILING OUT THE SURVEY." "FILLING OUT THE SURVEY."
+
+# Guardrails and false positives
+
+allows "We are filing out of the building."
+allows "The papers are filing into the archive."
+allows "The report was filing through the scanner."
+allows "The request is filing from the cabinet."
+allows "They are filing to the court."
+allows "She got the filing out."
+allows "He got the filing out of the drawer."
+allows "We are filing in court."
+allows "The clerk is filing in the office."
+allows "They are filing out the room."
+allows "Filing out of the building through the side door."
+allows "Filing in the tax office was easy."
+allows "Please filing the form."
+allows "Filling out the form was easy."
+allows "She is filing a complaint against the company."
