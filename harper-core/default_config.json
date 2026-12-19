@@ -5880,6 +5880,13 @@
 						},
 						{
 							"Bool": {
+								"name": "OnlyJustAFew",
+								"state": true,
+								"label": "Only Just a Few"
+							}
+						},
+						{
+							"Bool": {
 								"name": "OnTopOf",
 								"state": true,
 								"label": "On Top of"
