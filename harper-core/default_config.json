@@ -5068,6 +5068,13 @@
 						},
 						{
 							"Bool": {
+								"name": "EmbarrassedOf",
+								"state": true,
+								"label": "Embarrassed of"
+							}
+						},
+						{
+							"Bool": {
 								"name": "EnMasse",
 								"state": true,
 								"label": "En Masse"
