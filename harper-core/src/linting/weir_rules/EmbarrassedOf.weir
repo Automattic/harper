@@ -1,0 +1,14 @@
+expr main <([embarrassed, embarased, embarrased, embarassed] of ![course, (the two)]), of>
+
+let message "The idiomatic prepositions to use with `embarrassed` are `by` or `about`."
+let description "Corrects `embarrassed of` to `embarrassed by` or `about`."
+let kind "Usage"
+let becomes ["about", "by"]
+
+test "A lot like Stanley Kubrik, he's embarrassed of his early work" "A lot like Stanley Kubrik, he's embarrassed by his early work"
+
+# `!` consumes a token, this would work with the `~` operator in my PR #5266
+#test ""It's nothing to be embarrassed of." "It's nothing to be embarrassed about."
+
+allows "My boss came out and made sure I was ok I was super embarrassed of course!!"
+allows "Nevertheless, he was the most embarrassed of the two; for, thanks to the kind fairy, the princess had plenty of time to dream of him during her century of slumber, while he had never even heard of her till an hour before."
