@@ -41,6 +41,7 @@ mod back_in_the_day;
 mod bare_bones;
 mod barely_un;
 mod be_adjective_confusions;
+mod be_adverb_be;
 mod be_allowed;
 mod behind_the_scenes;
 mod bellow_below;

@@ -44,6 +44,7 @@ use super::avoid_curses::AvoidCurses;
 use super::back_in_the_day::BackInTheDay;
 use super::bare_bones::BareBones;
 use super::barely_un::BarelyUn;
+use super::be_adverb_be::BeAdverbBe;
 use super::be_allowed::BeAllowed;
 use super::behind_the_scenes::BehindTheScenes;
 use super::bellow_below::BellowBelow;
@@ -700,6 +701,7 @@ impl LintGroup {
         insert_expr_rule!(BackInTheDay);
         insert_expr_rule!(BareBones);
         insert_expr_rule_with_dict!(BarelyUn);
+        insert_expr_rule!(BeAdverbBe);
         insert_expr_rule!(BeAllowed);
         insert_expr_rule!(BehindTheScenes);
         insert_expr_rule!(BellowBelow);

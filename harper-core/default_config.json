@@ -3139,6 +3139,13 @@
 						},
 						{
 							"Bool": {
+								"name": "BeAdverbBe",
+								"state": true,
+								"label": "Be Adverb Be"
+							}
+						},
+						{
+							"Bool": {
 								"name": "BesidesFor",
 								"state": true,
 								"label": "Besides for"
