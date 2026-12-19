@@ -21,7 +21,7 @@ pub fn optimize(stmts: &mut Vec<AstStmtNode>) -> bool {
 pub fn optimize_expr(ast: &mut AstExprNode) -> bool {
     let mut edit = false;
     match ast {
-        AstExprNode::Not(child) => return optimize_expr(child),
+        AstExprNode::Not(child) | AstExprNode::NotAhead(child) => return optimize_expr(child),
         AstExprNode::Seq(children) => {
             if children.len() == 1 {
                 *ast = children.pop().unwrap();
