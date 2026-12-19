@@ -101,7 +101,7 @@ impl Document {
         let source: Lrc<_> = text.chars().collect();
         let tokens = parser.parse(&source);
         let mut document = Self { source, tokens };
-        document.apply_fixups();
+        document.apply_fixups(None);
         document
     }
 
@@ -153,11 +153,11 @@ impl Document {
         Self::new_markdown(text, MarkdownOptions::default(), dictionary)
     }
 
-    fn apply_fixups(&mut self) {
+    fn apply_fixups(&mut self, dictionary: Option<&dyn Dictionary>) {
         self.condense_spaces();
         self.condense_newlines();
         self.newlines_to_breaks();
-        self.condense_dotted_initialisms();
+        self.condense_dotted_initialisms(dictionary);
         self.condense_number_suffixes();
         self.condense_ellipsis();
         self.condense_dotted_truncations();
@@ -173,7 +173,7 @@ impl Document {
     ///
     /// Should be run after every change to the underlying [`Self::source`].
     fn parse(&mut self, dictionary: &impl Dictionary) {
-        self.apply_fixups();
+        self.apply_fixups(Some(dictionary));
 
         let chunker = burn_chunker();
         let tagger = brill_tagger();
@@ -602,9 +602,47 @@ impl Document {
         self.tokens.remove_indices(remove_these);
     }
 
+    /// Keep the period in “option A. Then …”, but preserve initials and names.
+    fn single_initial_ends_sentence(
+        &self,
+        dot: usize,
+        dictionary: Option<&dyn Dictionary>,
+    ) -> bool {
+        let Some(dictionary) = dictionary else {
+            return false;
+        };
+        let [space, next, rest @ ..] = &self.tokens[dot + 1..] else {
+            return false;
+        };
+        if !matches!(space.kind, TokenKind::Space(_))
+            || !next.kind.is_word()
+            || !self.source[next.span.start].is_uppercase()
+            || (next.span.len() == 1 && rest.first().is_some_and(|t| t.kind.is_period()))
+        {
+            return false;
+        }
+
+        // Only a letter that follows a lowercase word (“option A.”, “as B.”) can end a
+        // sentence. A sentence-initial or capitalized-name initial (“J. Black”, “John F. Kennedy”)
+        // stays an initial.
+        let [.., before, gap] = &self.tokens[..dot - 1] else {
+            return false;
+        };
+        if !before.kind.is_word()
+            || !matches!(gap.kind, TokenKind::Space(_))
+            || !self.source[before.span.start].is_lowercase()
+        {
+            return false;
+        }
+
+        dictionary
+            .get_word_metadata(next.get_ch(&self.source))
+            .is_some_and(|meta| !meta.is_proper_noun())
+    }
+
     /// Condenses words like "i.e.", "e.g." and "N.S.A." down to single words
     /// using a state machine.
-    fn condense_dotted_initialisms(&mut self) {
+    fn condense_dotted_initialisms(&mut self, dictionary: Option<&dyn Dictionary>) {
         if self.tokens.len() < 2 {
             return;
         }
@@ -621,7 +659,10 @@ impl Document {
 
             let is_initialism_chunk = a.kind.is_word() && a.span.len() == 1 && b.kind.is_period();
 
-            if is_initialism_chunk {
+            if is_initialism_chunk
+                && (initialism_start.is_some()
+                    || !self.single_initial_ends_sentence(cursor, dictionary))
+            {
                 if initialism_start.is_none() {
                     initialism_start = Some(cursor - 1);
                 } else {
@@ -1023,6 +1064,51 @@ mod tests {
             "It works even with weird capitalization like this: 600nD",
             18,
         );
+    }
+
+    #[test]
+    fn button_label_ends_sentence() {
+        let document = Document::new_plain_english_curated(
+            "The right button is labelled as A and the bottom as B. There was no way to remap buttons.",
+        );
+        assert_eq!(document.iter_sentences().count(), 2);
+    }
+
+    #[test]
+    fn option_letter_ends_sentence() {
+        let document = Document::new_plain_english_curated("Choose option A. Then continue.");
+        assert_eq!(document.iter_sentences().count(), 2);
+    }
+
+    #[test]
+    fn condenses_initials_and_abbreviations() {
+        for (text, expected, sentences) in [
+            ("J. R. R. Tolkien wrote books.", "J. R. R.", 1),
+            ("The N.S.A. Office opened.", "N.S.A.", 1),
+            ("Try fruit, e.g. apples.", "e.g.", 1),
+            ("Try one, i.e. this one.", "i.e.", 1),
+            ("The U.S.A. won.", "U.S.A.", 1),
+            // The period in “Dr.” already ends a sentence.
+            ("Dr. J. Smith arrived.", "J.", 2),
+            ("John F. Kennedy spoke.", "F.", 1),
+            ("J. Smith arrived.", "J.", 1),
+            ("J. Black arrived.", "J.", 1),
+            ("J. A. Brown arrived.", "J. A.", 1),
+            ("Mr. J. Black arrived.", "J.", 2),
+        ] {
+            let document = Document::new_plain_english_curated(text);
+            assert_eq!(document.iter_sentences().count(), sentences, "{text}");
+            let words = document
+                .tokens()
+                .filter(|t| t.kind.is_word())
+                .map(|t| t.get_str(document.get_source()))
+                .collect_vec();
+            let initials = expected.split_whitespace().collect_vec();
+            assert!(
+                words.windows(initials.len()).any(|w| w == initials),
+                "{words:?}"
+            );
+        }
     }
 
     #[test]
