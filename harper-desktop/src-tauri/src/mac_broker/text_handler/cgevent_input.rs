@@ -16,7 +16,6 @@ pub struct TrimmedEdit {
     pub insert_text: String,
 }
 
-#[cfg(test)]
 impl TrimmedEdit {
     pub fn is_noop(&self) -> bool {
         self.delete_chars == 0 && self.insert_text.is_empty()

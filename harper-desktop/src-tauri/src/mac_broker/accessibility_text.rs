@@ -1,3 +1,6 @@
+use super::text_handler::markers::{
+    MarkerBoundsCache, element_frame, is_degenerate_container_rect,
+};
 use super::text_handler::{TextHandler, TextTarget};
 use accessibility::attribute::AXUIElementAttributes;
 use accessibility::ui_element::AXUIElement;
@@ -196,15 +199,22 @@ impl TreeVisitor for RectCollector<'_> {
 
         let mut rects = self.rects.borrow_mut();
         let organized_lints = (self.lint_text.borrow_mut())(&string);
+        let mut marker_bounds: Option<Option<MarkerBoundsCache>> = None;
 
         for (rule_name, lints) in organized_lints {
             for lint in lints {
                 self.expected_rect_count
                     .set(self.expected_rect_count.get() + 1);
 
-                if let Some(rect) =
-                    element_rect_for_text_range_with_fallback(element, &string, lint.span)
-                {
+                let rect = element_rect_for_utf16_range_with_fallback(element, &string, lint.span)
+                    .or_else(|| {
+                        marker_bounds
+                            .get_or_insert_with(|| MarkerBoundsCache::new(element))
+                            .as_mut()
+                            .and_then(|cache| cache.rect_for_ax_span(element, &string, lint.span))
+                    });
+
+                if let Some(rect) = rect {
                     let target = target.clone();
                     let source_text = string.clone();
                     let suggestion_source_text = string.clone();
@@ -322,9 +332,22 @@ fn find_char_subslice(haystack: &[char], needle: &[char], from: usize) -> Option
     (from..=end).find(|&i| haystack[i..i + needle.len()] == *needle)
 }
 
-/// Resolves text-range bounds, falling back to `AXStaticText` descendants
-/// when the element itself reports unusable bounds (Chromium-based apps).
+/// Resolves text-range bounds, preferring UTF-16 `AXBoundsForRange` (and `AXStaticText`
+/// descendants for Chromium-based apps) and lazily falling back to `AXBoundsForTextMarkerRange`.
 pub fn element_rect_for_text_range_with_fallback(
+    element: &AXUIElement,
+    full_text: &str,
+    span: Span<char>,
+) -> Option<Rect> {
+    if let Some(rect) = element_rect_for_utf16_range_with_fallback(element, full_text, span) {
+        return Some(rect);
+    }
+
+    MarkerBoundsCache::new(element)
+        .and_then(|mut cache| cache.rect_for_ax_span(element, full_text, span))
+}
+
+fn element_rect_for_utf16_range_with_fallback(
     element: &AXUIElement,
     full_text: &str,
     span: Span<char>,
@@ -332,6 +355,9 @@ pub fn element_rect_for_text_range_with_fallback(
     let parent_range = char_span_to_utf16_range(full_text, span)?;
     if let Ok(Some(rect)) =
         element_rect_for_text_range(element, parent_range.location, parent_range.length)
+        && !element_frame(element).is_some_and(|frame| {
+            is_degenerate_container_rect(rect, frame, span.len(), full_text.chars().count())
+        })
     {
         return Some(rect);
     }
