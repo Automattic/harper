@@ -18,7 +18,7 @@ type AddToDictionary = Box<dyn FnMut(&str)>;
 type DisableRule = Box<dyn FnMut(&str)>;
 type RefreshConfig = Box<dyn FnMut()>;
 type OpenSettings = Box<dyn FnMut()>;
-type OnSuggestionApplied = Box<dyn FnMut()>;
+type OnSuggestionApplied = Box<dyn FnMut(&str)>;
 
 /// Public entry point for the screen highlighter system.
 ///

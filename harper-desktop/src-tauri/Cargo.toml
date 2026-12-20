@@ -54,7 +54,10 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = [
     "libc",
     "NSApplication",
     "NSImage",
+    "NSPanel",
+    "NSResponder",
     "NSRunningApplication",
+    "NSTrackingArea",
     "NSView",
     "NSWindow",
     "NSWorkspace",
@@ -63,6 +66,9 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = [
     "std",
     "NSData",
     "NSGeometry",
+    "NSKeyValueObserving",
+    "NSObject",
+    "NSString",
     "objc2-core-foundation",
 ] }
 accessibility-sys = "0.2.0"

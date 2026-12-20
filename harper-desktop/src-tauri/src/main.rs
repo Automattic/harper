@@ -237,7 +237,7 @@ pub fn popup_debug() {
             disable_rule: Box::new(|_| {}),
             refresh_config: Box::new(|| {}),
             open_settings: Box::new(|| {}),
-            on_suggestion_applied: Box::new(|| {}),
+            on_suggestion_applied: Box::new(|_| {}),
         },
     )
     .unwrap();
@@ -452,8 +452,10 @@ pub fn run_highlighter(has_parent: bool) {
         }
     };
 
-    let on_suggestion_applied = move || {
-        applied_debounce_state.borrow_mut().invalidate();
+    let on_suggestion_applied = move |pre_edit_text: &str| {
+        applied_debounce_state
+            .borrow_mut()
+            .invalidate_after_edit(pre_edit_text);
     };
 
     if let Err(error) = Highlighter::new(

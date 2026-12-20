@@ -76,6 +76,33 @@ impl PositionedLint {
     }
 }
 
+/// A suggestion replacement detached from its `ActionableLint` for execution outside the egui
+/// render pass.
+pub struct PendingSuggestionApply {
+    pre_edit_text: String,
+    apply: Box<dyn FnOnce() -> Result<(), String>>,
+}
+
+impl PendingSuggestionApply {
+    pub fn new(
+        pre_edit_text: String,
+        apply: impl FnOnce() -> Result<(), String> + 'static,
+    ) -> Self {
+        Self {
+            pre_edit_text,
+            apply: Box::new(apply),
+        }
+    }
+
+    pub fn pre_edit_text(&self) -> &str {
+        &self.pre_edit_text
+    }
+
+    pub fn execute(self) -> Result<(), String> {
+        (self.apply)()
+    }
+}
+
 impl ActionableLint {
     pub fn new(
         rect: Rect,
@@ -93,11 +120,21 @@ impl ActionableLint {
         }
     }
 
-    pub fn apply_suggestion(&mut self, suggestion: Suggestion) -> Result<(), String> {
+    pub fn take_suggestion_apply(
+        &mut self,
+        suggestion: Suggestion,
+    ) -> Result<PendingSuggestionApply, String> {
         let Some(apply_suggestion) = self.apply_suggestion.take() else {
             return Err("suggestion was already applied".to_string());
         };
-        apply_suggestion(suggestion)
+        let pre_edit_text = self.source_text.clone();
+        Ok(PendingSuggestionApply::new(pre_edit_text, move || {
+            apply_suggestion(suggestion)
+        }))
+    }
+
+    pub fn apply_suggestion(&mut self, suggestion: Suggestion) -> Result<(), String> {
+        self.take_suggestion_apply(suggestion)?.execute()
     }
 }
 

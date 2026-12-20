@@ -16,10 +16,10 @@ use self::{
         row_count, sidebar_target,
     },
 };
-use super::{AddToDictionary, DisableRule, IgnoreLint, OnSuggestionApplied, OpenSettings};
+use super::{AddToDictionary, DisableRule, IgnoreLint, OpenSettings};
 use crate::{
     lint_kind_color::lint_kind_color,
-    rect::{ActionableLint, Rect},
+    rect::{ActionableLint, PendingSuggestionApply, Rect},
 };
 
 /// A lint marker, popup, or empty overlay region found during cursor hit-testing.
@@ -73,8 +73,11 @@ pub struct RenderState {
 
     open_settings: OpenSettings,
 
-    /// Called after a suggestion has been successfully applied so debounced linting can refresh.
-    on_suggestion_applied: OnSuggestionApplied,
+    /// Queued suggestion edit waiting to be dispatched outside the egui render pass.
+    pending_suggestion: Option<PendingSuggestionApply>,
+
+    /// Guards against duplicate suggestion applies while an edit is already in flight.
+    edit_in_flight: bool,
 }
 
 impl RenderState {
@@ -86,7 +89,6 @@ impl RenderState {
         add_to_dictionary: AddToDictionary,
         disable_rule: DisableRule,
         open_settings: OpenSettings,
-        on_suggestion_applied: OnSuggestionApplied,
     ) -> Self {
         let mut state = Self {
             last_lints: None,
@@ -101,10 +103,19 @@ impl RenderState {
             add_to_dictionary,
             disable_rule,
             open_settings,
-            on_suggestion_applied,
+            pending_suggestion: None,
+            edit_in_flight: false,
         };
         state.set_lints(rects);
         state
+    }
+
+    pub fn take_pending_suggestion(&mut self) -> Option<PendingSuggestionApply> {
+        self.pending_suggestion.take()
+    }
+
+    pub fn set_edit_in_flight(&mut self, in_flight: bool) {
+        self.edit_in_flight = in_flight;
     }
 
     /// Saves successful accessibility reads while retaining the previous lints after a failed read.
@@ -295,18 +306,23 @@ impl RenderState {
                     self.shown_suggestion = Some(suggestion);
                 }
                 Some(LintCardAction::ApplySuggestion(suggestion)) => {
-                    if let Some(actionable_lint) = self
-                        .last_lints
-                        .as_mut()
-                        .and_then(|lints| lints.get_mut(index))
-                    {
-                        match actionable_lint.apply_suggestion(suggestion) {
-                            Ok(()) => (self.on_suggestion_applied)(),
-                            Err(error) => eprintln!("Unable to apply suggestion: {error}"),
+                    if !self.edit_in_flight && self.pending_suggestion.is_none() {
+                        if let Some(actionable_lint) = self
+                            .last_lints
+                            .as_mut()
+                            .and_then(|lints| lints.get_mut(index))
+                        {
+                            match actionable_lint.take_suggestion_apply(suggestion) {
+                                Ok(pending) => {
+                                    self.pending_suggestion = Some(pending);
+                                    self.edit_in_flight = true;
+                                }
+                                Err(error) => eprintln!("Unable to apply suggestion: {error}"),
+                            }
                         }
-                    }
 
-                    self.close_popup();
+                        self.close_popup();
+                    }
                 }
                 Some(LintCardAction::IgnoreLint) => {
                     if let Some((lint, source_text)) =
@@ -453,7 +469,6 @@ mod tests {
             Box::new(|_, _| {}),
             Box::new(|_| {}),
             Box::new(|_| {}),
-            Box::new(|| {}),
             Box::new(|| {}),
         )
     }
@@ -684,50 +699,125 @@ mod tests {
     }
 
     #[test]
-    fn on_suggestion_applied_runs_only_when_apply_succeeds() {
-        for (result, expected_calls) in [(Ok(()), 1usize), (Err("stale".to_string()), 0usize)] {
-            let context = egui::Context::default();
-            let calls = Rc::new(Cell::new(0usize));
-            let calls_cb = calls.clone();
-            let lint = lint_at(100.0);
-            let actionable = ActionableLint::new(
-                lint.rect,
-                lint.rule_name,
-                lint.lint,
-                lint.source_text,
-                move |_| result,
-            );
-            let mut state = RenderState::new(
-                vec![actionable],
-                Box::new(|_, _| {}),
-                Box::new(|_| {}),
-                Box::new(|_| {}),
-                Box::new(|| {}),
-                Box::new(move || calls_cb.set(calls_cb.get() + 1)),
-            );
-            state.open_popup(Some(0), || None);
-            for _ in 0..30 {
-                paint_frame(&mut state, &context, 0, Vec::new());
-            }
-            let pos = state.popup_layout().unwrap().list.min + egui::vec2(80.0, 20.0);
-            for pressed in [true, false] {
-                paint_frame(
-                    &mut state,
-                    &context,
-                    0,
-                    vec![
-                        egui::Event::PointerMoved(pos),
-                        egui::Event::PointerButton {
-                            pos,
-                            button: egui::PointerButton::Primary,
-                            pressed,
-                            modifiers: egui::Modifiers::NONE,
-                        },
-                    ],
-                );
-            }
-            assert_eq!(calls.get(), expected_calls);
+    fn applying_suggestion_queues_action_without_executing_during_render() {
+        let context = egui::Context::default();
+        let executed = Rc::new(Cell::new(false));
+        let executed_cb = executed.clone();
+        let lint = lint_at(100.0);
+        let actionable = ActionableLint::new(
+            lint.rect,
+            lint.rule_name,
+            lint.lint,
+            lint.source_text,
+            move |_| {
+                executed_cb.set(true);
+                Ok(())
+            },
+        );
+        let mut state = state(vec![actionable]);
+        state.open_popup(Some(0), || None);
+        for _ in 0..30 {
+            paint_frame(&mut state, &context, 0, Vec::new());
         }
+        let pos = state.popup_layout().unwrap().list.min + egui::vec2(80.0, 20.0);
+        for pressed in [true, false] {
+            paint_frame(
+                &mut state,
+                &context,
+                0,
+                vec![
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+            );
+        }
+
+        // The edit must not execute synchronously inside `render`.
+        assert!(!executed.get());
+        assert!(state.edit_in_flight);
+        assert_eq!(state.highlighted_lint, None);
+
+        let pending = state
+            .take_pending_suggestion()
+            .expect("suggestion should be queued for off-render dispatch");
+        assert_eq!(pending.pre_edit_text(), "teh word");
+        assert!(state.take_pending_suggestion().is_none());
+        assert!(pending.execute().is_ok());
+        assert!(executed.get());
+    }
+
+    #[test]
+    fn duplicate_apply_is_ignored_while_edit_is_in_flight() {
+        let context = egui::Context::default();
+        let executed = Rc::new(Cell::new(0usize));
+        let executed_cb = executed.clone();
+        let lint = lint_at(100.0);
+        let actionable = ActionableLint::new(
+            lint.rect,
+            lint.rule_name,
+            lint.lint,
+            lint.source_text,
+            move |_| {
+                executed_cb.set(executed_cb.get() + 1);
+                Ok(())
+            },
+        );
+        let mut state = state(vec![actionable]);
+        state.set_edit_in_flight(true);
+        state.open_popup(Some(0), || None);
+        for _ in 0..30 {
+            paint_frame(&mut state, &context, 0, Vec::new());
+        }
+        let pos = state.popup_layout().unwrap().list.min + egui::vec2(80.0, 20.0);
+        for pressed in [true, false] {
+            paint_frame(
+                &mut state,
+                &context,
+                0,
+                vec![
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+            );
+        }
+
+        assert!(state.take_pending_suggestion().is_none());
+        assert_eq!(executed.get(), 0);
+
+        // Once the in-flight edit completes, subsequent clicks queue normally.
+        state.set_edit_in_flight(false);
+        for pressed in [true, false] {
+            paint_frame(
+                &mut state,
+                &context,
+                0,
+                vec![
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+            );
+        }
+
+        let pending = state
+            .take_pending_suggestion()
+            .expect("edit should queue after in-flight flag clears");
+        assert!(pending.execute().is_ok());
+        assert_eq!(executed.get(), 1);
     }
 
     /// A built-in display at the origin, with an external display to its left and above it.

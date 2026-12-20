@@ -59,7 +59,17 @@ impl Window {
             attributes.with_no_redirection_bitmap(true)
         };
 
+        // Deliver the first click on an inactive non-activating overlay panel directly to egui.
+        #[cfg(target_os = "macos")]
+        let attributes = {
+            use winit::platform::macos::WindowAttributesExtMacOS;
+            attributes.with_accepts_first_mouse(true)
+        };
+
         let window = Arc::new(event_loop.create_window(attributes)?);
+
+        #[cfg(target_os = "macos")]
+        macos_panel::configure_non_activating_panel(&window);
 
         window.set_outer_position(PhysicalPosition::new(position.x, position.y));
         let _ = window.request_inner_size(PhysicalSize::new(size.width, size.height));
@@ -215,5 +225,192 @@ impl Window {
         );
 
         repaint_delay
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod macos_panel {
+    use std::ptr;
+
+    use objc2::runtime::AnyObject;
+    use objc2::{AnyThread, ClassType, MainThreadOnly, define_class};
+    use objc2_app_kit::{
+        NSPanel, NSResponder, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindow,
+        NSWindowCollectionBehavior, NSWindowStyleMask,
+    };
+    use objc2_foundation::{
+        NSKeyValueObservingOptions, NSObject, NSObjectNSKeyValueObserverRegistration, NSRect,
+        ns_string,
+    };
+    use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use winit::window::Window as WinitWindow;
+
+    define_class!(
+        // SAFETY:
+        // - `NSPanel` has no additional subclassing requirements beyond `NSWindow` and adds no
+        //   ivars on macOS (verified at runtime before isa-swizzling).
+        // - `HarperOverlayPanel` adds no ivars and does not implement `Drop`.
+        #[unsafe(super(NSPanel, NSWindow, NSResponder, NSObject))]
+        #[thread_kind = MainThreadOnly]
+        #[name = "HarperOverlayPanel"]
+        struct HarperOverlayPanel;
+
+        impl HarperOverlayPanel {
+            #[unsafe(method(canBecomeKeyWindow))]
+            fn can_become_key_window(&self) -> bool {
+                false
+            }
+
+            #[unsafe(method(canBecomeMainWindow))]
+            fn can_become_main_window(&self) -> bool {
+                false
+            }
+        }
+    );
+
+    /// Converts a winit-created `NSWindow` into a non-activating `NSPanel` and installs an
+    /// `NSTrackingArea` so hover and tooltips still work while the overlay never steals focus.
+    pub fn configure_non_activating_panel(window: &WinitWindow) {
+        let handle = match window.window_handle() {
+            Ok(handle) => handle,
+            Err(error) => {
+                eprintln!("Skipping non-activating NSPanel promotion: {error}");
+                return;
+            }
+        };
+        let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+            return;
+        };
+
+        // SAFETY: Winit owns this live `NSView` on the main thread while `window` is alive.
+        let view = unsafe { handle.ns_view.cast::<NSView>().as_ref() };
+        install_always_active_tracking_area(view);
+
+        let Some(ns_window) = view.window() else {
+            eprintln!("Skipping non-activating NSPanel promotion: overlay view has no window");
+            return;
+        };
+        promote_window_to_non_activating_panel(&ns_window);
+    }
+
+    /// AppKit's `NSWindow::setAcceptsMouseMovedEvents(true)` only delivers `mouseMoved:` to the
+    /// key window. Adding an `ActiveAlways` tracking area routes `mouseMoved:` to `WinitView`
+    /// even when the non-activating overlay panel is never key.
+    fn install_always_active_tracking_area(view: &NSView) {
+        let options = NSTrackingAreaOptions::MouseMoved
+            | NSTrackingAreaOptions::ActiveAlways
+            | NSTrackingAreaOptions::InVisibleRect;
+        let owner: &AnyObject = view;
+        // SAFETY: `view` is a live `NSView` on the main thread; `owner` is `view` itself so
+        // AppKit sends `mouseMoved:` to `WinitView` while the tracking area is attached to it.
+        let tracking_area = unsafe {
+            NSTrackingArea::initWithRect_options_owner_userInfo(
+                NSTrackingArea::alloc(),
+                NSRect::ZERO,
+                options,
+                Some(owner),
+                None,
+            )
+        };
+        view.addTrackingArea(&tracking_area);
+    }
+
+    /// Promotes a `WinitWindow` (`NSWindow` subclass) to `HarperOverlayPanel` (`NSPanel` subclass)
+    /// so AppKit honors `NSWindowStyleMask::NonactivatingPanel`.
+    ///
+    /// Winit registers a KVO observer on `effectiveAppearance` inside `WindowDelegate::new`, which
+    /// dynamically swizzles the window's isa to `NSKVONotifying_WinitWindow`. Swizzling directly
+    /// over a KVO subclass would cause `WindowDelegate::drop`'s `removeObserver:forKeyPath:` to
+    /// throw `NSRangeException`, so we detach and re-attach that observer around `set_class`.
+    ///
+    /// Coupled to `winit 0.30.13`'s `WindowDelegate` internals; when upgrading `winit`, re-verify
+    /// clean quit (`WindowDelegate::drop`) and Light/Dark appearance toggling.
+    fn promote_window_to_non_activating_panel(ns_window: &NSWindow) {
+        let obj: &AnyObject = ns_window;
+        let current_class = obj.class();
+        let panel_class = HarperOverlayPanel::class();
+        if current_class.instance_size() != panel_class.instance_size() {
+            eprintln!(
+                "Skipping non-activating NSPanel promotion: instance size mismatch ({} != {})",
+                current_class.instance_size(),
+                panel_class.instance_size()
+            );
+            return;
+        }
+
+        let kvo_active = current_class
+            .name()
+            .to_bytes()
+            .starts_with(b"NSKVONotifying_");
+        let delegate = if kvo_active {
+            ns_window.delegate()
+        } else {
+            None
+        };
+        let appearance_key = ns_string!("effectiveAppearance");
+
+        if let Some(delegate) = delegate.as_deref() {
+            // SAFETY: `winit`'s `WindowDelegate` inherits from `NSObject` and registered itself as
+            // the `effectiveAppearance` observer in `WindowDelegate::new`.
+            let observer = unsafe { &*(delegate as *const _ as *const NSObject) };
+            unsafe {
+                ns_window.removeObserver_forKeyPath(observer, appearance_key);
+            }
+        }
+
+        // SAFETY: `WinitWindow` and `HarperOverlayPanel` both inherit from `NSWindow` with zero
+        // extra ivars and identical runtime instance sizes (checked above).
+        unsafe {
+            AnyObject::set_class(obj, panel_class);
+        }
+
+        if let Some(delegate) = delegate.as_deref() {
+            // SAFETY: `winit`'s `WindowDelegate` inherits from `NSObject` and was removed as the
+            // `effectiveAppearance` observer above; re-attaching it restores KVO bookkeeping so
+            // `WindowDelegate::drop` can unregister cleanly.
+            let observer = unsafe { &*(delegate as *const _ as *const NSObject) };
+            // SAFETY: `observer` is a valid `NSObject` delegate observing `effectiveAppearance`
+            // on `ns_window`; `ptr::null_mut()` matches `winit`'s null observer context.
+            unsafe {
+                ns_window.addObserver_forKeyPath_options_context(
+                    observer,
+                    appearance_key,
+                    NSKeyValueObservingOptions::New | NSKeyValueObservingOptions::Old,
+                    ptr::null_mut(),
+                );
+            }
+        }
+
+        let style = ns_window.styleMask() | NSWindowStyleMask::NonactivatingPanel;
+        ns_window.setStyleMask(style);
+        ns_window.setHidesOnDeactivate(false);
+        ns_window.setCollectionBehavior(
+            NSWindowCollectionBehavior::CanJoinAllSpaces
+                | NSWindowCollectionBehavior::FullScreenAuxiliary
+                | NSWindowCollectionBehavior::Stationary
+                | NSWindowCollectionBehavior::IgnoresCycle,
+        );
+
+        // SAFETY: `ns_window` was just swizzled to `HarperOverlayPanel`, a subclass of `NSPanel`.
+        let panel = unsafe { &*(ns_window as *const NSWindow as *const NSPanel) };
+        panel.setBecomesKeyOnlyIfNeeded(true);
+        panel.setWorksWhenModal(true);
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn overlay_panel_matches_nswindow_instance_size() {
+            assert_eq!(
+                HarperOverlayPanel::class().instance_size(),
+                NSWindow::class().instance_size()
+            );
+            assert_eq!(
+                HarperOverlayPanel::class().instance_size(),
+                NSPanel::class().instance_size()
+            );
+        }
     }
 }
