@@ -52,6 +52,9 @@ pub struct RenderState {
     /// Actual card bounds from the owning window, translated into screen coordinates.
     rendered_popup: Option<PopupLayout>,
 
+    /// Last rendered height of the flyout card, used to clamp it accurately near viewport edges.
+    measured_flyout_height: Option<f32>,
+
     /// The flyout card's drawn offset from the list card's top, in points.
     current_sidebar_position: f32,
 
@@ -90,6 +93,7 @@ impl RenderState {
             shown_suggestion: None,
             current_tip: None,
             rendered_popup: None,
+            measured_flyout_height: None,
             current_sidebar_position: FIRST_ROW_OFFSET,
             last_render: None,
             markdown_cache: CommonMarkCache::default(),
@@ -117,18 +121,21 @@ impl RenderState {
             self.invalidate_popup_bounds();
         }
         let popup_before = (self.highlighted_lint, self.shown_suggestion);
-        let same_lint = self.highlighted_lint.is_some_and(|index| {
-            self.lints()
-                .get(index)
-                .zip(lints.get(index))
-                .is_some_and(|(old, new)| {
-                    old.rule_name == new.rule_name
-                        && old.lint.span == new.lint.span
-                        && old.source_text == new.source_text
-                })
-        });
+        let (same_lint, same_flyout_content) = self
+            .highlighted_lint
+            .and_then(|index| self.lints().get(index).zip(lints.get(index)))
+            .map_or((false, false), |(old, new)| {
+                let same_lint = old.rule_name == new.rule_name
+                    && old.lint.span == new.lint.span
+                    && old.source_text == new.source_text;
+                let same_flyout_content = old.lint.message == new.lint.message
+                    && old.lint.lint_kind == new.lint.lint_kind;
+                (same_lint, same_flyout_content)
+            });
         if !same_lint {
             self.close_popup();
+        } else if !same_flyout_content {
+            self.measured_flyout_height = None;
         }
         self.last_lints = Some(lints);
 
@@ -174,6 +181,7 @@ impl RenderState {
         }
         if self.highlighted_lint != highlighted_lint {
             self.current_tip = choose_tip();
+            self.measured_flyout_height = None;
         }
         self.invalidate_popup_bounds();
         self.highlighted_lint = highlighted_lint;
@@ -188,6 +196,7 @@ impl RenderState {
         self.highlighted_lint = None;
         self.shown_suggestion = None;
         self.current_tip = None;
+        self.measured_flyout_height = None;
         self.current_sidebar_position = FIRST_ROW_OFFSET;
     }
 
@@ -261,6 +270,7 @@ impl RenderState {
                 &positioned_lint.lint,
                 self.current_sidebar_position,
                 tip_layout.as_ref().map_or(0.0, TipLayout::height),
+                self.measured_flyout_height,
             );
             let lint = positioned_lint.lint.clone();
             let source_text = positioned_lint.source_text.clone();
@@ -280,6 +290,13 @@ impl RenderState {
                 list: rendered.list.translate(window_rect.min.to_vec2()),
                 flyout: rendered.flyout.translate(window_rect.min.to_vec2()),
             });
+            let rendered_flyout_height = rendered.flyout.height();
+            let flyout_height_changed = self
+                .measured_flyout_height
+                .is_none_or(|previous| (previous - rendered_flyout_height).abs() > 0.5);
+            if flyout_height_changed {
+                self.measured_flyout_height = Some(rendered_flyout_height);
+            }
             match action {
                 Some(LintCardAction::Close) => self.close_popup(),
                 Some(LintCardAction::OpenSettings) => {
@@ -351,7 +368,10 @@ impl RenderState {
                 self.current_sidebar_position
                     != sidebar_target(&self.lints()[index].lint, self.shown_suggestion)
             });
-            if animating || popup_before != (self.highlighted_lint, self.shown_suggestion) {
+            if animating
+                || flyout_height_changed
+                || popup_before != (self.highlighted_lint, self.shown_suggestion)
+            {
                 ui.ctx().request_repaint();
             }
         }
@@ -692,13 +712,14 @@ mod tests {
 
         for tip_height in [0.0, 80.0] {
             let screen_layout =
-                popup_layout_for_lint(&rect, EXTERNAL, &lint, FIRST_ROW_OFFSET, tip_height);
+                popup_layout_for_lint(&rect, EXTERNAL, &lint, FIRST_ROW_OFFSET, tip_height, None);
             let window_layout = popup_layout_for_lint(
                 &to_window_space(&rect, EXTERNAL),
                 egui::Rect::from_min_size(egui::Pos2::ZERO, EXTERNAL.size()),
                 &lint,
                 FIRST_ROW_OFFSET,
                 tip_height,
+                None,
             );
 
             assert_eq!(
@@ -737,5 +758,44 @@ mod tests {
 
         assert_eq!(popup_window(&SCREENS, &on_edge), Some(0));
         assert_eq!(popup_window(&[EXTERNAL, BUILT_IN], &on_edge), Some(0));
+    }
+
+    #[test]
+    fn flyout_stays_aligned_with_list_near_viewport_bottom() {
+        let context = egui::Context::default();
+        let bottom_lint = ActionableLint::new(
+            Rect::new(100.0, f64::from(BUILT_IN.max.y - 80.0), 40.0, 20.0),
+            "ExampleRule".to_owned(),
+            Lint {
+                span: Span::new(0, 3),
+                message: "Example message".to_owned(),
+                suggestions: vec![
+                    Suggestion::Remove,
+                    Suggestion::ReplaceWith("the".chars().collect()),
+                ],
+                ..Lint::default()
+            },
+            "teh word".to_owned(),
+            |_| {},
+        );
+        let mut state = state(vec![bottom_lint]);
+        state.open_popup(Some(0), || None);
+        for _ in 0..30 {
+            paint_frame(&mut state, &context, 0, Vec::new());
+        }
+
+        let popup = state.popup_layout().expect("popup should be rendered");
+        let expected_flyout_top = popup.list.top() + FIRST_ROW_OFFSET;
+        assert!(
+            (popup.flyout.top() - expected_flyout_top).abs() <= 2.0,
+            "flyout detached from list: flyout.top()={}, expected ~{expected_flyout_top}, list={:?}, flyout={:?}",
+            popup.flyout.top(),
+            popup.list,
+            popup.flyout
+        );
+        assert_eq!(
+            paint_frame(&mut state, &context, 0, Vec::new()),
+            Duration::MAX
+        );
     }
 }
