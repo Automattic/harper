@@ -1090,6 +1090,21 @@ impl LintGroup {
             }
         }
 
+        if document.get_tokens().is_empty() {
+            return results;
+        }
+
+        // Include enabled rules with no matches once per document, outside the per-unit caches.
+        for key in self
+            .chunk_expr_linters
+            .keys()
+            .chain(self.sentence_expr_linters.keys())
+        {
+            if self.config.is_rule_enabled(key) {
+                results.entry(key.clone()).or_default();
+            }
+        }
+
         let mut insert_items_to_results =
             |items: &BTreeMap<String, Vec<Lint>>, chunk_span: Span<char>| {
                 for (key, vec) in items.iter() {
@@ -1128,12 +1143,15 @@ impl LintGroup {
                                 l
                             });
 
-                        pattern_lints.insert(key.clone(), lints.collect());
+                        let lints: Vec<_> = lints.collect();
+                        if !lints.is_empty() {
+                            pattern_lints.insert(key.clone(), lints);
+                        }
                     }
                 }
 
-                self.chunk_expr_cache.put(cache_key, pattern_lints.clone());
                 insert_items_to_results(&pattern_lints, chunk_span);
+                self.chunk_expr_cache.put(cache_key, pattern_lints);
             }
         }
 
@@ -1161,13 +1179,15 @@ impl LintGroup {
                                 l
                             });
 
-                        pattern_lints.insert(key.clone(), lints.collect());
+                        let lints: Vec<_> = lints.collect();
+                        if !lints.is_empty() {
+                            pattern_lints.insert(key.clone(), lints);
+                        }
                     }
                 }
 
-                self.sentence_expr_cache
-                    .put(cache_key, pattern_lints.clone());
                 insert_items_to_results(&pattern_lints, sentence_span);
+                self.sentence_expr_cache.put(cache_key, pattern_lints);
             }
         }
 
@@ -1271,6 +1291,25 @@ mod tests {
     #[test]
     fn ok_becomes_okay() {
         assert_suggestion_result("This is ok.", test_linter(), "This is okay.");
+    }
+
+    #[test]
+    fn caches_clean_text_without_storing_each_rule_name() {
+        let mut group = LintGroup::empty();
+        group.add_chunk_expr_linter("chunk", super::AkinTo::default());
+        group.add_sentence_expr_linter("sentence", super::AspireTo::default());
+        group.set_all_rules_to(Some(true));
+
+        let document = Document::new_plain_english_curated("The sky is blue.");
+        let results = group.organized_lints(&document);
+        assert!(results["chunk"].is_empty());
+        assert!(results["sentence"].is_empty());
+        assert_eq!(group.organized_lints(&document), results);
+
+        for cache in [&group.chunk_expr_cache, &group.sentence_expr_cache] {
+            assert_eq!(cache.len(), 1);
+            assert!(cache.iter().all(|(_, lints)| lints.is_empty()));
+        }
     }
 
     #[test]
