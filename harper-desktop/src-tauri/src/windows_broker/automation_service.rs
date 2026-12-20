@@ -45,7 +45,7 @@ enum JobResult {
     None,
     String(String),
     GroupedRects(Vec<Vec<Rect>>),
-    Err,
+    Error(String),
 }
 
 /// An actual function pointer to be run by the worker thread.
@@ -138,9 +138,9 @@ impl AutomationService {
         expected_text: String,
         span: Span<char>,
         suggestion: Suggestion,
-    ) {
+    ) -> std::result::Result<(), String> {
         let Some(window) = self.resolve_focused_window() else {
-            return;
+            return Err("no focused window available".to_string());
         };
 
         let request = ApplySuggestionRequest {
@@ -150,10 +150,14 @@ impl AutomationService {
             suggestion,
         };
 
-        let _ = self.run_worker_job(
+        match self.run_worker_job(
             apply_suggestion_job,
             vec![JobArgument::ApplySuggestion(request)],
-        );
+        ) {
+            Some(JobResult::None) => Ok(()),
+            Some(JobResult::Error(error)) => Err(error),
+            _ => Err("Windows automation worker failed to apply suggestion".to_string()),
+        }
     }
 
     /// Pass a collection of text spans to the worker and have it compute the associated bounding boxes for each span.
@@ -202,25 +206,21 @@ impl Drop for AutomationService {
 
 fn apply_suggestion_job(automation: &UIAutomation, mut arguments: Vec<JobArgument>) -> JobResult {
     let Some(JobArgument::ApplySuggestion(request)) = arguments.pop() else {
-        return JobResult::Err;
+        return JobResult::Error("missing suggestion request".to_string());
     };
 
     if !arguments.is_empty() {
-        return JobResult::Err;
+        return JobResult::Error("unexpected suggestion arguments".to_string());
     }
 
     let Ok(element) =
         text_element_for_window(automation, request.window, Some(&request.expected_text))
     else {
-        eprintln!(
-            "Unable to apply Windows suggestion: the source text element is no longer available"
-        );
-        return JobResult::None;
+        return JobResult::Error("the source text element is no longer available".to_string());
     };
 
     let Ok(current_text) = get_text(&element) else {
-        eprintln!("Unable to apply Windows suggestion: the source text can no longer be read");
-        return JobResult::None;
+        return JobResult::Error("the source text can no longer be read".to_string());
     };
 
     let updated_text = match apply_suggestion_to_text(
@@ -230,34 +230,23 @@ fn apply_suggestion_job(automation: &UIAutomation, mut arguments: Vec<JobArgumen
         &request.suggestion,
     ) {
         Ok(updated_text) => updated_text,
-        Err(error) => {
-            eprintln!("Unable to apply Windows suggestion: {error}");
-            return JobResult::None;
-        }
+        Err(error) => return JobResult::Error(error.to_string()),
     };
 
     let Ok(value_pattern) = element.get_pattern::<UIValuePattern>() else {
-        eprintln!(
-            "Unable to apply Windows suggestion: the text element has no writable value pattern"
-        );
-        return JobResult::None;
+        return JobResult::Error("the text element has no writable value pattern".to_string());
     };
 
     match value_pattern.is_readonly() {
-        Ok(true) => {
-            eprintln!("Unable to apply Windows suggestion: the text element is read-only");
-        }
-        Ok(false) => {
-            if let Err(error) = value_pattern.set_value(&updated_text) {
-                eprintln!("Unable to apply Windows suggestion: {error}");
-            }
-        }
-        Err(error) => {
-            eprintln!("Unable to determine whether the Windows text element is writable: {error}");
-        }
+        Ok(true) => JobResult::Error("the text element is read-only".to_string()),
+        Ok(false) => match value_pattern.set_value(&updated_text) {
+            Ok(()) => JobResult::None,
+            Err(error) => JobResult::Error(error.to_string()),
+        },
+        Err(error) => JobResult::Error(format!(
+            "unable to determine whether the text element is writable: {error}"
+        )),
     }
-
-    JobResult::None
 }
 
 fn apply_suggestion_to_text(
@@ -330,13 +319,16 @@ fn text_element_for_window(
 
 fn get_text_job(automation: &UIAutomation, args: Vec<JobArgument>) -> JobResult {
     let Some(JobArgument::Window(window)) = args.first() else {
-        return JobResult::Err;
+        return JobResult::Error("missing window argument".to_string());
     };
     let Ok(element) = text_element_for_window(automation, *window, None) else {
-        return JobResult::Err;
+        return JobResult::Error("no focused text element found".to_string());
     };
 
-    get_text(&element).map_or(JobResult::Err, JobResult::String)
+    get_text(&element).map_or_else(
+        |error| JobResult::Error(error.to_string()),
+        JobResult::String,
+    )
 }
 
 use std::{ffi::c_void, mem::size_of};
@@ -470,13 +462,13 @@ fn bounding_rectangles_for_span(
 
 fn get_bounding_rect_job(automation: &UIAutomation, arguments: Vec<JobArgument>) -> JobResult {
     let Some(JobArgument::Window(window)) = arguments.first() else {
-        return JobResult::Err;
+        return JobResult::Error("missing window argument".to_string());
     };
     let Some(JobArgument::Text(expected_text)) = arguments.get(1) else {
-        return JobResult::Err;
+        return JobResult::Error("missing expected text argument".to_string());
     };
     let Ok(text_element) = text_element_for_window(automation, *window, Some(expected_text)) else {
-        return JobResult::Err;
+        return JobResult::Error("no matching focused text element found".to_string());
     };
 
     let effective_monitor_scale = get_focused_monitor_scale();
@@ -486,11 +478,12 @@ fn get_bounding_rect_job(automation: &UIAutomation, arguments: Vec<JobArgument>)
     for span in arguments.into_iter().skip(2) {
         let span = span.expect_span();
 
-        let Ok(found_rects) =
-            bounding_rectangles_for_span(&text_element, span.start as i32, span.len() as i32)
-        else {
-            return JobResult::Err;
-        };
+        let found_rects =
+            match bounding_rectangles_for_span(&text_element, span.start as i32, span.len() as i32)
+            {
+                Ok(found_rects) => found_rects,
+                Err(error) => return JobResult::Error(error.to_string()),
+            };
 
         rects.push(
             found_rects
