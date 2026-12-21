@@ -15,3 +15,6 @@ parquet = { version = "60.0.0", optional = true }
 rand = "0.10.3"
 serde = { version = "1.0.229", features = ["derive"] }
 tiktoken-rs = "0.12.1"
+
+[dev-dependencies]
+serde_json = "1"

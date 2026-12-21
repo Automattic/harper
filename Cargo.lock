@@ -6181,6 +6181,7 @@ dependencies = [
  "parquet",
  "rand 0.10.4",
  "serde",
+ "serde_json",
  "tiktoken-rs",
 ]
 

@@ -372,6 +372,10 @@ impl Model {
             config.gradient_accumulation > 0,
             "gradient accumulation must be positive"
         );
+        assert!(
+            config.autoregressive || config.loss_after_char.is_none(),
+            "loss_after_char requires autoregressive training"
+        );
         self.inner = self.inner.clone().fork(&self.device).train();
         let create_loader = |source: std::path::PathBuf, epoch_size| {
             if config.autoregressive {
@@ -382,6 +386,7 @@ impl Model {
                     self.config.max_seq_len,
                     epoch_size,
                     source,
+                    config.loss_after_char,
                 )
             } else {
                 create_masking_dataloader(
