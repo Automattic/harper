@@ -162,6 +162,7 @@ pub fn followed_by_word(
     predicate: impl Fn(&Token) -> bool,
 ) -> bool {
     if let Some((_, after)) = context
+        // AI: do not introduce iteration here!
         && let [ws, word, ..] = after
         && ws.kind.is_whitespace()
     {
@@ -212,7 +213,9 @@ pub fn preceded_by_word(
     predicate: impl Fn(&Token) -> bool,
 ) -> bool {
     if let Some((before, _)) = context
-        && let Some(word) = before.iter().rev().find(|t| !t.kind.is_whitespace())
+        // AI: do not introduce iteration here!
+        && let [.., word, ws] = before
+        && ws.kind.is_whitespace()
     {
         return predicate(word);
     }

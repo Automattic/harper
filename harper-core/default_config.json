@@ -560,6 +560,13 @@
 						},
 						{
 							"Bool": {
+								"name": "Jailbreak",
+								"state": true,
+								"label": "Jailbreak"
+							}
+						},
+						{
+							"Bool": {
 								"name": "Keystroke",
 								"state": true,
 								"label": "Keystroke"
@@ -843,6 +850,13 @@
 								"name": "Tradeoff",
 								"state": true,
 								"label": "Tradeoff"
+							}
+						},
+						{
+							"Bool": {
+								"name": "Twofold",
+								"state": true,
+								"label": "Twofold"
 							}
 						},
 						{
@@ -1710,6 +1724,13 @@
 						},
 						{
 							"Bool": {
+								"name": "CatsOutOfTheBag",
+								"state": true,
+								"label": "Cat's out of the Bag"
+							}
+						},
+						{
+							"Bool": {
 								"name": "ClickThroughRate",
 								"state": true,
 								"label": "Click Through Rate"
@@ -1846,6 +1867,13 @@
 								"names": ["OxfordComma", "NoOxfordComma"],
 								"name": "OxfordComma",
 								"labels": ["Oxford Comma", "No Oxford Comma"]
+							}
+						},
+						{
+							"Bool": {
+								"name": "PandorasBox",
+								"state": true,
+								"label": "Pandora's Box"
 							}
 						},
 						{
@@ -3729,6 +3757,13 @@
 						},
 						{
 							"Bool": {
+								"name": "DoubleChecked",
+								"state": true,
+								"label": "Double Checked"
+							}
+						},
+						{
+							"Bool": {
 								"name": "DoubleModal",
 								"state": true,
 								"label": "Double Modal"
@@ -3739,6 +3774,13 @@
 								"name": "DoubleNegative",
 								"state": true,
 								"label": "Double Negative"
+							}
+						},
+						{
+							"Bool": {
+								"name": "DoubleParked",
+								"state": true,
+								"label": "Double Parked"
 							}
 						},
 						{
@@ -4977,6 +5019,13 @@
 						},
 						{
 							"Bool": {
+								"name": "DeathKnell",
+								"state": true,
+								"label": "Death Knell"
+							}
+						},
+						{
+							"Bool": {
 								"name": "DenyOffer",
 								"state": true,
 								"label": "Deny Offer"
@@ -6170,6 +6219,13 @@
 								"name": "TakeItPersonally",
 								"state": true,
 								"label": "Take It Personally"
+							}
+						},
+						{
+							"Bool": {
+								"name": "TakeOnALifeOfItsOwn",
+								"state": true,
+								"label": "Take on a Life of Its Own"
 							}
 						},
 						{

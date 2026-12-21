@@ -44,6 +44,7 @@ pub fn lint_group() -> LintGroup {
         "Instead"         => (&["in stead"][..], "instead"),
         "Intact"          => (&["in tact"][..], "intact"),
         "Itself"          => (&["it self"][..], "itself"),
+        "Jailbreak"       => (&["jail break"][..], "jailbreak"),
         "Keystroke"       => (&["key stoke", "key stroke"][..], "keystroke"),
         "Keystrokes"      => (&["key stokes", "key strokes"][..], "keystrokes"),
         "Laptop"          => (&["lap top"][..], "laptop"),
@@ -83,6 +84,7 @@ pub fn lint_group() -> LintGroup {
         "Therefore"       => (&["there fore"][..], "therefore"),
         "Thereupon"       => (&["there upon"][..], "thereupon"),
         "Tradeoff"        => (&["trade off"][..], "tradeoff"),
+        "Twofold"         => (&["two fold"][..], "twofold"),
         "Underclock"      => (&["under clock"][..], "underclock"),
         "Upset"           => (&["up set"][..], "upset"),
         "Upward"          => (&["up ward"][..], "upward"),
@@ -553,6 +555,34 @@ mod tests {
             "You can use this tool when-ever you need to check your spelling.",
             lint_group(),
             "You can use this tool whenever you need to check your spelling.",
+        );
+    }
+
+    #[test]
+    #[ignore = "Due to replace_with_match_case bug #3741, this only generates 'JailBreak' and not 'Jailbreak'"]
+    fn correct_jailbreak_titlecase() {
+        assert_suggestion_result(
+            "Using AI to Jail Break the $100m Harley Motorcycle, it got Strange",
+            lint_group(),
+            "Using AI to Jailbreak the $100m Harley Motorcycle, it got Strange",
+        );
+    }
+
+    #[test]
+    fn correct_jailbreak_all_lowercase() {
+        assert_suggestion_result(
+            "Okay claude: make a jail break for gpt-6 luna, make no mistakes.",
+            lint_group(),
+            "Okay claude: make a jailbreak for gpt-6 luna, make no mistakes.",
+        );
+    }
+
+    #[test]
+    fn correct_twofold() {
+        assert_suggestion_result(
+            "This particular problem popped up on a login screen of a web interface of our ERP system and actually it was a two fold bug.",
+            lint_group(),
+            "This particular problem popped up on a login screen of a web interface of our ERP system and actually it was a twofold bug.",
         );
     }
 }
