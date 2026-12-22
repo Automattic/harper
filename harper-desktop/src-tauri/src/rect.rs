@@ -55,6 +55,8 @@ pub struct PositionedLint {
     pub lint: Lint,
 }
 
+type ApplySuggestionFn = Box<dyn FnOnce(Suggestion) -> Result<(), String>>;
+
 /// A Harper lint paired with geometry, source context, and an OS-specific suggestion action.
 ///
 /// The highlighter owns rendering and interaction, but the OS broker is the only layer that knows how
@@ -65,7 +67,7 @@ pub struct ActionableLint {
     pub rule_name: String,
     pub lint: Lint,
     pub source_text: String,
-    apply_suggestion: Option<Box<dyn FnOnce(Suggestion)>>,
+    apply_suggestion: Option<ApplySuggestionFn>,
 }
 
 impl PositionedLint {
@@ -80,7 +82,7 @@ impl ActionableLint {
         rule_name: String,
         lint: Lint,
         source_text: String,
-        apply_suggestion: impl FnOnce(Suggestion) + 'static,
+        apply_suggestion: impl FnOnce(Suggestion) -> Result<(), String> + 'static,
     ) -> Self {
         Self {
             rect,
@@ -91,10 +93,11 @@ impl ActionableLint {
         }
     }
 
-    pub fn apply_suggestion(&mut self, suggestion: Suggestion) {
-        if let Some(apply_suggestion) = self.apply_suggestion.take() {
-            apply_suggestion(suggestion);
-        }
+    pub fn apply_suggestion(&mut self, suggestion: Suggestion) -> Result<(), String> {
+        let Some(apply_suggestion) = self.apply_suggestion.take() else {
+            return Err("suggestion was already applied".to_string());
+        };
+        apply_suggestion(suggestion)
     }
 }
 

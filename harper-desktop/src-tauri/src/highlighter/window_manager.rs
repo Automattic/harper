@@ -12,6 +12,7 @@ use super::AddToDictionary;
 use super::DisableRule;
 use super::Error;
 use super::IgnoreLint;
+use super::OnSuggestionApplied;
 use super::OpenSettings;
 use super::RefreshConfig;
 use super::render_state::{HitTarget, RenderState};
@@ -38,6 +39,7 @@ pub struct WindowManager {
     disable_rule: DisableRule,
     refresh_config: RefreshConfig,
     open_settings: OpenSettings,
+    on_suggestion_applied: OnSuggestionApplied,
 }
 
 pub struct WindowManagerCallbacks {
@@ -47,6 +49,7 @@ pub struct WindowManagerCallbacks {
     pub disable_rule: DisableRule,
     pub refresh_config: RefreshConfig,
     pub open_settings: OpenSettings,
+    pub on_suggestion_applied: OnSuggestionApplied,
 }
 
 impl WindowManager {
@@ -73,6 +76,7 @@ impl WindowManager {
             disable_rule: callbacks.disable_rule,
             refresh_config: callbacks.refresh_config,
             open_settings: callbacks.open_settings,
+            on_suggestion_applied: callbacks.on_suggestion_applied,
         })
     }
 
@@ -94,6 +98,7 @@ impl WindowManager {
                 disable_rule: self.disable_rule,
                 refresh_config: self.refresh_config,
                 open_settings: self.open_settings,
+                on_suggestion_applied: self.on_suggestion_applied,
             },
         );
 
@@ -186,6 +191,7 @@ impl WindowManagerApp {
                 callbacks.add_to_dictionary,
                 callbacks.disable_rule,
                 callbacks.open_settings,
+                callbacks.on_suggestion_applied,
             ),
             os_broker,
             lint_text: callbacks.lint_text,
