@@ -35,6 +35,8 @@ export default class PopupHandler {
 	private currentLintBoxes: IgnorableLintBox[];
 	private popupLint: number | undefined;
 	private selectedSuggestion = 0;
+	/** A draft belongs to one popup opening, not to its changing lint box index. */
+	private feedbackDraft = { session: 0, rating: 0 };
 	private openSuggestionsOnHover = false;
 	/** One pending dwell, identified by source, lint span, and the latest pointer position. */
 	private pendingHover:
@@ -53,6 +55,7 @@ export default class PopupHandler {
 	private outsidePointerDocuments: Document[] = [];
 	private activationKeyListener: (() => void) | undefined;
 	private readonly actions: {
+		enableSuggestionFeedback?: boolean;
 		getActivationKey?: () => Promise<ActivationKey>;
 		openOptions?: () => Promise<void>;
 		addToUserDictionary?: (words: string[]) => Promise<void>;
@@ -61,6 +64,7 @@ export default class PopupHandler {
 	};
 
 	constructor(actions: {
+		enableSuggestionFeedback?: boolean;
 		getActivationKey?: () => Promise<ActivationKey>;
 		openOptions?: () => Promise<void>;
 		addToUserDictionary?: (words: string[]) => Promise<void>;
@@ -111,6 +115,7 @@ export default class PopupHandler {
 				: undefined;
 		if (closestIdx == null || closestIdx < 0) return;
 
+		if (this.popupLint !== closestIdx) this.resetFeedbackDraft();
 		this.popupLint = closestIdx;
 		this.selectedSuggestion = 0;
 		this.autofocusSuggestion = true;
@@ -194,6 +199,7 @@ export default class PopupHandler {
 				const nextIndex = this.pendingHoverIndex();
 				this.cancelPendingHover();
 				if (!this.openSuggestionsOnHover || nextIndex < 0) return;
+				this.resetFeedbackDraft();
 				this.popupLint = nextIndex;
 				this.selectedSuggestion = 0;
 				this.autofocusSuggestion = false;
@@ -223,7 +229,12 @@ export default class PopupHandler {
 		this.close();
 	}
 
+	private resetFeedbackDraft() {
+		this.feedbackDraft = { session: this.feedbackDraft.session + 1, rating: 0 };
+	}
+
 	private close = () => {
+		if (this.popupLint != null) this.resetFeedbackDraft();
 		this.cancelPendingHover();
 		this.popupLint = undefined;
 		this.selectedSuggestion = 0;
@@ -293,6 +304,16 @@ export default class PopupHandler {
 					this.render();
 				},
 				actions: this.actions,
+				feedback: this.actions.enableSuggestionFeedback
+					? {
+							...this.feedbackDraft,
+							selectRating: (rating) => {
+								if (rating === this.feedbackDraft.rating) return;
+								this.feedbackDraft.rating = rating;
+								this.render();
+							},
+						}
+					: undefined,
 				hint: this.currentHint ?? null,
 				close: this.close,
 			});
@@ -370,6 +391,7 @@ export default class PopupHandler {
 			this.popupLint = matches[Math.min(fragment, matches.length - 1)];
 		}
 		const next = this.popupLint == null ? undefined : boxes[this.popupLint];
+		if (previous && !next) this.resetFeedbackDraft();
 		this.selectedSuggestion =
 			next && previousSelection
 				? Math.max(

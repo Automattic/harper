@@ -5,6 +5,7 @@ import { h, type VNode } from 'virtual-dom';
 import bookDownSvg from '../assets/bookDownSvg';
 import type { Box, IgnorableLintBox } from './Box';
 import { type LintKind, lintKindColor } from './lintKindColor';
+import { suggestionFeedback, suggestionFeedbackStyles } from './SuggestionFeedback';
 import type { UnpackedLint, UnpackedSuggestion } from './unpackLint';
 
 const settingsIconSvg = icon(faSliders).html.join('');
@@ -136,10 +137,14 @@ function popupHook(props: Parameters<typeof SuggestionBox>[0], refocusClose: () 
 		const flyout = node.querySelector<HTMLElement>('.harper-flyout')!;
 		const measure = () => {
 			if (!node.isConnected) return;
+			const listHeight = list.offsetHeight;
+			if (props.feedback) {
+				flyout.style.setProperty('--harper-list-height', `${listHeight}px`);
+			}
 			const position = popupPosition(
 				props.box,
 				{ width: window.innerWidth, height: window.innerHeight },
-				{ width: list.offsetWidth, height: list.offsetHeight },
+				{ width: list.offsetWidth, height: listHeight },
 				{ width: flyout.offsetWidth, height: flyout.offsetHeight },
 			);
 			node.style.top = `${position.top}px`;
@@ -299,6 +304,7 @@ function suggestionRow(
 function flyoutPanel(
 	box: IgnorableLintBox,
 	actions: Parameters<typeof SuggestionBox>[0]['actions'],
+	feedback: Parameters<typeof SuggestionBox>[0]['feedback'],
 	runAndClose: (action: () => void | Promise<void>) => void,
 ) {
 	const lint = box.lint;
@@ -343,7 +349,9 @@ function flyoutPanel(
 			),
 		);
 	}
-	if (actions.reportError) {
+	if (feedback) {
+		children.push(suggestionFeedback(feedback.session, feedback.rating, feedback.selectRating));
+	} else if (actions.reportError) {
 		children.push(
 			button(
 				'Report',
@@ -407,7 +415,7 @@ function listFooter(props: Parameters<typeof SuggestionBox>[0], refocusClose: ()
 	return h('div', { className: 'harper-list-footer' }, children);
 }
 
-function styleTag(kind: LintKind) {
+function styleTag(kind: LintKind, withFeedback: boolean) {
 	return h(
 		'style',
 		{ id: 'harper-suggestion-style' },
@@ -494,6 +502,7 @@ function styleTag(kind: LintKind) {
  .harper-report-link { color:#58a6ff; }
  .harper-popup button:focus-visible { outline-color:#58a6ff; }
 }
+${withFeedback ? suggestionFeedbackStyles : ''}
 `,
 	);
 }
@@ -512,10 +521,11 @@ export default function SuggestionBox(props: {
 		reportError?: (lint: UnpackedLint, ruleId: string) => Promise<void>;
 		setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;
 	};
+	feedback?: { session: number; rating: number; selectRating: (rating: number) => void };
 	hint: string | null;
 	close: () => void;
 }) {
-	const { box, selectedIndex, actions, close } = props;
+	const { box, selectedIndex, actions, feedback, close } = props;
 	const suggestions = box.lint.suggestions.length ? box.lint.suggestions : [undefined];
 	const selected = suggestions[selectedIndex];
 	const refocusClose = () => {
@@ -565,12 +575,20 @@ export default function SuggestionBox(props: {
 		'div',
 		{
 			key: 'harper-suggestion-popup',
-			className: 'harper-popup fade-in',
+			className: `harper-popup fade-in${feedback ? ' harper-with-feedback' : ''}`,
+			onpointerdown: (event: PointerEvent) => {
+				const target = event.target as HTMLElement;
+				if (
+					target.closest('.harper-feedback') &&
+					document.activeElement !== (target.getRootNode() as ShadowRoot).host
+				)
+					saveCursorState();
+			},
 			onkeydown: onKeyDown,
 			'harper-popup-hook': popupHook(props, refocusClose),
 		},
 		[
-			styleTag(box.lint.lint_kind),
+			styleTag(box.lint.lint_kind, !!feedback),
 			h('div', { className: 'harper-container' }, [
 				h(
 					'div',
@@ -586,7 +604,7 @@ export default function SuggestionBox(props: {
 				listFooter(props, refocusClose),
 				...(hint ? [hint] : []),
 			]),
-			flyoutPanel(box, actions, runAndClose),
+			flyoutPanel(box, actions, feedback, runAndClose),
 		],
 	);
 }

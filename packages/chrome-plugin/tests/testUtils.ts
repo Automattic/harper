@@ -346,7 +346,8 @@ export async function openHarperPopupFromEditorPointerDown(
 
 /** Grab the first `<textarea />` on a page. */
 export function getTextarea(page: Page): Locator {
-	return page.locator('textarea');
+	// XPath does not enter the shadow root that contains Harper's feedback textarea.
+	return page.locator('xpath=//textarea');
 }
 
 /** A string or function that resolves to a test page. */

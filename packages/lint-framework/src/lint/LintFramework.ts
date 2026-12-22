@@ -25,6 +25,8 @@ type FrameworkActions = {
 	getHotkey?: () => Promise<Hotkey>;
 	getDelay?: () => Promise<number>;
 	openOptions?: () => Promise<void>;
+	/** Opt in to local feedback and register its fonts on the first open. */
+	enableSuggestionFeedback?: boolean;
 	addToUserDictionary?: (words: string[]) => Promise<void>;
 	reportError?: (lint: UnpackedLint, ruleId: string) => Promise<void>;
 	setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;
@@ -88,6 +90,7 @@ export default class LintFramework {
 		this.popupHandler = new PopupHandler({
 			getActivationKey: actions.getActivationKey,
 			openOptions: actions.openOptions,
+			enableSuggestionFeedback: actions.enableSuggestionFeedback,
 			addToUserDictionary: actions.addToUserDictionary,
 			reportError: actions.reportError,
 			setRuleEnabled: actions.setRuleEnabled,
