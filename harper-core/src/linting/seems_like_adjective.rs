@@ -60,7 +60,7 @@ impl ExprLinter for SeemsLikeAdjective {
 /// Whether the words after the matched adjective reach a noun, skipping any further adjectives.
 ///
 /// Words must be separated by whitespace, or joined by a hyphen or slash as in "expensive-looking" or
-/// "new/used". Any other token, such as a comma, full stop, dash or ellipsis, ends the phrase.
+/// "outdated/incorrect". Any other token, such as a comma, full stop, dash or ellipsis, ends the phrase.
 fn starts_noun_phrase(ctx: Option<(&[Token], &[Token])>) -> bool {
     let Some((_, mut after)) = ctx else {
         return false;
@@ -198,7 +198,7 @@ mod tests {
     #[test]
     fn dont_flag_slashed_adjectives_before_noun() {
         assert_no_lints(
-            "It looks like expensive/cheap furniture.",
+            "It looks like outdated/incorrect information.",
             SeemsLikeAdjective::default(),
         );
     }
