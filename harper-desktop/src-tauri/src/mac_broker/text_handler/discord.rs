@@ -1,4 +1,5 @@
 use super::super::accessibility_text::cf_type_to_string;
+use super::cgevent_input::{post_backspaces, post_unicode_text, trim_edit};
 use super::{DefaultTextHandler, TextHandler, TextResult, TextTarget};
 use accessibility::{attribute::AXUIElementAttributes, ui_element::AXUIElement};
 use accessibility_sys::{
@@ -33,31 +34,59 @@ impl TextHandler for DiscordTextHandler {
         )
     }
 }
-/// Maps Harper's character span to the UTF-16 selection and text a native editor needs.
-/// Rejects stale snapshots rather than editing whatever now occupies the same offsets.
+#[derive(Debug, PartialEq, Eq)]
+struct DiscordEdit {
+    char_start: usize,
+    char_end: usize,
+    utf16_len: isize,
+    insert_text: String,
+}
+
+/// Maps Harper's character span to the minimal trimmed character range, UTF-16 selection length,
+/// and replacement text a native editor needs. Rejects stale snapshots rather than editing
+/// whatever now occupies the same offsets.
 fn discord_edit(
     snapshot: &str,
     current: &str,
     span: std::ops::Range<usize>,
     suggestion: &Suggestion,
-) -> Option<(CFRange, String)> {
-    if snapshot != current || span.start > span.end || span.end > snapshot.chars().count() {
+) -> Option<DiscordEdit> {
+    if snapshot != current || span.start > span.end {
         return None;
     }
-    let (start, replacement) = match suggestion {
-        Suggestion::InsertAfter(text) => (span.end, text.iter().collect()),
-        Suggestion::Remove => (span.start, String::new()),
-        Suggestion::ReplaceWith(text) => (span.start, text.iter().collect()),
+    let chars: Vec<char> = snapshot.chars().collect();
+    if span.end > chars.len() {
+        return None;
+    }
+    let (base_start, old_slice, new_slice) = match suggestion {
+        Suggestion::InsertAfter(text) => (span.end, String::new(), text.iter().collect::<String>()),
+        Suggestion::Remove => (
+            span.start,
+            chars[span.start..span.end].iter().collect::<String>(),
+            String::new(),
+        ),
+        Suggestion::ReplaceWith(text) => (
+            span.start,
+            chars[span.start..span.end].iter().collect::<String>(),
+            text.iter().collect::<String>(),
+        ),
     };
-    let units = |n| snapshot.chars().take(n).map(char::len_utf16).sum::<usize>() as isize;
-    let location = units(start);
-    Some((
-        CFRange {
-            location,
-            length: units(span.end) - location,
-        },
-        replacement,
-    ))
+    let trimmed = trim_edit(&old_slice, &new_slice);
+    let char_start = base_start + trimmed.start_char_offset;
+    let char_end = char_start + trimmed.delete_chars;
+    let utf16_len = isize::try_from(
+        chars[char_start..char_end]
+            .iter()
+            .map(|ch| ch.len_utf16())
+            .sum::<usize>(),
+    )
+    .ok()?;
+    Some(DiscordEdit {
+        char_start,
+        char_end,
+        utf16_len,
+        insert_text: trimmed.insert_text,
+    })
 }
 
 /// Discord may expose layout newlines around inline emoji in AXValue but omit them
@@ -65,7 +94,7 @@ fn discord_edit(
 /// using either coordinate system; do not guess when neither representation matches.
 fn discord_prefix_offset(element: &AXUIElement, prefix: &str) -> Option<isize> {
     for candidate in [prefix.to_owned(), prefix.replace('\n', "")] {
-        let length = candidate.encode_utf16().count() as isize;
+        let length = isize::try_from(candidate.encode_utf16().count()).ok()?;
         if length == 0 {
             return Some(0);
         }
@@ -114,10 +143,6 @@ fn apply_discord_edit(
     use super::super::{ax_element_attribute, focused_window_pid::focused_window_pid};
     use accessibility::attribute::AXAttribute;
     use accessibility_sys::{kAXFocusedUIElementAttribute, kAXSelectedTextRangeAttribute};
-    use core_graphics::{
-        event::CGEvent,
-        event_source::{CGEventSource, CGEventSourceStateID},
-    };
     let app = AXUIElement::application(pid);
     let front = focused_window_pid()?;
     if front == std::process::id() as i32 {
@@ -140,24 +165,22 @@ fn apply_discord_edit(
         return Err("target is not focused".into());
     }
     let current = cf_type_to_string(&element.value()?).ok_or("not text")?;
-    let (mut range, text) =
-        discord_edit(snapshot, &current, span.clone(), suggestion).ok_or("stale suggestion")?;
-    let start = if matches!(suggestion, Suggestion::InsertAfter(_)) {
-        span.end
-    } else {
-        span.start
-    };
-    let prefix = |n| current.chars().take(n).collect::<String>();
-    let location =
-        discord_prefix_offset(element, &prefix(start)).ok_or("unmapped selection start")?;
-    let end = discord_prefix_offset(element, &prefix(span.end)).ok_or("unmapped selection end")?;
-    if end - location != range.length {
-        return Err("non-text content inside edit".into());
-    }
-    range.location = location;
-    if range.length == 0 && text.is_empty() {
+    let edit = discord_edit(snapshot, &current, span, suggestion).ok_or("stale suggestion")?;
+    if edit.utf16_len == 0 && edit.insert_text.is_empty() {
         return Ok(());
     }
+    let prefix = |n| current.chars().take(n).collect::<String>();
+    let location = discord_prefix_offset(element, &prefix(edit.char_start))
+        .ok_or("unmapped selection start")?;
+    let end =
+        discord_prefix_offset(element, &prefix(edit.char_end)).ok_or("unmapped selection end")?;
+    if end - location != edit.utf16_len {
+        return Err("non-text content inside edit".into());
+    }
+    let range = CFRange {
+        location,
+        length: edit.utf16_len,
+    };
     let raw = unsafe { AXValueCreate(kAXValueTypeCFRange, (&range as *const CFRange).cast()) };
     if raw.is_null() {
         return Err("invalid selection".into());
@@ -194,20 +217,43 @@ fn apply_discord_edit(
     {
         return Err("editor focus changed".into());
     }
-    let source =
-        CGEventSource::new(CGEventSourceStateID::Private).map_err(|_| "keyboard unavailable")?;
-    let key = if text.is_empty() { 51 } else { 0 };
-    let event = |down| {
-        CGEvent::new_keyboard_event(source.clone(), key, down)
-            .map_err(|_| "keyboard event unavailable")
-    };
-    let down = event(true)?;
-    let up = event(false)?;
-    if !text.is_empty() {
-        down.set_string(&text);
-        up.set_string(&text);
+    if edit.insert_text.is_empty() {
+        post_backspaces(pid, 1)?;
+    } else {
+        post_unicode_text(pid, &edit.insert_text)?;
     }
-    down.post_to_pid(pid);
-    up.post_to_pid(pid);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn discord_edit_trims_shared_prefix_and_suffix() {
+        let edit = discord_edit(
+            "I recieve mail",
+            "I recieve mail",
+            2..9,
+            &Suggestion::ReplaceWith("receive".chars().collect()),
+        )
+        .unwrap();
+        assert_eq!(
+            edit,
+            DiscordEdit {
+                char_start: 5,
+                char_end: 7,
+                utf16_len: 2,
+                insert_text: "ei".to_string(),
+            }
+        );
+    }
+
+    #[test]
+    fn discord_edit_rejects_stale_snapshot() {
+        assert_eq!(
+            discord_edit("hello", "world", 0..5, &Suggestion::Remove),
+            None
+        );
+    }
 }

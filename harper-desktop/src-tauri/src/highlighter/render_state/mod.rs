@@ -16,7 +16,7 @@ use self::{
         row_count, sidebar_target,
     },
 };
-use super::{AddToDictionary, DisableRule, IgnoreLint, OpenSettings};
+use super::{AddToDictionary, DisableRule, IgnoreLint, OnSuggestionApplied, OpenSettings};
 use crate::{
     lint_kind_color::lint_kind_color,
     rect::{ActionableLint, Rect},
@@ -72,6 +72,9 @@ pub struct RenderState {
     disable_rule: DisableRule,
 
     open_settings: OpenSettings,
+
+    /// Called after a suggestion has been successfully applied so debounced linting can refresh.
+    on_suggestion_applied: OnSuggestionApplied,
 }
 
 impl RenderState {
@@ -83,6 +86,7 @@ impl RenderState {
         add_to_dictionary: AddToDictionary,
         disable_rule: DisableRule,
         open_settings: OpenSettings,
+        on_suggestion_applied: OnSuggestionApplied,
     ) -> Self {
         let mut state = Self {
             last_lints: None,
@@ -97,6 +101,7 @@ impl RenderState {
             add_to_dictionary,
             disable_rule,
             open_settings,
+            on_suggestion_applied,
         };
         state.set_lints(rects);
         state
@@ -295,7 +300,10 @@ impl RenderState {
                         .as_mut()
                         .and_then(|lints| lints.get_mut(index))
                     {
-                        actionable_lint.apply_suggestion(suggestion);
+                        match actionable_lint.apply_suggestion(suggestion) {
+                            Ok(()) => (self.on_suggestion_applied)(),
+                            Err(error) => eprintln!("Unable to apply suggestion: {error}"),
+                        }
                     }
 
                     self.close_popup();
@@ -435,7 +443,7 @@ mod tests {
                 ..Lint::default()
             },
             "teh word".to_owned(),
-            |_| {},
+            |_| Ok(()),
         )
     }
 
@@ -445,6 +453,7 @@ mod tests {
             Box::new(|_, _| {}),
             Box::new(|_| {}),
             Box::new(|_| {}),
+            Box::new(|| {}),
             Box::new(|| {}),
         )
     }
@@ -531,10 +540,17 @@ mod tests {
             lint.rule_name,
             lint.lint,
             lint.source_text,
-            move |_| callback_applied.set(true),
+            move |_| {
+                callback_applied.set(true);
+                Ok(())
+            },
         );
         assert!(!state.set_lints(vec![updated]));
-        state.last_lints.as_mut().unwrap()[0].apply_suggestion(Suggestion::Remove);
+        assert!(
+            state.last_lints.as_mut().unwrap()[0]
+                .apply_suggestion(Suggestion::Remove)
+                .is_ok()
+        );
         assert!(applied.get());
     }
 
@@ -665,6 +681,53 @@ mod tests {
             paint_frame(&mut state, &context, 0, Vec::new()),
             Duration::MAX
         );
+    }
+
+    #[test]
+    fn on_suggestion_applied_runs_only_when_apply_succeeds() {
+        for (result, expected_calls) in [(Ok(()), 1usize), (Err("stale".to_string()), 0usize)] {
+            let context = egui::Context::default();
+            let calls = Rc::new(Cell::new(0usize));
+            let calls_cb = calls.clone();
+            let lint = lint_at(100.0);
+            let actionable = ActionableLint::new(
+                lint.rect,
+                lint.rule_name,
+                lint.lint,
+                lint.source_text,
+                move |_| result,
+            );
+            let mut state = RenderState::new(
+                vec![actionable],
+                Box::new(|_, _| {}),
+                Box::new(|_| {}),
+                Box::new(|_| {}),
+                Box::new(|| {}),
+                Box::new(move || calls_cb.set(calls_cb.get() + 1)),
+            );
+            state.open_popup(Some(0), || None);
+            for _ in 0..30 {
+                paint_frame(&mut state, &context, 0, Vec::new());
+            }
+            let pos = state.popup_layout().unwrap().list.min + egui::vec2(80.0, 20.0);
+            for pressed in [true, false] {
+                paint_frame(
+                    &mut state,
+                    &context,
+                    0,
+                    vec![
+                        egui::Event::PointerMoved(pos),
+                        egui::Event::PointerButton {
+                            pos,
+                            button: egui::PointerButton::Primary,
+                            pressed,
+                            modifiers: egui::Modifiers::NONE,
+                        },
+                    ],
+                );
+            }
+            assert_eq!(calls.get(), expected_calls);
+        }
     }
 
     /// A built-in display at the origin, with an external display to its left and above it.

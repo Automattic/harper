@@ -1,3 +1,6 @@
+use super::text_handler::markers::{
+    MarkerBoundsCache, element_frame, is_degenerate_container_rect,
+};
 use super::text_handler::{TextHandler, TextTarget};
 use accessibility::attribute::AXUIElementAttributes;
 use accessibility::ui_element::AXUIElement;
@@ -11,6 +14,7 @@ use accessibility_sys::{
 use core::{ffi::c_void, mem::MaybeUninit};
 use core_foundation::base::{CFRange, CFType, TCFType};
 use core_foundation::string::CFString;
+use harper_core::Span;
 use objc2_foundation::NSRect;
 use std::sync::Arc;
 use std::{
@@ -30,11 +34,43 @@ pub enum TextRangeBoundsProbe {
     AxError(i32),
 }
 
-impl TextRangeBoundsProbe {
-    /// Returns true only when the probe produced non-zero text geometry.
-    pub fn has_usable_text_metrics(self) -> bool {
-        matches!(self, Self::Success(_))
+/// Converts a Unicode scalar (`char`) span into a UTF-16 `CFRange` for macOS Accessibility APIs.
+pub fn char_span_to_utf16_range(text: &str, span: Span<char>) -> Option<CFRange> {
+    if span.start > span.end {
+        return None;
     }
+
+    let mut char_idx = 0usize;
+    let mut utf16_offset = 0usize;
+    let mut location = None;
+    let mut end_utf16 = None;
+
+    for ch in text.chars() {
+        if char_idx == span.start {
+            location = Some(utf16_offset);
+        }
+        if char_idx == span.end {
+            end_utf16 = Some(utf16_offset);
+            break;
+        }
+        utf16_offset += ch.len_utf16();
+        char_idx += 1;
+    }
+
+    if location.is_none() && char_idx == span.start {
+        location = Some(utf16_offset);
+    }
+    if end_utf16.is_none() && char_idx == span.end {
+        end_utf16 = Some(utf16_offset);
+    }
+
+    let location = location?;
+    let end_utf16 = end_utf16?;
+
+    Some(CFRange {
+        location: isize::try_from(location).ok()?,
+        length: isize::try_from(end_utf16 - location).ok()?,
+    })
 }
 
 /// Converts a Core Foundation value to a Rust string when it is a `CFString`.
@@ -163,18 +199,22 @@ impl TreeVisitor for RectCollector<'_> {
 
         let mut rects = self.rects.borrow_mut();
         let organized_lints = (self.lint_text.borrow_mut())(&string);
+        let mut marker_bounds: Option<Option<MarkerBoundsCache>> = None;
 
         for (rule_name, lints) in organized_lints {
             for lint in lints {
                 self.expected_rect_count
                     .set(self.expected_rect_count.get() + 1);
 
-                if let Some(rect) = element_rect_for_text_range_with_fallback(
-                    element,
-                    &string,
-                    lint.span.start,
-                    lint.span.len(),
-                ) {
+                let rect = element_rect_for_utf16_range_with_fallback(element, &string, lint.span)
+                    .or_else(|| {
+                        marker_bounds
+                            .get_or_insert_with(|| MarkerBoundsCache::new(element))
+                            .as_mut()
+                            .and_then(|cache| cache.rect_for_ax_span(element, &string, lint.span))
+                    });
+
+                if let Some(rect) = rect {
                     let target = target.clone();
                     let source_text = string.clone();
                     let suggestion_source_text = string.clone();
@@ -187,14 +227,9 @@ impl TreeVisitor for RectCollector<'_> {
                         lint,
                         source_text,
                         move |suggestion| {
-                            if let Err(error) = handler.write_text(
-                                &target,
-                                &suggestion_source_text,
-                                span,
-                                &suggestion,
-                            ) {
-                                eprintln!("Unable to apply suggestion: {error}");
-                            }
+                            handler
+                                .write_text(&target, &suggestion_source_text, span, &suggestion)
+                                .map_err(|error| error.to_string())
                         },
                     ));
                 }
@@ -297,16 +332,32 @@ fn find_char_subslice(haystack: &[char], needle: &[char], from: usize) -> Option
     (from..=end).find(|&i| haystack[i..i + needle.len()] == *needle)
 }
 
-/// Resolves text-range bounds, falling back to `AXStaticText` descendants
-/// when the element itself reports unusable bounds (Chromium-based apps).
+/// Resolves text-range bounds, preferring UTF-16 `AXBoundsForRange` (and `AXStaticText`
+/// descendants for Chromium-based apps) and lazily falling back to `AXBoundsForTextMarkerRange`.
 pub fn element_rect_for_text_range_with_fallback(
     element: &AXUIElement,
     full_text: &str,
-    start_index: usize,
-    length: usize,
+    span: Span<char>,
 ) -> Option<Rect> {
+    if let Some(rect) = element_rect_for_utf16_range_with_fallback(element, full_text, span) {
+        return Some(rect);
+    }
+
+    MarkerBoundsCache::new(element)
+        .and_then(|mut cache| cache.rect_for_ax_span(element, full_text, span))
+}
+
+fn element_rect_for_utf16_range_with_fallback(
+    element: &AXUIElement,
+    full_text: &str,
+    span: Span<char>,
+) -> Option<Rect> {
+    let parent_range = char_span_to_utf16_range(full_text, span)?;
     if let Ok(Some(rect)) =
-        element_rect_for_text_range(element, start_index as isize, length as isize)
+        element_rect_for_text_range(element, parent_range.location, parent_range.length)
+        && !element_frame(element).is_some_and(|frame| {
+            is_degenerate_container_rect(rect, frame, span.len(), full_text.chars().count())
+        })
     {
         return Some(rect);
     }
@@ -327,15 +378,14 @@ pub fn element_rect_for_text_range_with_fallback(
         };
         let child_end = child_start + child_chars.len();
 
-        if start_index >= child_start
-            && start_index + length <= child_end
-            && let Ok(Some(rect)) = element_rect_for_text_range(
-                &child,
-                (start_index - child_start) as isize,
-                length as isize,
-            )
-        {
-            return Some(rect);
+        if span.start >= child_start && span.end <= child_end {
+            let child_span = Span::new(span.start - child_start, span.end - child_start);
+            if let Some(child_range) = char_span_to_utf16_range(&child_text, child_span)
+                && let Ok(Some(rect)) =
+                    element_rect_for_text_range(&child, child_range.location, child_range.length)
+            {
+                return Some(rect);
+            }
         }
 
         cursor = child_end;
@@ -397,8 +447,8 @@ mod tests {
         });
         let unavailable = TextRangeBoundsProbe::Unavailable;
 
-        assert!(usable.has_usable_text_metrics());
-        assert!(!unavailable.has_usable_text_metrics());
+        assert!(matches!(usable, TextRangeBoundsProbe::Success(_)));
+        assert!(matches!(unavailable, TextRangeBoundsProbe::Unavailable));
         assert!(rect_has_usable_text_metrics(Rect {
             x: 0.0,
             y: 0.0,
@@ -411,5 +461,95 @@ mod tests {
             width: 0.0,
             height: 1.0,
         }));
+    }
+
+    #[test]
+    fn char_span_to_utf16_range_handles_ascii() {
+        let range = char_span_to_utf16_range("hello world", Span::new(6, 11)).unwrap();
+        assert_eq!(
+            range,
+            CFRange {
+                location: 6,
+                length: 5
+            }
+        );
+    }
+
+    #[test]
+    fn char_span_to_utf16_range_handles_bmp_unicode() {
+        let range = char_span_to_utf16_range("café naïve", Span::new(5, 10)).unwrap();
+        assert_eq!(
+            range,
+            CFRange {
+                location: 5,
+                length: 5
+            }
+        );
+    }
+
+    #[test]
+    fn char_span_to_utf16_range_handles_emoji_surrogate_pairs() {
+        let text = "hi 😀 teh";
+        // char indices: h(0) i(1) ' '(2) 😀(3) ' '(4) t(5) e(6) h(7)
+        // utf-16 offsets: h(0) i(1) ' '(2) 😀(3..5) ' '(5) t(6) e(7) h(8)
+        assert_eq!(
+            char_span_to_utf16_range(text, Span::new(3, 4)),
+            Some(CFRange {
+                location: 3,
+                length: 2
+            })
+        );
+        assert_eq!(
+            char_span_to_utf16_range(text, Span::new(5, 8)),
+            Some(CFRange {
+                location: 6,
+                length: 3
+            })
+        );
+    }
+
+    #[test]
+    fn char_span_to_utf16_range_handles_zwj_sequences() {
+        let text = "👨‍👩‍👧‍👦 teh";
+        // 4 non-BMP emoji (2 UTF-16 each) + 3 ZWJ (1 UTF-16 each) = 7 chars, 11 UTF-16 units.
+        // ' ' is char 7 (UTF-16 11); "teh" is chars 8..11 (UTF-16 12..15).
+        assert_eq!(
+            char_span_to_utf16_range(text, Span::new(0, 7)),
+            Some(CFRange {
+                location: 0,
+                length: 11
+            })
+        );
+        assert_eq!(
+            char_span_to_utf16_range(text, Span::new(8, 11)),
+            Some(CFRange {
+                location: 12,
+                length: 3
+            })
+        );
+    }
+
+    #[test]
+    fn char_span_to_utf16_range_handles_empty_and_out_of_bounds() {
+        assert_eq!(
+            char_span_to_utf16_range("", Span::new(0, 0)),
+            Some(CFRange {
+                location: 0,
+                length: 0
+            })
+        );
+        assert_eq!(
+            char_span_to_utf16_range("abc", Span::new(3, 3)),
+            Some(CFRange {
+                location: 3,
+                length: 0
+            })
+        );
+        assert_eq!(char_span_to_utf16_range("abc", Span::new(0, 4)), None);
+        assert_eq!(char_span_to_utf16_range("abc", Span::new(4, 4)), None);
+        let mut inverted = Span::ZERO;
+        inverted.start = 2;
+        inverted.end = 1;
+        assert_eq!(char_span_to_utf16_range("abc", inverted), None);
     }
 }

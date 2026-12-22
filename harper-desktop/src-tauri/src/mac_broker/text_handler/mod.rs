@@ -1,8 +1,13 @@
+mod caret_keys;
+mod cgevent_input;
 mod default;
 mod discord;
+pub mod markers;
+mod rich_detect;
 mod router;
 
 use accessibility::ui_element::AXUIElement;
+use caret_keys::CaretKeysTextHandler;
 use default::DefaultTextHandler;
 use discord::DiscordTextHandler;
 use harper_core::{Span, linting::Suggestion};
