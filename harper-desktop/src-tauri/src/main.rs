@@ -6,7 +6,7 @@ mod tray;
 mod windows;
 
 use self::debug_broker::DebugBroker;
-use self::highlighter::Highlighter;
+use self::highlighter::{Highlighter, HighlighterCallbacks};
 use self::highlighter_service::HighlighterService;
 use self::tray::set_up_tray_menu;
 use crate::args::{Args, Command};
@@ -230,12 +230,15 @@ pub fn run_tauri() {
 pub fn popup_debug() {
     let highlighter = Highlighter::new(
         DebugBroker,
-        |_| BTreeMap::new(),
-        |_, _| {},
-        |_| {},
-        |_| {},
-        || {},
-        || {},
+        HighlighterCallbacks {
+            lint_text: Box::new(|_| BTreeMap::new()),
+            ignore_lint: Box::new(|_, _| {}),
+            add_to_dictionary: Box::new(|_| {}),
+            disable_rule: Box::new(|_| {}),
+            refresh_config: Box::new(|| {}),
+            open_settings: Box::new(|| {}),
+            on_suggestion_applied: Box::new(|_| {}),
+        },
     )
     .unwrap();
     highlighter.run_window_for_each_monitor().unwrap();
@@ -333,6 +336,7 @@ pub fn run_highlighter(has_parent: bool) {
     let refresh_integrations = integrations.clone();
     let refresh_debounce_ms = debounce_ms.clone();
     let refresh_linter = linter.clone();
+    let applied_debounce_state = lint_debounce_state.clone();
 
     let lint_text = move |text: &str| {
         let debounce_ms = *lint_debounce_ms.borrow();
@@ -438,7 +442,7 @@ pub fn run_highlighter(has_parent: bool) {
                     &refresh_debounce_ms,
                     &refresh_linter,
                 ) {
-                    *refresh_debounce_state.borrow_mut() = DebounceState::default();
+                    refresh_debounce_state.borrow_mut().invalidate();
                 }
             }
             Err(error) => {
@@ -448,14 +452,23 @@ pub fn run_highlighter(has_parent: bool) {
         }
     };
 
+    let on_suggestion_applied = move |pre_edit_text: &str| {
+        applied_debounce_state
+            .borrow_mut()
+            .invalidate_after_edit(pre_edit_text);
+    };
+
     if let Err(error) = Highlighter::new(
         broker,
-        lint_text,
-        ignore_lint,
-        add_to_dictionary,
-        disable_rule,
-        refresh_config,
-        open_settings,
+        HighlighterCallbacks {
+            lint_text: Box::new(lint_text),
+            ignore_lint: Box::new(ignore_lint),
+            add_to_dictionary: Box::new(add_to_dictionary),
+            disable_rule: Box::new(disable_rule),
+            refresh_config: Box::new(refresh_config),
+            open_settings: Box::new(open_settings),
+            on_suggestion_applied: Box::new(on_suggestion_applied),
+        },
     )
     .and_then(Highlighter::run_window_for_each_monitor)
     {

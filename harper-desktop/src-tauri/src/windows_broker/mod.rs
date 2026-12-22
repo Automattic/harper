@@ -126,11 +126,14 @@ impl OsBroker for WindowsBroker {
                             lint.clone(),
                             text.clone(),
                             move |suggestion| {
-                                service.lock().unwrap().apply_suggestion(
+                                let mut service = service.lock().map_err(|error| {
+                                    format!("automation service lock poisoned: {error}")
+                                })?;
+                                service.apply_suggestion(
                                     suggestion_text,
                                     suggestion_span,
                                     suggestion,
-                                );
+                                )
                             },
                         )
                     })

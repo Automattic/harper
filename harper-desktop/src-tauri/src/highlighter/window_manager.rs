@@ -12,12 +12,13 @@ use super::AddToDictionary;
 use super::DisableRule;
 use super::Error;
 use super::IgnoreLint;
+use super::OnSuggestionApplied;
 use super::OpenSettings;
 use super::RefreshConfig;
 use super::render_state::{HitTarget, RenderState};
 use super::window::Window;
 use crate::os_broker::{LintText, OsBroker};
-use crate::rect::ActionableLint;
+use crate::rect::{ActionableLint, PendingSuggestionApply};
 
 const OS_POLL_INTERVAL: Duration = Duration::from_millis(16);
 const CONFIG_POLL_INTERVAL: Duration = Duration::from_secs(1);
@@ -38,6 +39,7 @@ pub struct WindowManager {
     disable_rule: DisableRule,
     refresh_config: RefreshConfig,
     open_settings: OpenSettings,
+    on_suggestion_applied: OnSuggestionApplied,
 }
 
 pub struct WindowManagerCallbacks {
@@ -47,6 +49,7 @@ pub struct WindowManagerCallbacks {
     pub disable_rule: DisableRule,
     pub refresh_config: RefreshConfig,
     pub open_settings: OpenSettings,
+    pub on_suggestion_applied: OnSuggestionApplied,
 }
 
 impl WindowManager {
@@ -61,7 +64,8 @@ impl WindowManager {
         #[cfg(target_os = "macos")]
         event_loop_builder
             .with_activation_policy(ActivationPolicy::Accessory)
-            .with_default_menu(false);
+            .with_default_menu(false)
+            .with_activate_ignoring_other_apps(false);
 
         Ok(Self {
             event_loop: event_loop_builder.build()?,
@@ -73,6 +77,7 @@ impl WindowManager {
             disable_rule: callbacks.disable_rule,
             refresh_config: callbacks.refresh_config,
             open_settings: callbacks.open_settings,
+            on_suggestion_applied: callbacks.on_suggestion_applied,
         })
     }
 
@@ -94,6 +99,7 @@ impl WindowManager {
                 disable_rule: self.disable_rule,
                 refresh_config: self.refresh_config,
                 open_settings: self.open_settings,
+                on_suggestion_applied: self.on_suggestion_applied,
             },
         );
 
@@ -153,6 +159,62 @@ impl RepaintSchedule {
     }
 }
 
+/// Coordinates off-render-pass execution of a queued suggestion replacement.
+///
+/// Clicking a suggestion inside `RenderState::render` queues the edit and closes the popup. Waiting
+/// until that window paints its cleared-popup frame ensures the overlay does not appear frozen
+/// while the platform text handler runs, while `in_flight` guards against duplicate clicks.
+#[derive(Default)]
+struct SuggestionDispatch {
+    pending: Option<PendingSuggestionApply>,
+    clear_frame_window: Option<WindowId>,
+    in_flight: bool,
+}
+
+impl SuggestionDispatch {
+    fn is_in_flight(&self) -> bool {
+        self.in_flight
+    }
+
+    fn enqueue(&mut self, pending: PendingSuggestionApply, window_id: WindowId) -> bool {
+        if self.in_flight {
+            return false;
+        }
+        self.pending = Some(pending);
+        self.clear_frame_window = Some(window_id);
+        self.in_flight = true;
+        true
+    }
+
+    fn on_window_rendered(&mut self, window_id: WindowId) {
+        if self.clear_frame_window == Some(window_id) {
+            self.clear_frame_window = None;
+        }
+    }
+
+    fn execute_ready(
+        &mut self,
+        can_wait_for_clear_frame: bool,
+        on_suggestion_applied: &mut dyn FnMut(&str),
+    ) -> bool {
+        if self.clear_frame_window.is_some() && can_wait_for_clear_frame {
+            return false;
+        }
+        let Some(pending) = self.pending.take() else {
+            return false;
+        };
+        self.clear_frame_window = None;
+
+        let pre_edit_text = pending.pre_edit_text().to_owned();
+        match pending.execute() {
+            Ok(()) => on_suggestion_applied(&pre_edit_text),
+            Err(error) => eprintln!("Unable to apply suggestion: {error}"),
+        }
+        self.in_flight = false;
+        true
+    }
+}
+
 struct WindowManagerApp {
     windows: Vec<Window>,
     render_state: RenderState,
@@ -162,6 +224,8 @@ struct WindowManagerApp {
     next_os_poll: Instant,
     repaints: RepaintSchedule,
     refresh_config: RefreshConfig,
+    on_suggestion_applied: OnSuggestionApplied,
+    suggestion_dispatch: SuggestionDispatch,
     hovered_lint: Option<usize>,
     cursor_hittest_enabled: bool,
     occluded_windows: HashSet<WindowId>,
@@ -193,6 +257,8 @@ impl WindowManagerApp {
             next_os_poll: Instant::now(),
             repaints: RepaintSchedule::default(),
             refresh_config: callbacks.refresh_config,
+            on_suggestion_applied: callbacks.on_suggestion_applied,
+            suggestion_dispatch: SuggestionDispatch::default(),
             hovered_lint: None,
             cursor_hittest_enabled: false,
             occluded_windows: HashSet::new(),
@@ -304,6 +370,10 @@ impl WindowManagerApp {
     /// Opens or replaces the popup only when the actual click target is a lint, leaving popup clicks
     /// for egui controls such as the close button.
     fn select_hit_lint(&mut self) {
+        if self.suggestion_dispatch.is_in_flight() {
+            return;
+        }
+
         let Some(cursor_pos) = self.os_broker.cursor_position() else {
             return;
         };
@@ -325,6 +395,18 @@ impl ApplicationHandler for WindowManagerApp {
             return;
         }
 
+        let can_wait_for_clear_frame = self
+            .suggestion_dispatch
+            .clear_frame_window
+            .is_some_and(|window_id| self.can_render_window(window_id));
+        if self.suggestion_dispatch.execute_ready(
+            can_wait_for_clear_frame,
+            self.on_suggestion_applied.as_mut(),
+        ) {
+            self.render_state.set_edit_in_flight(false);
+            self.next_os_poll = Instant::now();
+        }
+
         let now = Instant::now();
         if now.duration_since(self.last_config_poll) >= CONFIG_POLL_INTERVAL {
             self.refresh_config();
@@ -340,7 +422,9 @@ impl ApplicationHandler for WindowManagerApp {
                 self.repaints.deadlines.clear();
                 OVERLAY_RESUME_CHECK_INTERVAL
             } else {
-                self.read_rect_updates();
+                if !self.suggestion_dispatch.is_in_flight() {
+                    self.read_rect_updates();
+                }
                 self.update_cursor_hittest(event_loop);
                 if was_paused {
                     self.request_redraws();
@@ -463,6 +547,17 @@ impl ApplicationHandler for WindowManagerApp {
                 let repaint_delay = window.render(&mut self.render_state, &screen_rects, index);
                 self.repaints
                     .request(window_id, Instant::now(), repaint_delay);
+                if let Some(pending) = self.render_state.take_pending_suggestion() {
+                    if self.suggestion_dispatch.enqueue(pending, window_id) {
+                        self.repaints
+                            .request(window_id, Instant::now(), Duration::ZERO);
+                    } else {
+                        self.render_state
+                            .set_edit_in_flight(self.suggestion_dispatch.is_in_flight());
+                    }
+                } else {
+                    self.suggestion_dispatch.on_window_rendered(window_id);
+                }
             }
         }
 
@@ -582,5 +677,87 @@ mod tests {
         assert!(!schedule.take_due(hidden, now));
         assert_eq!(schedule.next_deadline(), Some(now + OS_POLL_INTERVAL));
         assert!(schedule.take_due(visible, now + OS_POLL_INTERVAL));
+    }
+
+    #[test]
+    fn suggestion_dispatch_waits_for_clear_frame_then_notifies_on_ok() {
+        let mut dispatch = SuggestionDispatch::default();
+        let window = WindowId::from(1);
+        let other_window = WindowId::from(2);
+        let mut applied_texts = Vec::new();
+
+        assert!(dispatch.enqueue(
+            PendingSuggestionApply::new("teh word".to_owned(), || Ok(())),
+            window
+        ));
+        assert!(dispatch.is_in_flight());
+
+        // Not ready before the popup-cleared frame renders on the owning window.
+        assert!(!dispatch.execute_ready(true, &mut |text| applied_texts.push(text.to_owned())));
+        assert!(dispatch.is_in_flight());
+
+        // Another monitor rendering does not release the owning window's clear frame.
+        dispatch.on_window_rendered(other_window);
+        assert!(!dispatch.execute_ready(true, &mut |text| applied_texts.push(text.to_owned())));
+
+        // Once the owning window paints its cleared-popup frame, dispatch runs and notifies.
+        dispatch.on_window_rendered(window);
+        assert!(dispatch.execute_ready(true, &mut |text| applied_texts.push(text.to_owned())));
+        assert!(!dispatch.is_in_flight());
+        assert_eq!(applied_texts, vec!["teh word".to_owned()]);
+    }
+
+    #[test]
+    fn suggestion_dispatch_does_not_notify_on_err_and_clears_in_flight() {
+        let mut dispatch = SuggestionDispatch::default();
+        let window = WindowId::from(1);
+        let mut notified = false;
+
+        assert!(dispatch.enqueue(
+            PendingSuggestionApply::new("teh".to_owned(), || Err("stale".to_owned())),
+            window
+        ));
+        dispatch.on_window_rendered(window);
+
+        assert!(dispatch.execute_ready(true, &mut |_| notified = true));
+        assert!(!notified);
+        assert!(!dispatch.is_in_flight());
+    }
+
+    #[test]
+    fn suggestion_dispatch_rejects_double_apply_while_in_flight() {
+        let mut dispatch = SuggestionDispatch::default();
+        let window = WindowId::from(1);
+        let mut executed = Vec::new();
+
+        assert!(dispatch.enqueue(
+            PendingSuggestionApply::new("first".to_owned(), || Ok(())),
+            window
+        ));
+        assert!(!dispatch.enqueue(
+            PendingSuggestionApply::new("second".to_owned(), || Ok(())),
+            window
+        ));
+
+        dispatch.on_window_rendered(window);
+        assert!(dispatch.execute_ready(true, &mut |text| executed.push(text.to_owned())));
+        assert_eq!(executed, vec!["first".to_owned()]);
+    }
+
+    #[test]
+    fn suggestion_dispatch_executes_when_clear_frame_window_unavailable() {
+        let mut dispatch = SuggestionDispatch::default();
+        let window = WindowId::from(1);
+        let mut executed = Vec::new();
+
+        assert!(dispatch.enqueue(
+            PendingSuggestionApply::new("teh".to_owned(), || Ok(())),
+            window
+        ));
+
+        // If the window became paused/occluded, do not stall the queued edit indefinitely.
+        assert!(dispatch.execute_ready(false, &mut |text| executed.push(text.to_owned())));
+        assert!(!dispatch.is_in_flight());
+        assert_eq!(executed, vec!["teh".to_owned()]);
     }
 }

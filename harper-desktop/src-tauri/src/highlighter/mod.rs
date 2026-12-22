@@ -4,14 +4,13 @@ mod render_state;
 mod window;
 mod window_manager;
 
-use std::collections::BTreeMap;
-
 pub use error::Error;
-use window_manager::{WindowManager, WindowManagerCallbacks};
+use window_manager::WindowManager;
+pub use window_manager::WindowManagerCallbacks as HighlighterCallbacks;
 
 use harper_core::{Document, linting::Lint};
 
-use crate::os_broker::{LintText, OsBroker};
+use crate::os_broker::OsBroker;
 use crate::rect::ActionableLint;
 
 type IgnoreLint = Box<dyn FnMut(&Lint, &Document)>;
@@ -19,6 +18,7 @@ type AddToDictionary = Box<dyn FnMut(&str)>;
 type DisableRule = Box<dyn FnMut(&str)>;
 type RefreshConfig = Box<dyn FnMut()>;
 type OpenSettings = Box<dyn FnMut()>;
+type OnSuggestionApplied = Box<dyn FnMut(&str)>;
 
 /// Public entry point for the screen highlighter system.
 ///
@@ -32,32 +32,10 @@ pub struct Highlighter {
 impl Highlighter {
     pub fn new(
         os_broker: impl OsBroker + 'static,
-        lint_text: impl FnMut(&str) -> BTreeMap<String, Vec<Lint>> + 'static,
-        ignore_lint: impl FnMut(&Lint, &Document) + 'static,
-        add_to_dictionary: impl FnMut(&str) + 'static,
-        disable_rule: impl FnMut(&str) + 'static,
-        refresh_config: impl FnMut() + 'static,
-        open_settings: impl FnMut() + 'static,
+        callbacks: HighlighterCallbacks,
     ) -> Result<Self, Error> {
-        let lint_text: LintText = Box::new(lint_text);
-        let ignore_lint: IgnoreLint = Box::new(ignore_lint);
-        let add_to_dictionary: AddToDictionary = Box::new(add_to_dictionary);
-        let disable_rule: DisableRule = Box::new(disable_rule);
-        let refresh_config: RefreshConfig = Box::new(refresh_config);
-        let open_settings: OpenSettings = Box::new(open_settings);
-
         Ok(Self {
-            window_manager: WindowManager::new(
-                Box::new(os_broker),
-                WindowManagerCallbacks {
-                    lint_text,
-                    ignore_lint,
-                    add_to_dictionary,
-                    disable_rule,
-                    refresh_config,
-                    open_settings,
-                },
-            )?,
+            window_manager: WindowManager::new(Box::new(os_broker), callbacks)?,
         })
     }
 

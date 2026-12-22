@@ -16,8 +16,8 @@ use std::{
 
 use super::accessibility_text::{
     cf_type_to_string, element_rect_for_text_range_with_fallback, is_supported_text_element,
-    probe_element_rect_for_text_range,
 };
+use harper_core::Span;
 
 pub const ACCESSIBILITY_ACTIVATION_RETRY_INTERVAL: Duration = Duration::from_secs(10);
 pub const ACCESSIBILITY_ACTIVATION_VERIFICATION_RETRY_INTERVAL: Duration =
@@ -234,12 +234,9 @@ impl TreeVisitor for AccessibilityActivationProbe {
             self.found_supported_text_element.set(true);
 
             let string = cf_type_to_string(&value).unwrap_or_default();
-            let bounds_usable = if string.is_empty() {
-                false
-            } else {
-                probe_element_rect_for_text_range(element, 0, 1).has_usable_text_metrics()
-                    || element_rect_for_text_range_with_fallback(element, &string, 0, 1).is_some()
-            };
+            let bounds_usable = !string.is_empty()
+                && element_rect_for_text_range_with_fallback(element, &string, Span::new(0, 1))
+                    .is_some();
 
             if bounds_usable {
                 self.found_text_range_bounds.set(true);
