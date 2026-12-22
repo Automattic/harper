@@ -1,12 +1,11 @@
-//! Mail's subject is a native text field; its body is a WebKit document with an
-//! empty AXValue. Only inspect these two editors in a confirmed compose window.
-//! Never traverse the application tree, recipient controls, or received messages.
+//! Mail exposes the subject through AXValue. Its WebKit body has an empty
+//! AXValue, so read the body and locate its text with accessibility markers.
 
 mod pending_edit;
 #[cfg(test)]
 mod tests;
 
-use super::super::{LintCallback, accessibility_text::cf_type_to_string};
+use super::super::accessibility_text::cf_type_to_string;
 use super::{TextHandler, TextResult, TextTarget};
 use crate::rect::{ActionableLint, Rect};
 use accessibility::{
@@ -25,17 +24,10 @@ use core_foundation::{
     string::CFString,
 };
 use core_graphics::geometry::{CGPoint, CGRect, CGSize};
-use harper_core::{
-    Span,
-    linting::{Lint, Suggestion},
-};
-use send_wrapper::SendWrapper;
-use std::{collections::BTreeMap, ops::Range, ptr, sync::Arc};
+use harper_core::{Span, linting::Suggestion};
+use std::{ops::Range, ptr};
 
 pub struct MailTextHandler;
-type Lints = BTreeMap<String, Vec<Lint>>;
-type LintRects = Arc<Vec<(String, Lint, Rect)>>;
-type CachedGeometry = Option<SendWrapper<(Layout, LintRects)>>;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum EditorKind {
@@ -43,249 +35,13 @@ enum EditorKind {
     Subject,
 }
 
-/// One geometry entry per field. AX handles stay on the highlighter thread.
-#[derive(Default)]
-pub struct MailGeometryCache {
-    entry: CachedGeometry,
-    subject: CachedGeometry,
-    identities: [Option<SendWrapper<(AXUIElement, u64)>>; 2],
-}
-
-#[derive(Clone, PartialEq)]
-struct Layout {
-    body: AXUIElement,
-    kind: EditorKind,
-    text: Arc<str>,
-    frame: Rect,
-    viewport: Rect,
-    layout_count: Option<i64>,
-    lints: Lints,
-}
-
-impl MailGeometryCache {
-    fn editor_id(&mut self, element: &AXUIElement, kind: EditorKind) -> u64 {
-        use std::sync::atomic::{AtomicU64, Ordering};
-        static NEXT_ID: AtomicU64 = AtomicU64::new(1);
-        let entry = &mut self.identities[kind as usize];
-        if let Some(cached) = entry
-            && cached.0 == *element
-        {
-            return cached.1;
-        }
-        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        *entry = Some(SendWrapper::new((element.clone(), id)));
-        id
-    }
-
-    /// Report whether a Mail target was discarded, so the broker can clear its
-    /// overlay before waiting for accessibility in another application.
-    pub fn clear(&mut self) -> bool {
-        let active = self.identities.iter().any(Option::is_some);
-        *self = Self::default();
-        active
-    }
-
-    fn entry(&mut self, kind: EditorKind) -> &mut CachedGeometry {
-        match kind {
-            EditorKind::Body => &mut self.entry,
-            EditorKind::Subject => &mut self.subject,
-        }
-    }
-
-    fn rectangles(&mut self, layout: &Layout) -> LintRects {
-        let entry = self.entry(layout.kind);
-        if layout.layout_count.is_some()
-            && let Some(cached) = entry
-            && cached.0 == *layout
-        {
-            return cached.1.clone();
-        }
-        // One unavailable range must not hide every other lint. Incomplete results
-        // are not cached: transient AX failures get another attempt on the next poll.
-        let results = layout
-            .lints
-            .iter()
-            .flat_map(|(rule, lints)| lints.iter().map(move |lint| (rule, lint)))
-            .map(|(rule, lint)| {
-                editor_bounds(
-                    &layout.body,
-                    layout.kind,
-                    &layout.text,
-                    lint.span,
-                    layout.viewport,
-                )
-                .map(|rects| {
-                    rects
-                        .into_iter()
-                        .map(|rect| (rule.clone(), lint.clone(), rect))
-                        .collect::<Vec<_>>()
-                })
-            })
-            .collect::<Vec<_>>();
-        let complete = results.iter().all(Result::is_ok);
-        let rects: LintRects = Arc::new(
-            results
-                .into_iter()
-                .filter_map(Result::ok)
-                .flatten()
-                .collect(),
-        );
-        *entry = complete.then(|| SendWrapper::new((layout.clone(), rects.clone())));
-        rects
-    }
-}
-
 impl MailTextHandler {
     pub const BUNDLE_ID: &str = "com.apple.mail";
-
-    fn composition_window(focused: &AXUIElement) -> Option<AXUIElement> {
-        let window = if focused.role().ok()? == "AXWindow" {
-            focused.clone()
-        } else {
-            focused.window().ok()?
-        };
-        let identifiers = window
-            .children()
-            .ok()?
-            .iter()
-            .filter_map(|child| child.identifier().ok().map(|s| s.to_string()))
-            .collect::<Vec<_>>();
-        is_composition_window(&identifiers).then_some(window)
-    }
-
-    fn composition_body(focused: &AXUIElement) -> Option<AXUIElement> {
-        let window = Self::composition_window(focused)?;
-        let bodies = window
-            .children()
-            .ok()?
-            .iter()
-            .flat_map(|child| web_areas(&child, 0))
-            .collect::<Vec<_>>();
-        match bodies.as_slice() {
-            [body] if body.parent().ok()?.role().ok()? == "AXScrollArea" => Some(body.clone()),
-            _ => None,
-        }
-    }
-
-    fn composition_subject(focused: &AXUIElement) -> Option<AXUIElement> {
-        Self::composition_window(focused)?
-            .children()
-            .ok()?
-            .iter()
-            .find(|child| child.identifier().is_ok_and(|id| id == "Mail.subjectField"))
-            .map(|child| child.clone())
-    }
-
-    /// Resolve each field independently. Missing focus or a non-compose window
-    /// clears the cache, with no application-wide fallback.
-    pub fn collect_lints(
-        pid: i32,
-        focused: Option<&AXUIElement>,
-        cache: &mut MailGeometryCache,
-        lint_text: &mut LintCallback,
-    ) -> Vec<ActionableLint> {
-        let Some(window) = focused.and_then(Self::composition_window) else {
-            *cache = MailGeometryCache::default();
-            return Vec::new();
-        };
-        [
-            (EditorKind::Subject, Self::composition_subject(&window)),
-            (EditorKind::Body, Self::composition_body(&window)),
-        ]
-        .into_iter()
-        .flat_map(|(kind, element)| {
-            element
-                .and_then(|element| Self::editor_lints(pid, element, kind, cache, lint_text).ok())
-                .unwrap_or_else(|| {
-                    *cache.entry(kind) = None;
-                    Vec::new()
-                })
-        })
-        .collect()
-    }
-
-    fn editor_lints(
-        pid: i32,
-        element: AXUIElement,
-        kind: EditorKind,
-        cache: &mut MailGeometryCache,
-        lint_text: &mut LintCallback,
-    ) -> TextResult<Vec<ActionableLint>> {
-        let target = TextTarget {
-            pid,
-            bundle_id: Self::BUNDLE_ID.into(),
-            element,
-        };
-        let source: Arc<str> = Self.read_text(&target)?.into();
-        let editor_id = cache.editor_id(&target.element, kind);
-        let lints = lint_text(&source);
-        // Linting may take longer than a keystroke. Re-read before geometry and
-        // retain only unchanged spans, shifted through an unambiguous text diff.
-        // Their callbacks keep the original source, so pending edits cannot apply
-        // suggestions based on an obsolete grammatical context.
-        for _ in 0..2 {
-            let current: Arc<str> = read_editor(&target.element, kind)?.into();
-            let layout = Layout {
-                body: target.element.clone(),
-                kind,
-                lints: remap_lints(&source, &current, &lints),
-                text: current.clone(),
-                frame: frame(&target.element)?,
-                viewport: editor_viewport(&target.element, kind)?,
-                layout_count: if kind == EditorKind::Subject {
-                    None
-                } else {
-                    layout_count(&target.element)
-                },
-            };
-            let rects = cache.rectangles(&layout);
-            let displayed = read_editor(&target.element, kind)?;
-            let after = frame(&target.element)?;
-            if !same_text_origin(layout.frame, after)
-                || editor_viewport(&target.element, kind)? != layout.viewport
-            {
-                continue;
-            }
-            // Continuous typing can outlast a geometry read. Earlier complete
-            // paragraphs keep their layout if neither text origin nor width
-            // moved. Do not reuse the edited paragraph or anything after it.
-            let unchanged = if current.as_ref() == displayed {
-                usize::MAX
-            } else {
-                unchanged_paragraph_prefix(&current, &displayed)
-            };
-            let ready = source == current && current.as_ref() == displayed;
-            let original_span = span_mapper(&current, &source);
-            return Ok(rects.iter().filter_map(|(rule, lint, rect)| {
-                if lint.span.end > unchanged { return None; }
-                let span = original_span(lint.span)?;
-                let target = target.clone();
-                let source = source.clone();
-                Some(ActionableLint::new(*rect, rule.clone(), lint.clone(), displayed.clone(), move |suggestion| {
-                    if !ready {
-                        pending_edit::report_error("Checks are updating. Select the suggestion again when typing stops.".into());
-                        return;
-                    }
-                    if let Err(error) = Self.write_text(&target, &source, span, &suggestion) {
-                        pending_edit::report_error(error.to_string());
-                    }
-                }).with_clip_rect(layout.viewport).with_editor_id(editor_id))
-            }).collect());
-        }
-        Ok(Vec::new())
-    }
-
-    pub fn poll_edit() -> Option<Result<(), String>> {
-        pending_edit::poll()
-    }
-    pub fn edit_pending() -> bool {
-        pending_edit::is_pending()
-    }
 }
 
 impl TextHandler for MailTextHandler {
     fn read_text(&self, target: &TextTarget) -> TextResult<String> {
-        read_editor(&target.element, editor_kind(target)?)
+        read_editor(&target.element, editor_kind(&target.element)?)
     }
 
     fn write_text(
@@ -297,18 +53,92 @@ impl TextHandler for MailTextHandler {
     ) -> TextResult<()> {
         pending_edit::queue(target, snapshot, span, suggestion)
     }
+
+    fn collect_lints(
+        &self,
+        pid: i32,
+        bundle_id: &str,
+        focused: &AXUIElement,
+        lint_text: &mut super::super::LintCallback<'_>,
+    ) -> Option<Vec<ActionableLint>> {
+        // Finish or fail the previous suggestion before reading new geometry.
+        if let Some(Err(error)) = pending_edit::poll() {
+            eprintln!("Unable to apply Mail suggestion: {error}");
+        }
+        if pending_edit::is_pending() {
+            return None;
+        }
+
+        let Some((element, kind)) = focused_editor(focused) else {
+            return Some(Vec::new());
+        };
+        let target = TextTarget {
+            pid,
+            bundle_id: bundle_id.into(),
+            element,
+        };
+        let source = read_editor(&target.element, kind).ok()?;
+        let lints = lint_text(&source);
+        let viewport = match editor_viewport(&target.element, kind) {
+            Ok(viewport) => viewport,
+            Err(_) => return Some(Vec::new()),
+        };
+        Some(
+            lints
+                .into_iter()
+                .flat_map(|(rule, lints)| lints.into_iter().map(move |lint| (rule.clone(), lint)))
+                .filter_map(|(rule, lint)| {
+                    let rects =
+                        editor_bounds(&target.element, kind, &source, lint.span, viewport).ok()?;
+                    let span = lint.span;
+                    let target = &target;
+                    let source_text = &source;
+                    Some(rects.into_iter().map(move |rect| {
+                        let target = target.clone();
+                        let source_text = source_text.clone();
+                        ActionableLint::new(
+                            rect,
+                            rule.clone(),
+                            lint.clone(),
+                            source_text.clone(),
+                            move |suggestion| {
+                                if let Err(error) = MailTextHandler.write_text(
+                                    &target,
+                                    &source_text,
+                                    span,
+                                    &suggestion,
+                                ) {
+                                    eprintln!("Unable to apply Mail suggestion: {error}");
+                                }
+                            },
+                        )
+                        .with_clip_rect(viewport)
+                    }))
+                })
+                .flatten()
+                .collect(),
+        )
+    }
 }
 
-fn editor_kind(target: &TextTarget) -> TextResult<EditorKind> {
-    if target.bundle_id.as_ref() == MailTextHandler::BUNDLE_ID {
-        if MailTextHandler::composition_subject(&target.element).as_ref() == Some(&target.element) {
-            return Ok(EditorKind::Subject);
-        }
-        if MailTextHandler::composition_body(&target.element).as_ref() == Some(&target.element) {
-            return Ok(EditorKind::Body);
-        }
+/// WebKit can focus a descendant of the web area rather than the area itself.
+fn focused_editor(focused: &AXUIElement) -> Option<(AXUIElement, EditorKind)> {
+    std::iter::successors(Some(focused.clone()), |element| element.parent().ok())
+        .take(16)
+        .find_map(|element| editor_kind(&element).ok().map(|kind| (element, kind)))
+}
+
+fn editor_kind(element: &AXUIElement) -> TextResult<EditorKind> {
+    if element
+        .identifier()
+        .is_ok_and(|id| id == "Mail.subjectField")
+    {
+        return Ok(EditorKind::Subject);
     }
-    Err("not a Mail subject or composition body".into())
+    if element.role().is_ok_and(|role| role == "AXWebArea") {
+        return Ok(EditorKind::Body);
+    }
+    Err("not a Mail subject or web area".into())
 }
 
 fn read_editor(element: &AXUIElement, kind: EditorKind) -> TextResult<String> {
@@ -317,31 +147,6 @@ fn read_editor(element: &AXUIElement, kind: EditorKind) -> TextResult<String> {
         EditorKind::Subject => {
             cf_type_to_string(&element.value()?).ok_or_else(|| "Mail subject is not text".into())
         }
-    }
-}
-
-fn is_composition_window(identifiers: &[String]) -> bool {
-    ["Mail.toField", "Mail.subjectField"]
-        .iter()
-        .all(|id| identifiers.iter().any(|candidate| candidate == id))
-}
-
-fn web_areas(element: &AXUIElement, depth: usize) -> Vec<AXUIElement> {
-    if depth >= 12 {
-        return Vec::new();
-    }
-    match element.role().ok().map(|s| s.to_string()).as_deref() {
-        Some("AXWebArea") => vec![element.clone()],
-        Some("AXGroup" | "AXScrollArea") => element
-            .children()
-            .map(|children| {
-                children
-                    .iter()
-                    .flat_map(|child| web_areas(&child, depth + 1))
-                    .collect()
-            })
-            .unwrap_or_default(),
-        _ => Vec::new(),
     }
 }
 
@@ -421,13 +226,6 @@ fn read_body(body: &AXUIElement) -> TextResult<String> {
     )
 }
 
-fn layout_count(body: &AXUIElement) -> Option<i64> {
-    attribute(body, "AXLayoutCount")
-        .ok()?
-        .downcast::<CFNumber>()?
-        .to_i64()
-}
-
 fn frame(element: &AXUIElement) -> TextResult<Rect> {
     let position = attribute(element, "AXPosition")?;
     let size = attribute(element, "AXSize")?;
@@ -458,11 +256,6 @@ fn frame(element: &AXUIElement) -> TextResult<Rect> {
         dimensions.width,
         dimensions.height,
     ))
-}
-
-fn same_text_origin(a: Rect, b: Rect) -> bool {
-    // Appending a line changes document height without moving earlier text.
-    a.x == b.x && a.y == b.y && a.width == b.width
 }
 
 fn is_ax_value(value: &CFType, kind: u32) -> bool {
@@ -613,78 +406,6 @@ fn utf16_boundary(text: &str, units: usize) -> Option<usize> {
             Some((current, byte))
         })
         .find_map(|(offset, byte)| (offset == units).then_some(byte))
-}
-
-fn unchanged_paragraph_prefix(before: &str, after: &str) -> usize {
-    before
-        .chars()
-        .zip(after.chars())
-        .take_while(|(a, b)| a == b)
-        .enumerate()
-        .filter_map(|(index, (ch, _))| (ch == '\n').then_some(index + 1))
-        .last()
-        .unwrap_or(0)
-}
-
-/// Keep only spans outside the changed region and its adjacent boundaries. This
-/// never searches for a repeated word or guesses which occurrence moved.
-fn span_mapper(before: &str, after: &str) -> impl Fn(Span<char>) -> Option<Span<char>> {
-    let old_len = before.chars().count();
-    let new_len = after.chars().count();
-    let prefix = before
-        .chars()
-        .zip(after.chars())
-        .take_while(|(a, b)| a == b)
-        .count();
-    let suffix = before
-        .chars()
-        .rev()
-        .zip(after.chars().rev())
-        .take(old_len.min(new_len) - prefix)
-        .take_while(|(a, b)| a == b)
-        .count();
-    // A shared separator can belong to the common prefix rather than the suffix.
-    let same_boundary =
-        before.chars().take(old_len - suffix).last() == after.chars().take(new_len - suffix).last();
-    move |span| {
-        if span.start > span.end || span.end > old_len {
-            return None;
-        }
-        if (prefix == old_len && old_len == new_len) || span.end < prefix {
-            return Some(span);
-        }
-        if span.start > old_len - suffix || (span.start == old_len - suffix && same_boundary) {
-            return Some(Span::new(
-                new_len - (old_len - span.start),
-                new_len - (old_len - span.end),
-            ));
-        }
-        None
-    }
-}
-
-fn remap_lints(before: &str, after: &str, lints: &Lints) -> Lints {
-    if before == after {
-        return lints.clone();
-    }
-    let remap = span_mapper(before, after);
-    lints
-        .iter()
-        .map(|(rule, lints)| {
-            (
-                rule.clone(),
-                lints
-                    .iter()
-                    .filter_map(|lint| {
-                        remap(lint.span).map(|span| Lint {
-                            span,
-                            ..lint.clone()
-                        })
-                    })
-                    .collect(),
-            )
-        })
-        .collect()
 }
 
 fn intersect(a: Rect, b: Rect) -> Option<Rect> {

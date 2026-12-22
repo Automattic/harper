@@ -26,13 +26,7 @@ unsafe extern "C" {
 }
 
 thread_local! {
-    static QUEUE: RefCell<EditQueue> = RefCell::new(EditQueue::default());
-}
-
-#[derive(Default)]
-struct EditQueue {
-    pending: Option<PendingEdit>,
-    outcome: Option<Result<(), String>>,
+    static PENDING: RefCell<Option<PendingEdit>> = const { RefCell::new(None) };
 }
 
 struct PendingEdit {
@@ -82,7 +76,7 @@ pub fn queue(
     if is_pending() {
         return Err("A Mail edit is already in progress.".into());
     }
-    let kind = editor_kind(target)?;
+    let kind = editor_kind(&target.element)?;
     let current = MailTextHandler.read_text(target)?;
     let (range, replacement, expected) = edit(snapshot, &current, span, suggestion)
         .ok_or("Mail text changed. Select a current suggestion.")?;
@@ -103,44 +97,37 @@ pub fn queue(
         stage: Stage::Activate,
         deadline: Instant::now() + Duration::from_secs(1),
     };
-    QUEUE.with(|queue| queue.borrow_mut().pending = Some(pending));
+    PENDING.set(Some(pending));
     Ok(())
 }
 
 pub fn is_pending() -> bool {
-    QUEUE.with(|queue| queue.borrow().pending.is_some())
-}
-
-pub fn report_error(error: String) {
-    QUEUE.with(|queue| queue.borrow_mut().outcome = Some(Err(error)));
+    PENDING.with_borrow(Option::is_some)
 }
 
 pub fn poll() -> Option<Result<(), String>> {
-    QUEUE.with(|queue| {
-        let mut queue = queue.borrow_mut();
-        if let Some(outcome) = queue.outcome.take() {
-            return Some(outcome);
+    let pending = PENDING.take()?;
+    let stage = pending.stage.label();
+    match pending.advance() {
+        Ok(Some(pending)) => {
+            PENDING.set(Some(pending));
+            None
         }
-        let pending = queue.pending.take()?;
-        let stage = pending.stage.label();
-        match pending.advance() {
-            Ok(Some(pending)) => {
-                queue.pending = Some(pending);
-                None
-            }
-            Ok(None) => Some(Ok(())),
-            Err(error) => Some(Err(format!("{stage}: {error}"))),
-        }
-    })
+        Ok(None) => Some(Ok(())),
+        Err(error) => Some(Err(format!("{stage}: {error}"))),
+    }
 }
 
 impl PendingEdit {
     fn advance(mut self) -> TextResult<Option<Self>> {
+        if Instant::now() >= self.deadline {
+            return Err("The accessibility update timed out.".into());
+        }
         let app = AXUIElement::application(self.target.pid);
         let element = &self.target.element;
         let next = match &self.stage {
             Stage::Activate => {
-                if app.focused_window()? != self.window || editor_kind(&self.target)? != self.kind {
+                if app.focused_window()? != self.window || editor_kind(element)? != self.kind {
                     return Err("The composition window changed.".into());
                 }
                 let front = focused_window_pid()?;
@@ -202,10 +189,6 @@ impl PendingEdit {
         if let Some(next) = next {
             self.stage = next;
             self.deadline = Instant::now() + Duration::from_secs(1);
-        } else if Instant::now() >= self.deadline {
-            return Err(
-                "The accessibility update timed out. Check the text before another attempt.".into(),
-            );
         }
         Ok(Some(self))
     }

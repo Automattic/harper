@@ -65,8 +65,6 @@ pub struct ActionableLint {
     /// Optional editor viewport for painting and hit-testing. Keep the original
     /// glyph rectangle so clipping does not move an off-screen underline.
     pub clip_rect: Option<Rect>,
-    /// Opaque editor identity. Equal text in different editors is not the same target.
-    pub editor_id: Option<u64>,
     pub rule_name: String,
     pub lint: Lint,
     pub source_text: String,
@@ -90,7 +88,6 @@ impl ActionableLint {
         Self {
             rect,
             clip_rect: None,
-            editor_id: None,
             rule_name,
             lint,
             source_text,
@@ -101,13 +98,6 @@ impl ActionableLint {
     pub fn with_clip_rect(self, clip_rect: Rect) -> Self {
         Self {
             clip_rect: Some(clip_rect),
-            ..self
-        }
-    }
-
-    pub fn with_editor_id(self, editor_id: u64) -> Self {
-        Self {
-            editor_id: Some(editor_id),
             ..self
         }
     }
