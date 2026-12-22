@@ -3,7 +3,7 @@ mod popup_layout;
 mod render_lint_card;
 mod tips;
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use egui_commonmark::CommonMarkCache;
 use harper_core::{Document, linting::LintKind};
@@ -72,6 +72,7 @@ pub struct RenderState {
     disable_rule: DisableRule,
 
     open_settings: OpenSettings,
+    edit_error: Option<(String, Instant)>,
 }
 
 impl RenderState {
@@ -97,9 +98,14 @@ impl RenderState {
             add_to_dictionary,
             disable_rule,
             open_settings,
+            edit_error: None,
         };
         state.set_lints(rects);
         state
+    }
+
+    pub fn show_edit_error(&mut self, message: String) {
+        self.edit_error = Some((message, Instant::now() + Duration::from_secs(5)));
     }
 
     /// Saves successful accessibility reads while retaining the previous lints after a failed read.
@@ -122,7 +128,8 @@ impl RenderState {
                 .get(index)
                 .zip(lints.get(index))
                 .is_some_and(|(old, new)| {
-                    old.rule_name == new.rule_name
+                    old.editor_id == new.editor_id
+                        && old.rule_name == new.rule_name
                         && old.lint.span == new.lint.span
                         && old.source_text == new.source_text
                 })
@@ -203,7 +210,10 @@ impl RenderState {
         self.lints()
             .iter()
             .position(|positioned_lint| {
-                rect_bounds(&positioned_lint.rect.with_friendly_padding()).contains(pos)
+                positioned_lint
+                    .clip_rect
+                    .is_none_or(|clip| rect_bounds(&clip).contains(pos))
+                    && rect_bounds(&positioned_lint.rect.with_friendly_padding()).contains(pos)
             })
             .map_or(HitTarget::None, HitTarget::Lint)
     }
@@ -229,10 +239,32 @@ impl RenderState {
     /// Once it reaches its target, an unchanged popup needs no ongoing repaint.
     pub fn render(&mut self, ui: &mut egui::Ui, screen_rects: &[egui::Rect], window: usize) {
         let window_rect = screen_rects[window];
+        if window == 0
+            && let Some((message, expires)) = &self.edit_error
+        {
+            if let Some(remaining) = expires.checked_duration_since(Instant::now()) {
+                egui::Area::new(egui::Id::new("suggestion-error"))
+                    .anchor(egui::Align2::CENTER_TOP, [0.0, 16.0])
+                    .order(egui::Order::Tooltip)
+                    .interactable(false)
+                    .show(ui.ctx(), |ui| {
+                        egui::Frame::popup(ui.style()).show(ui, |ui| {
+                            ui.set_max_width(420.0);
+                            ui.label(format!("Suggestion not confirmed: {message}"));
+                        });
+                    });
+                ui.ctx().request_repaint_after(remaining);
+            } else {
+                self.edit_error = None;
+            }
+        }
         for positioned_lint in self.lints() {
             draw_highlight(
                 ui,
                 &to_window_space(&positioned_lint.rect, window_rect),
+                positioned_lint
+                    .clip_rect
+                    .map(|clip| to_window_space(&clip, window_rect)),
                 &positioned_lint.lint,
             );
         }
@@ -364,6 +396,8 @@ fn same_lint_display(old: &[ActionableLint], new: &[ActionableLint]) -> bool {
     old.len() == new.len()
         && old.iter().zip(new).all(|(old, new)| {
             old.rect == new.rect
+                && old.editor_id == new.editor_id
+                && old.clip_rect == new.clip_rect
                 && old.lint == new.lint
                 && old.rule_name == new.rule_name
                 && old.source_text == new.source_text
@@ -472,6 +506,17 @@ mod tests {
     }
 
     #[test]
+    fn edit_errors_expire_without_retaining_a_popup() {
+        let mut state = state(Vec::new());
+        state.show_edit_error("Mail selection confirmation timed out".into());
+        assert!(state.edit_error.is_some());
+        assert!(state.highlighted_lint.is_none());
+        state.edit_error.as_mut().unwrap().1 = Instant::now() - Duration::from_millis(1);
+        paint_frame(&mut state, &egui::Context::default(), 0, Vec::new());
+        assert!(state.edit_error.is_none());
+    }
+
+    #[test]
     fn unchanged_empty_lints_do_not_repaint() {
         let mut state = state(Vec::new());
         assert!(!state.set_lints(Vec::new()));
@@ -487,8 +532,18 @@ mod tests {
     }
 
     #[test]
+    fn equal_text_in_another_editor_closes_the_popup() {
+        let mut state = state(vec![lint_at(100.0).with_editor_id(1)]);
+        state.open_popup(Some(0), || None);
+        assert!(state.set_lints(vec![lint_at(100.0).with_editor_id(2)]));
+        assert!(state.highlighted_lint.is_none());
+    }
+
+    #[test]
     fn changed_lint_data_repaints() {
-        let changes: [fn(&mut ActionableLint); 11] = [
+        let changes: [fn(&mut ActionableLint); 13] = [
+            |lint| lint.editor_id = Some(1),
+            |lint| lint.clip_rect = Some(Rect::new(100.0, 100.0, 40.0, 10.0)),
             |lint| lint.rect.x += 1.0,
             |lint| lint.rect.y += 1.0,
             |lint| lint.rect.width += 1.0,
@@ -506,6 +561,28 @@ mod tests {
             let mut changed = lint_at(100.0);
             change(&mut changed);
             assert!(state.set_lints(vec![changed]));
+        }
+    }
+
+    #[test]
+    fn editor_viewport_clips_padded_hit_targets() {
+        let state = state(vec![
+            lint_at(100.0).with_clip_rect(Rect::new(110.0, 105.0, 20.0, 10.0)),
+        ]);
+        assert_eq!(
+            state.hit_target_at_pos(egui::pos2(115.0, 110.0)),
+            HitTarget::Lint(0)
+        );
+        for point in [
+            (109.0, 110.0),
+            (131.0, 110.0),
+            (115.0, 104.0),
+            (115.0, 116.0),
+        ] {
+            assert_eq!(
+                state.hit_target_at_pos(egui::pos2(point.0, point.1)),
+                HitTarget::None
+            );
         }
     }
 

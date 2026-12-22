@@ -35,7 +35,7 @@ use std::{
     time::Instant,
 };
 
-use crate::os_broker::{AccessibilityPermissionStatus, AppSearchResult, OsBroker};
+use crate::os_broker::{AccessibilityPermissionStatus, AppSearchResult, LintText, OsBroker};
 use crate::rect::ActionableLint;
 
 use self::accessibility_activation::{
@@ -69,6 +69,9 @@ pub struct MacBroker {
     is_integration_enabled: Box<dyn FnMut(&str) -> bool + Send + Sync>,
     application_icon_cache: Mutex<HashMap<String, Vec<u8>>>,
     text_handler: std::sync::Arc<text_handler::RoutingTextHandler>,
+    mail_geometry: text_handler::MailGeometryCache,
+    mail_linter: Option<SendWrapper<LintText>>,
+    edit_error: Option<String>,
     window_movement: Option<WindowMovementState>,
     accessibility_activation: Option<AccessibilityActivationState>,
     screenshot_poll: ScreenshotPoll,
@@ -83,10 +86,23 @@ impl MacBroker {
             is_integration_enabled: Box::new(is_integration_enabled),
             application_icon_cache: Mutex::new(HashMap::new()),
             text_handler: Default::default(),
+            mail_geometry: Default::default(),
+            mail_linter: None,
+            edit_error: None,
             window_movement: None,
             accessibility_activation: None,
             screenshot_poll: ScreenshotPoll::new(Instant::now()),
         }
+    }
+
+    /// Installs a highlighter-thread callback that checks the exact Mail snapshot.
+    /// The shared debounce can return results for a previous snapshot.
+    pub fn with_mail_linter(
+        mut self,
+        lint: impl FnMut(&str) -> BTreeMap<String, Vec<Lint>> + 'static,
+    ) -> Self {
+        self.mail_linter = Some(SendWrapper::new(Box::new(lint)));
+        self
     }
 
     /// Refreshes the exact target during external focus and preserves it during overlay focus.
@@ -295,7 +311,7 @@ impl Drop for MacBroker {
     }
 }
 
-pub(super) type LintCallback<'a> = dyn FnMut(&str) -> BTreeMap<String, Vec<Lint>> + 'a;
+pub type LintCallback<'a> = dyn FnMut(&str) -> BTreeMap<String, Vec<Lint>> + 'a;
 
 impl OsBroker for MacBroker {
     fn is_harper_desktop(app_id: &str) -> bool {
@@ -307,18 +323,26 @@ impl OsBroker for MacBroker {
     }
 
     fn get_boxes(&mut self, lint_text: &mut LintCallback) -> Option<Vec<ActionableLint>> {
+        if let Some(Err(error)) = text_handler::MailTextHandler::poll_edit() {
+            eprintln!("Unable to apply Mail suggestion: {error}");
+            self.edit_error = Some(error);
+        }
+        if text_handler::MailTextHandler::edit_pending() {
+            return None;
+        }
         let focused_pid = match focused_window_pid::focused_window_pid() {
             Ok(pid) => pid,
             Err(err) => {
                 self.window_movement = None;
                 self.reset_accessibility_activation();
                 eprintln!("Unable to identify focused window: {err}");
-                return None;
+                return self.mail_geometry.clear().then(Vec::new);
             }
         };
         let Some(target) = self.resolve_target(focused_pid, |pid| {
             ax_element_attribute(&AXUIElement::application(pid), kAXFocusedUIElementAttribute).ok()
         }) else {
+            self.mail_geometry.clear();
             self.window_movement = None;
             self.reset_accessibility_activation();
             return Some(Vec::new());
@@ -330,17 +354,18 @@ impl OsBroker for MacBroker {
             Ok(None) => {
                 self.window_movement = None;
                 self.reset_accessibility_activation();
-                return None;
+                return self.mail_geometry.clear().then(Vec::new);
             }
             Err(error) => {
                 self.window_movement = None;
                 self.reset_accessibility_activation();
                 eprintln!("Unable to identify focused app bundle: {error}");
-                return None;
+                return self.mail_geometry.clear().then(Vec::new);
             }
         };
 
         if !(self.is_integration_enabled)(&bundle_identifier) {
+            self.mail_geometry = Default::default();
             self.window_movement = None;
             self.reset_accessibility_activation();
             return Some(Vec::new());
@@ -348,6 +373,24 @@ impl OsBroker for MacBroker {
 
         // Hide highlights while window is moving to avoid "sliding" behavior.
         if self.window_is_moving(pid) {
+            return Some(Vec::new());
+        }
+
+        // Mail's generic activation probe and application fallback can read received
+        // messages. Its handler only visits the captured composition window.
+        if bundle_identifier == text_handler::MailTextHandler::BUNDLE_ID {
+            self.reset_accessibility_activation();
+            let Some(lint_mail) = self.mail_linter.as_deref_mut() else {
+                return Some(Vec::new());
+            };
+            return Some(text_handler::MailTextHandler::collect_lints(
+                pid,
+                target.element.as_ref(),
+                &mut self.mail_geometry,
+                lint_mail.as_mut(),
+            ));
+        }
+        if self.mail_geometry.clear() {
             return Some(Vec::new());
         }
 
@@ -372,6 +415,10 @@ impl OsBroker for MacBroker {
         walker.walk(&focused, &collector);
 
         collector.unwrap_rects()
+    }
+
+    fn take_edit_error(&mut self) -> Option<String> {
+        self.edit_error.take()
     }
 
     fn cursor_position(&self) -> Option<egui::Pos2> {

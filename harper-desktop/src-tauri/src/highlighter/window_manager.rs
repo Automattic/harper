@@ -210,6 +210,10 @@ impl WindowManagerApp {
         {
             self.request_redraws();
         }
+        if let Some(message) = self.os_broker.take_edit_error() {
+            self.render_state.show_edit_error(message);
+            self.request_redraws();
+        }
     }
 
     fn request_redraws(&self) {

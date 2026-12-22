@@ -39,6 +39,11 @@ pub trait OsBroker {
         lint_text: &mut dyn FnMut(&str) -> BTreeMap<String, Vec<Lint>>,
     ) -> Option<Vec<ActionableLint>>;
 
+    /// Take a failed suggestion's message for display without exposing source text.
+    fn take_edit_error(&mut self) -> Option<String> {
+        None
+    }
+
     /// Grab the position of the user's cursor on the screen.
     fn cursor_position(&self) -> Option<egui::Pos2>;
 

@@ -334,6 +334,20 @@ pub fn run_highlighter(has_parent: bool) {
     let refresh_debounce_ms = debounce_ms.clone();
     let refresh_linter = linter.clone();
 
+    let lint_snapshot = move |text: &str| {
+        let dictionary = lint_dictionary.borrow();
+        let doc = Document::new_markdown_default(text, &*dictionary);
+        let mut organized_lints = lint_linter.borrow_mut().organized_lints(&doc);
+
+        for lints in organized_lints.values_mut() {
+            lint_ignored_lints.borrow().remove_ignored(lints, &doc);
+        }
+
+        organized_lints
+    };
+    #[cfg(target_os = "macos")]
+    let broker = broker.with_mail_linter(lint_snapshot.clone());
+
     let lint_text = move |text: &str| {
         let debounce_ms = *lint_debounce_ms.borrow();
         let mut debounce_state = lint_debounce_state.borrow_mut();
@@ -343,16 +357,8 @@ pub fn run_highlighter(has_parent: bool) {
             DebounceStatus::Ready => {}
         }
 
-        let dictionary = lint_dictionary.borrow();
-        let doc = Document::new_markdown_default(text, &*dictionary);
-        let mut organized_lints = lint_linter.borrow_mut().organized_lints(&doc);
-
-        for lints in organized_lints.values_mut() {
-            lint_ignored_lints.borrow().remove_ignored(lints, &doc);
-        }
-
+        let organized_lints = lint_snapshot(text);
         debounce_state.store_lints(text, debounce_ms, &organized_lints);
-
         organized_lints
     };
 

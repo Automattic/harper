@@ -1,11 +1,13 @@
 mod default;
 mod discord;
+mod mail;
 mod router;
 
 use accessibility::ui_element::AXUIElement;
 use default::DefaultTextHandler;
 use discord::DiscordTextHandler;
 use harper_core::{Span, linting::Suggestion};
+pub use mail::{MailGeometryCache, MailTextHandler};
 pub use router::RoutingTextHandler;
 use std::sync::Arc;
 

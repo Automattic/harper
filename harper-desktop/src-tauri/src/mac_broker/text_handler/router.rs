@@ -11,6 +11,7 @@ impl Default for RoutingTextHandler {
     fn default() -> Self {
         let mut handlers: HashMap<_, Box<dyn TextHandler>> = HashMap::new();
         handlers.insert("com.hnc.Discord", Box::new(DiscordTextHandler));
+        handlers.insert(MailTextHandler::BUNDLE_ID, Box::new(MailTextHandler));
         Self {
             handlers,
             fallback: Box::new(DefaultTextHandler),
