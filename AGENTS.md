@@ -138,7 +138,7 @@ Read the [Desktop contributor documentation](docs/contributors/desktop.md) for t
 - SSR is disabled in `harper-desktop/src/routes/+layout.ts`.
 - `harper-desktop/svelte.config.js` uses `adapter-static` with `fallback: "index.html"`.
 - Main Rust entrypoint is `harper-desktop/src-tauri/src/main.rs`, which calls `harper_desktop_lib::run()`.
-- CLI behavior is in `harper-desktop/src-tauri/src/lib.rs`: no subcommand runs the normal Tauri app; `highlighter` runs the native overlay highlighter.
+- CLI behavior is in `harper-desktop/src-tauri/src/main.rs`: no subcommand runs the normal Tauri app; `highlighter` runs the native overlay highlighter.
 - Tauri config lives in `harper-desktop/src-tauri/tauri.conf.json`.
 - Tauri capabilities live in `harper-desktop/src-tauri/capabilities/default.json`.
 - The main Svelte route is `harper-desktop/src/routes/+page.svelte`; it switches between the settings UI and editor UI.
@@ -202,7 +202,7 @@ Read the [Desktop contributor documentation](docs/contributors/desktop.md) for t
 
 ### Frontend Integration
 
-- Tauri commands in `harper-desktop/src-tauri/src/lib.rs` include `get_lint_config`, `get_dialect`, `set_dialect`, `set_lint_config`, `get_dictionary`, `set_dictionary`, `ignore_lint`, `add_to_dictionary`, `get_integrations`, `add_integration`, `remove_integration`, and `set_integration_enabled`.
+- Tauri commands in `harper-desktop/src-tauri/src/commands.rs` include `get_lint_config`, `get_dialect`, `set_dialect`, `set_lint_config`, `get_dictionary`, `set_dictionary`, `ignore_lint`, `add_to_dictionary`, `get_integrations`, `add_integration`, `remove_integration`, and `set_integration_enabled`.
 - JS helper lives in `harper-desktop/src/lib/client.ts`.
 - JS helper class is named `Client` and exposes static methods for lint config, dialect, dictionary, ignored lints, dictionary additions, and integrations.
 - `Client.ignoreLint(...)` uses Harper JS ignored-lints export data and invokes the Rust command.
