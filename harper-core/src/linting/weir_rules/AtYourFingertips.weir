@@ -1,4 +1,4 @@
-expr main <(![look, looks, looked, looking, stare, stared, glance, glanced, gaze, gazed, point, pointed, poke, poked, tap, tapped, touch, touched, nip, nipped, bite, bit, nibble, nibbled, peck, pecked, scratch, scratched, pick, picked, pull, pulled, tug, tugged, brush, brushed, lick, licked, cut, prick, pricked] at [my, our, your, his, her, its, their, (one's)] fingertip), (fingertip)>
+expr main <(![look, looks, looked, looking, stare, stared, glance, glanced, gaze, gazed, point, pointed, poke, poked, tap, tapped, touch, touched, nip, nipped, bite, bit, nibble, nibbled, peck, pecked, scratch, scratched, pick, picked, pull, pulled, tug, tugged, brush, brushed, lick, licked, cut, prick, pricked] at [my, our, your, his, her, its, their, (one's), (one’s)] fingertip), (fingertip)>
 
 let message "Did you mean the plural idiom `fingertips`?"
 let description "Corrects `at your fingertip` to the idiomatic plural `at your fingertips`."
@@ -13,3 +13,4 @@ test "She looked at her fingertip." "She looked at her fingertip."
 test "He nipped at his fingertip." "He nipped at his fingertip."
 test "All human knowledge is at one's fingertip." "All human knowledge is at one's fingertips."
 test "Even with all the information at our fingertip, I still don't know." "Even with all the information at our fingertips, I still don't know."
+test "All human knowledge is at one’s fingertip." "All human knowledge is at one’s fingertips."
