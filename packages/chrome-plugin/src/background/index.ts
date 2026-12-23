@@ -59,10 +59,13 @@ import {
 	type SetIsolateEnglishRequest,
 	type SetReviewedRequest,
 	type SetUserDictionaryRequest,
+	type SubmitSuggestionFeedbackRequest,
+	type SubmitSuggestionFeedbackResponse,
 	type UnitResponse,
 	type WeirpackMeta,
 } from '../protocol';
 import { detectBrowserDialect } from './detectDialect';
+import { postSuggestionFeedback } from './suggestionFeedback';
 
 console.log('background is running');
 
@@ -302,6 +305,8 @@ function handleRequest(message: Request, sender?: chrome.runtime.MessageSender):
 			return Promise.resolve(createUnitResponse());
 		case 'postFormData':
 			return handlePostFormData(message);
+		case 'submitSuggestionFeedback':
+			return handleSubmitSuggestionFeedback(message);
 		case 'getInstalledOn':
 			return handleGetInstalledOn(message);
 		case 'getReviewed':
@@ -681,6 +686,34 @@ async function handlePostFormData(req: PostFormDataRequest): Promise<PostFormDat
 	}
 }
 
+async function handleSubmitSuggestionFeedback(
+	req: SubmitSuggestionFeedbackRequest,
+): Promise<SubmitSuggestionFeedbackResponse> {
+	const kind = 'submitSuggestionFeedback';
+	if (
+		!__SUGGESTION_FEEDBACK_COMMIT__ ||
+		typeof req.ruleId !== 'string' ||
+		!req.ruleId.trim() ||
+		!Number.isInteger(req.rating) ||
+		req.rating < 1 ||
+		req.rating > 5 ||
+		typeof req.comment !== 'string'
+	)
+		return { kind, success: false };
+
+	try {
+		const packs = await getStoredWeirpacks();
+		const success = await postSuggestionFeedback(
+			req,
+			__SUGGESTION_FEEDBACK_COMMIT__,
+			packs.map(({ bytesBase64 }) => base64ToBytes(bytesBase64)),
+		);
+		return { kind, success };
+	} catch {
+		return { kind, success: false };
+	}
+}
+
 async function handleGetInstalledOn(_req: GetInstalledOnRequest): Promise<GetInstalledOnResponse> {
 	await setInstalledOnIfMissing();
 	return { kind: 'getInstalledOn', installedOn: await getInstalledOn() };
@@ -1048,7 +1081,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 	return btoa(binary);
 }
 
-function base64ToBytes(encoded: string): Uint8Array {
+function base64ToBytes(encoded: string) {
 	const binary = atob(encoded);
 	const bytes = new Uint8Array(binary.length);
 	for (let i = 0; i < binary.length; i++) {

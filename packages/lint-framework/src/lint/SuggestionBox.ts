@@ -5,7 +5,11 @@ import { h, type VNode } from 'virtual-dom';
 import bookDownSvg from '../assets/bookDownSvg';
 import type { Box, IgnorableLintBox } from './Box';
 import { type LintKind, lintKindColor } from './lintKindColor';
-import { suggestionFeedback, suggestionFeedbackStyles } from './SuggestionFeedback';
+import {
+	type SuggestionFeedbackView,
+	suggestionFeedback,
+	suggestionFeedbackStyles,
+} from './SuggestionFeedback';
 import type { UnpackedLint, UnpackedSuggestion } from './unpackLint';
 
 const settingsIconSvg = icon(faSliders).html.join('');
@@ -350,7 +354,7 @@ function flyoutPanel(
 		);
 	}
 	if (feedback) {
-		children.push(suggestionFeedback(feedback.session, feedback.rating, feedback.selectRating));
+		children.push(suggestionFeedback(feedback));
 	} else if (actions.reportError) {
 		children.push(
 			button(
@@ -521,7 +525,7 @@ export default function SuggestionBox(props: {
 		reportError?: (lint: UnpackedLint, ruleId: string) => Promise<void>;
 		setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;
 	};
-	feedback?: { session: number; rating: number; selectRating: (rating: number) => void };
+	feedback?: SuggestionFeedbackView;
 	hint: string | null;
 	close: () => void;
 }) {

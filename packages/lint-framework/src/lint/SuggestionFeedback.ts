@@ -3,12 +3,25 @@ import { h } from 'virtual-dom';
 const ratings = [1, 2, 3, 4, 5];
 const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.1 15.14 8.46 22.17 9.48 17.08 14.44 18.28 21.44 12 18.14 5.72 21.44 6.92 14.44 1.83 9.48 8.86 8.46Z"/></svg>`;
 
+export type SuggestionFeedbackView = {
+	session: number;
+	rating: number;
+	status: 'idle' | 'sending' | 'failed' | 'sent';
+	selectRating: (rating: number) => void;
+	/** Absent when this build or lint does not support submission. */
+	submit?: (comment: string) => void;
+};
+
 /** Render a local draft. Its textarea stays uncontrolled so layout updates cannot replace typed text. */
-export function suggestionFeedback(
-	session: number,
-	rating: number,
-	selectRating: (rating: number) => void,
-) {
+export function suggestionFeedback({
+	session,
+	rating,
+	status,
+	selectRating,
+	submit,
+}: SuggestionFeedbackView) {
+	const sent = status === 'sent';
+	const sending = status === 'sending';
 	const selectAndFocus = (section: HTMLElement, value: number) => {
 		selectRating(value);
 		section
@@ -36,6 +49,7 @@ export function suggestionFeedback(
 							id: `harper-rating-${value}`,
 							className: `harper-feedback-star${value <= rating ? ' harper-feedback-on' : ''}`,
 							type: 'button',
+							disabled: sending || sent,
 							tabIndex: (rating || 1) === value ? 0 : -1,
 							attributes: {
 								role: 'radio',
@@ -75,7 +89,7 @@ export function suggestionFeedback(
 		),
 		h('div', { className: 'harper-feedback-more', hidden: !rating }, [
 			h('div', { className: 'harper-feedback-content' }, [
-				h('label', { htmlFor: 'harper-feedback-note' }, [
+				h('label', { htmlFor: 'harper-feedback-note', hidden: sent }, [
 					'Anything else to add? ',
 					h('small', {}, 'Optional'),
 				]),
@@ -85,19 +99,37 @@ export function suggestionFeedback(
 						id: 'harper-feedback-note',
 						rows: 3,
 						spellcheck: false,
+						hidden: sent,
+						disabled: sending,
 						onkeydown: (event: KeyboardEvent) => {
 							if (event.key !== 'Escape') event.stopPropagation();
 						},
 					},
 					[],
 				),
-				h('p', { className: 'harper-feedback-notice' }, 'Not sent or saved.'),
-				h('footer', {}, [
+				h(
+					'p',
+					{ className: 'harper-feedback-notice', hidden: sent },
+					submit
+						? 'Send shares the rating, comment, rule ID, build commit, and hashes of all installed Weirpacks.'
+						: 'Not sent or saved.',
+				),
+				h(
+					'div',
+					{ attributes: { role: 'status' } },
+					sent
+						? 'Feedback sent. Thank you!'
+						: status === 'failed'
+							? 'Could not send feedback. Try again.'
+							: '',
+				),
+				h('footer', { hidden: sent }, [
 					h(
 						'button',
 						{
 							type: 'button',
 							className: 'harper-btn harper-feedback-cancel',
+							disabled: sending,
 							onclick: (event: MouseEvent) => {
 								const section = (event.currentTarget as HTMLElement).closest<HTMLElement>(
 									'.harper-feedback',
@@ -110,8 +142,18 @@ export function suggestionFeedback(
 					),
 					h(
 						'button',
-						{ type: 'button', className: 'harper-btn harper-feedback-send', disabled: true },
-						'Send',
+						{
+							type: 'button',
+							className: 'harper-btn harper-feedback-send',
+							disabled: !submit || sending || !rating,
+							onclick: (event: MouseEvent) => {
+								// The host page can dispatch events in this shadow root.
+								if (!event.isTrusted) return;
+								const section = (event.currentTarget as HTMLElement).closest('.harper-feedback');
+								submit?.(section?.querySelector('textarea')?.value ?? '');
+							},
+						},
+						sending ? 'Sending…' : 'Send',
 					),
 				]),
 			]),
@@ -122,13 +164,13 @@ export function suggestionFeedback(
 export const suggestionFeedbackStyles = `
 .harper-feedback {
  --harper-feedback-text:#57606a; --harper-feedback-border:#d0d7de;
- --harper-feedback-hover:#f6f8fa; --harper-feedback-accent:#0969da;
+ --harper-feedback-hover:#f6f8fa; --harper-feedback-accent:#0969da; --harper-feedback-send-text:#fff;
  border-top:1px solid var(--harper-feedback-border); padding:8px 10px; line-height:17px;
 }
 @media (prefers-color-scheme:dark) {
  .harper-feedback {
   --harper-feedback-text:#8b949e; --harper-feedback-border:#30363d;
-  --harper-feedback-hover:#21262d; --harper-feedback-accent:#58a6ff;
+  --harper-feedback-hover:#21262d; --harper-feedback-accent:#58a6ff; --harper-feedback-send-text:#0d1117;
  }
 }
 .harper-feedback-question { font-weight:600; text-wrap:balance; }
@@ -150,7 +192,9 @@ export const suggestionFeedbackStyles = `
 .harper-feedback-notice { color:var(--harper-feedback-text); font-size:12px; margin:6px 0 7px; }
 .harper-feedback footer { display:flex; justify-content:flex-end; gap:7px; }
 .harper-feedback .harper-feedback-cancel { background:transparent; color:var(--harper-feedback-text); font-weight:400; }
-.harper-feedback .harper-feedback-send { background:var(--harper-feedback-hover); color:var(--harper-feedback-text); min-width:66px; border:1px solid var(--harper-feedback-border); cursor:default; filter:none; transform:none; }
+.harper-feedback .harper-feedback-send { background:var(--harper-feedback-accent); color:var(--harper-feedback-send-text); min-width:66px; }
+.harper-feedback .harper-feedback-send:disabled { background:var(--harper-feedback-hover); color:var(--harper-feedback-text); border:1px solid var(--harper-feedback-border); cursor:default; filter:none; transform:none; }
+.harper-feedback [hidden] { display:none; }
 @media (max-width:421px) {
  .harper-with-feedback .harper-flyout {
   max-height:min(400px, calc(100vh - 22px - var(--harper-list-height, (100vh - 22px) / 2)));

@@ -25,8 +25,10 @@ type FrameworkActions = {
 	getHotkey?: () => Promise<Hotkey>;
 	getDelay?: () => Promise<number>;
 	openOptions?: () => Promise<void>;
-	/** Opt in to local feedback and register its fonts on the first open. */
-	enableSuggestionFeedback?: boolean;
+	/** Probability of offering a star rating instead of Report for each lint. Defaults to zero. */
+	starRatingOdds?: number;
+	/** Send an explicit rating and comment; return false if the draft can be retried. */
+	submitSuggestionFeedback?: (ruleId: string, rating: number, comment: string) => Promise<boolean>;
 	addToUserDictionary?: (words: string[]) => Promise<void>;
 	reportError?: (lint: UnpackedLint, ruleId: string) => Promise<void>;
 	setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;
@@ -90,7 +92,8 @@ export default class LintFramework {
 		this.popupHandler = new PopupHandler({
 			getActivationKey: actions.getActivationKey,
 			openOptions: actions.openOptions,
-			enableSuggestionFeedback: actions.enableSuggestionFeedback,
+			starRatingOdds: actions.starRatingOdds,
+			submitSuggestionFeedback: actions.submitSuggestionFeedback,
 			addToUserDictionary: actions.addToUserDictionary,
 			reportError: actions.reportError,
 			setRuleEnabled: actions.setRuleEnabled,

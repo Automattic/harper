@@ -38,6 +38,7 @@ export type Request =
 	| SetReviewedRequest
 	| OpenReportErrorRequest
 	| PostFormDataRequest
+	| SubmitSuggestionFeedbackRequest
 	| GetWeirpacksRequest
 	| AddWeirpackRequest
 	| RemoveWeirpackRequest;
@@ -64,6 +65,7 @@ export type Response =
 	| GetInstalledOnResponse
 	| GetReviewedResponse
 	| PostFormDataResponse
+	| SubmitSuggestionFeedbackResponse
 	| GetWeirpacksResponse;
 
 export type LintRequest = {
@@ -365,6 +367,18 @@ export type PostFormDataRequest = {
 	kind: 'postFormData';
 	url: string;
 	formData: Record<string, string>;
+};
+
+export type SubmitSuggestionFeedbackRequest = {
+	kind: 'submitSuggestionFeedback';
+	ruleId: string;
+	rating: number;
+	comment: string;
+};
+
+export type SubmitSuggestionFeedbackResponse = {
+	kind: 'submitSuggestionFeedback';
+	success: boolean;
 };
 
 export type WeirpackMeta = {

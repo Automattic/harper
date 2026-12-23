@@ -9,6 +9,8 @@ type ActivationKey = 'off' | 'shift' | 'control';
 import hintsData from '../assets/hints.json';
 import RenderBox from './RenderBox';
 import SuggestionBox from './SuggestionBox';
+import type { SuggestionFeedbackView } from './SuggestionFeedback';
+import { createStarRatingSampler } from './starRating';
 
 const HOVER_ACTIVATION_DELAY_MS = 200;
 
@@ -36,7 +38,11 @@ export default class PopupHandler {
 	private popupLint: number | undefined;
 	private selectedSuggestion = 0;
 	/** A draft belongs to one popup opening, not to its changing lint box index. */
-	private feedbackDraft = { session: 0, rating: 0 };
+	private feedbackDraft: Pick<SuggestionFeedbackView, 'session' | 'rating' | 'status'> = {
+		session: 0,
+		rating: 0,
+		status: 'idle',
+	};
 	private openSuggestionsOnHover = false;
 	/** One pending dwell, identified by source, lint span, and the latest pointer position. */
 	private pendingHover:
@@ -54,8 +60,14 @@ export default class PopupHandler {
 	private pointerDownCallback: (e: PointerEvent) => void;
 	private outsidePointerDocuments: Document[] = [];
 	private activationKeyListener: (() => void) | undefined;
+	private readonly showStarRating: (box: IgnorableLintBox) => boolean;
 	private readonly actions: {
-		enableSuggestionFeedback?: boolean;
+		starRatingOdds?: number;
+		submitSuggestionFeedback?: (
+			ruleId: string,
+			rating: number,
+			comment: string,
+		) => Promise<boolean>;
 		getActivationKey?: () => Promise<ActivationKey>;
 		openOptions?: () => Promise<void>;
 		addToUserDictionary?: (words: string[]) => Promise<void>;
@@ -63,15 +75,9 @@ export default class PopupHandler {
 		setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;
 	};
 
-	constructor(actions: {
-		enableSuggestionFeedback?: boolean;
-		getActivationKey?: () => Promise<ActivationKey>;
-		openOptions?: () => Promise<void>;
-		addToUserDictionary?: (words: string[]) => Promise<void>;
-		reportError?: (lint: UnpackedLint, ruleId: string) => Promise<void>;
-		setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;
-	}) {
+	constructor(actions: PopupHandler['actions']) {
 		this.actions = actions;
+		this.showStarRating = createStarRatingSampler(actions.starRatingOdds ?? 0);
 		this.currentLintBoxes = [];
 		this.currentHint = undefined;
 		this.currentHintFor = undefined;
@@ -230,7 +236,29 @@ export default class PopupHandler {
 	}
 
 	private resetFeedbackDraft() {
-		this.feedbackDraft = { session: this.feedbackDraft.session + 1, rating: 0 };
+		this.feedbackDraft = { session: this.feedbackDraft.session + 1, rating: 0, status: 'idle' };
+	}
+
+	/** Closing discards the draft but does not cancel a request already sent. Ignore late results. */
+	private async submitFeedback(session: number, ruleId: string, comment: string) {
+		const { rating, status } = this.feedbackDraft;
+		const submit = this.actions.submitSuggestionFeedback;
+		if (
+			session !== this.feedbackDraft.session ||
+			!submit ||
+			!rating ||
+			status === 'sending' ||
+			status === 'sent'
+		)
+			return;
+		this.feedbackDraft = { session, rating, status: 'sending' };
+		this.render();
+		const success = await Promise.resolve()
+			.then(() => submit(ruleId, rating, comment))
+			.catch(() => false);
+		if (session !== this.feedbackDraft.session) return;
+		this.feedbackDraft = { session, rating, status: success ? 'sent' : 'failed' };
+		this.render();
 	}
 
 	private close = () => {
@@ -293,6 +321,7 @@ export default class PopupHandler {
 
 		if (this.popupLint != null && this.popupLint < this.currentLintBoxes.length) {
 			const box = this.currentLintBoxes[this.popupLint];
+			const { session } = this.feedbackDraft;
 
 			tree = SuggestionBox({
 				box,
@@ -304,14 +333,25 @@ export default class PopupHandler {
 					this.render();
 				},
 				actions: this.actions,
-				feedback: this.actions.enableSuggestionFeedback
+				feedback: this.showStarRating(box)
 					? {
 							...this.feedbackDraft,
 							selectRating: (rating) => {
-								if (rating === this.feedbackDraft.rating) return;
-								this.feedbackDraft.rating = rating;
+								const draft = this.feedbackDraft;
+								if (
+									draft.session !== session ||
+									draft.status === 'sending' ||
+									draft.status === 'sent' ||
+									rating === draft.rating
+								)
+									return;
+								this.feedbackDraft = { session, rating, status: 'idle' };
 								this.render();
 							},
+							submit:
+								this.actions.submitSuggestionFeedback && box.rule
+									? (comment) => void this.submitFeedback(session, box.rule, comment)
+									: undefined,
 						}
 					: undefined,
 				hint: this.currentHint ?? null,

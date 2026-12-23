@@ -18,7 +18,16 @@ const fw = new LintFramework(
 		getDelay: () => ProtocolClient.getDelay(),
 		openOptions: () => ProtocolClient.openOptions(),
 		addToUserDictionary: (words) => ProtocolClient.addToUserDictionary(words),
-		enableSuggestionFeedback: true,
+		reportError: (lint, ruleId) =>
+			ProtocolClient.openReportError(
+				lint.source.slice(Math.max(0, lint.span.start - 15), lint.span.end + 15),
+				ruleId,
+				'',
+			),
+		starRatingOdds: __STAR_RATING_ODDS__,
+		submitSuggestionFeedback: __SUGGESTION_FEEDBACK_COMMIT__
+			? ProtocolClient.submitSuggestionFeedback
+			: undefined,
 		setRuleEnabled: async (ruleId, enabled) => {
 			await ProtocolClient.setRuleEnabled(ruleId, enabled);
 			fw.update();

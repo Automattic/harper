@@ -3,12 +3,16 @@ import path from 'node:path';
 import { test as base, expect } from '@playwright/test';
 import { withExtension } from 'playwright-webextext';
 
-const pathToExtension = path.join(import.meta.dirname, '../build');
 const welcomeUrl = 'https://writewithharper.com/install-browser-extension';
 
-const test = base.extend({
+const test = base.extend<{ pathToExtension: string }>({
+	pathToExtension: path.join(import.meta.dirname, '../build'),
 	context: [
-		async ({ playwright, browserName, contextOptions, launchOptions, headless }, use, testInfo) => {
+		async (
+			{ playwright, browserName, contextOptions, launchOptions, headless, pathToExtension },
+			use,
+			testInfo,
+		) => {
 			if (browserName === 'chromium' && headless) {
 				throw new Error('Chromium extensions require headed mode');
 			}

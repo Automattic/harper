@@ -6,6 +6,8 @@ import type {
 	DomainStatus,
 	Hotkey,
 	SetDomainStatusResponse,
+	SubmitSuggestionFeedbackRequest,
+	SubmitSuggestionFeedbackResponse,
 	WeirpackMeta,
 } from './protocol';
 
@@ -252,6 +254,21 @@ export default class ProtocolClient {
 		formData: Record<string, string>,
 	): Promise<boolean> {
 		return (await chrome.runtime.sendMessage({ kind: 'postFormData', url, formData })).success;
+	}
+
+	public static async submitSuggestionFeedback(
+		ruleId: string,
+		rating: number,
+		comment: string,
+	): Promise<boolean> {
+		const request: SubmitSuggestionFeedbackRequest = {
+			kind: 'submitSuggestionFeedback',
+			ruleId,
+			rating,
+			comment,
+		};
+		const response: SubmitSuggestionFeedbackResponse = await chrome.runtime.sendMessage(request);
+		return response?.success === true;
 	}
 
 	public static async getWeirpacks(): Promise<WeirpackMeta[]> {
