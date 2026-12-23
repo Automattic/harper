@@ -1399,6 +1399,87 @@ mod tests {
         }
     }
 
+    /// A group whose only rule swaps `from` for `becomes`, with the names setting on or off.
+    fn group_replacing(from: &str, becomes: &str, names_take_a_capital: bool) -> LintGroup {
+        let source = format!(
+            r#"
+            expr main {from}
+            let message "Use the other word."
+            let description "Test rule for sentence capitals."
+            let kind "Miscellaneous"
+            let becomes "{becomes}"
+            let strategy "Exact"
+        "#
+        );
+
+        let mut group =
+            LintGroup::new_curated_empty_config(FstDictionary::curated(), Dialect::American);
+        group.add("TestReplace", WeirLinter::new(&source).unwrap());
+        group.config.set_rule_enabled("TestReplace", true);
+        group.config.set_rule_enabled(
+            "OrthographicConsistencySentenceCapitalization",
+            names_take_a_capital,
+        );
+        group
+    }
+
+    #[test]
+    fn a_suggestion_keeps_the_capital_that_starts_a_sentence() {
+        for names_take_a_capital in [true, false] {
+            assert_suggestion_result(
+                "Most automobiles are loud.",
+                group_replacing("automobiles", "cars", names_take_a_capital),
+                "Most cars are loud.",
+            );
+            assert_suggestion_result(
+                "It works. Automobiles are loud.",
+                group_replacing("automobiles", "cars", names_take_a_capital),
+                "It works. Cars are loud.",
+            );
+        }
+    }
+
+    #[test]
+    fn a_suggestion_that_only_removes_the_sentence_capital_is_dropped() {
+        assert_suggestion_result(
+            "We lost Internet access again.",
+            group_replacing("Internet", "internet", false),
+            "We lost internet access again.",
+        );
+        assert_no_lints(
+            "It works. Internet access is slow again.",
+            group_replacing("Internet", "internet", false),
+        );
+    }
+
+    #[test]
+    fn a_suggested_name_follows_the_names_setting_at_a_sentence_start() {
+        assert_suggestion_result(
+            "It works. Screen is installed on the server.",
+            group_replacing("screen", "tmux", false),
+            "It works. tmux is installed on the server.",
+        );
+        assert_suggestion_result(
+            "It works. Screen is installed on the server.",
+            group_replacing("screen", "tmux", true),
+            "It works. Tmux is installed on the server.",
+        );
+    }
+
+    #[test]
+    fn a_suggestion_leaves_places_that_style_decides() {
+        // After a colon a sentence only may start, so the writer's capital stands.
+        assert_no_lints(
+            "One thing matters: Internet access is slow again.",
+            group_replacing("Internet", "internet", false),
+        );
+        assert_suggestion_result(
+            "One thing matters: Automobiles are loud.",
+            group_replacing("automobiles", "cars", false),
+            "One thing matters: cars are loud.",
+        );
+    }
+
     #[test]
     fn clean_interjection() {
         assert_no_lints(
