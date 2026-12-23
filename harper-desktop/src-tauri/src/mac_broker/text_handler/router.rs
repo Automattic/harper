@@ -11,6 +11,7 @@ impl Default for RoutingTextHandler {
     fn default() -> Self {
         let mut handlers: HashMap<_, Box<dyn TextHandler>> = HashMap::new();
         handlers.insert("com.hnc.Discord", Box::new(DiscordTextHandler));
+        handlers.insert(MailTextHandler::BUNDLE_ID, Box::new(MailTextHandler));
         Self {
             handlers,
             fallback: Box::new(DefaultTextHandler),
@@ -35,5 +36,15 @@ impl TextHandler for RoutingTextHandler {
     ) -> TextResult<()> {
         self.handler(&target.bundle_id)
             .write_text(target, snapshot, span, suggestion)
+    }
+    fn collect_lints(
+        &self,
+        pid: i32,
+        bundle_id: &str,
+        focused: &AXUIElement,
+        lint_text: &mut LintCallback<'_>,
+    ) -> Option<Vec<crate::rect::ActionableLint>> {
+        self.handler(bundle_id)
+            .collect_lints(pid, bundle_id, focused, lint_text)
     }
 }
