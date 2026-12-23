@@ -885,6 +885,10 @@ impl LintGroup {
         insert_expr_rule!(OpenCompounds);
         insert_expr_rule!(OpenTheLight);
         insert_struct_rule_with_dict!(OrthographicConsistency);
+        out.add(
+            "OrthographicConsistencySentenceCapitalization",
+            OrthographicConsistency::new_capitalizing_sentences(dictionary.clone()),
+        );
         insert_expr_rule!(OughtToBe);
         insert_expr_rule!(OutOfDate);
         insert_expr_rule!(OutOfOutsideTheBox);

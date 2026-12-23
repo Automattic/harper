@@ -1,8 +1,9 @@
 use super::Suggestion;
 use super::{Lint, LintKind, Linter};
+use crate::capitalization::Spellings;
 use crate::document::Document;
 use crate::spell::Dictionary;
-use crate::{Token, TokenKind, TokenStringExt};
+use crate::{CharStringExt, Token, TokenKind, TokenStringExt};
 
 pub struct SentenceCapitalization<T>
 where
@@ -53,23 +54,13 @@ impl<T: Dictionary> Linter for SentenceCapitalization<T> {
                         && first_char.is_alphabetic()
                         && !first_char.is_uppercase()
                     {
-                        for canonical_spelling in
-                            self.dictionary.get_correct_capitalizations_of(word_chars)
+                        // A name such as `npm` or `iPhone` owns its first letter, and
+                        // `OrthographicConsistency` decides how it starts a sentence.
+                        let normalized = word_chars.normalized();
+                        if Spellings::of(normalized.as_ref(), &self.dictionary)
+                            .is_some_and(|s| s.lowercase_name(normalized.as_ref()).is_some())
                         {
-                            // Skip if it's a proper noun or contains uppercase letters before a separator
-                            if first_word.kind.is_proper_noun() {
-                                continue 'sentence;
-                            }
-
-                            // Check for uppercase letters in the rest of the word before any separators
-                            if canonical_spelling
-                                .iter()
-                                .skip(1)
-                                .take_while(|&c| !c.is_whitespace() && *c != '-' && *c != '\'')
-                                .any(|&c| c.is_uppercase())
-                            {
-                                continue 'sentence;
-                            }
+                            continue 'sentence;
                         }
 
                         let target_span = first_word.span;
