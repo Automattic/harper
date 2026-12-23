@@ -203,7 +203,10 @@ impl RenderState {
         self.lints()
             .iter()
             .position(|positioned_lint| {
-                rect_bounds(&positioned_lint.rect.with_friendly_padding()).contains(pos)
+                positioned_lint
+                    .clip_rect
+                    .is_none_or(|clip| rect_bounds(&clip).contains(pos))
+                    && rect_bounds(&positioned_lint.rect.with_friendly_padding()).contains(pos)
             })
             .map_or(HitTarget::None, HitTarget::Lint)
     }
@@ -233,6 +236,9 @@ impl RenderState {
             draw_highlight(
                 ui,
                 &to_window_space(&positioned_lint.rect, window_rect),
+                positioned_lint
+                    .clip_rect
+                    .map(|clip| to_window_space(&clip, window_rect)),
                 &positioned_lint.lint,
             );
         }
@@ -364,6 +370,7 @@ fn same_lint_display(old: &[ActionableLint], new: &[ActionableLint]) -> bool {
     old.len() == new.len()
         && old.iter().zip(new).all(|(old, new)| {
             old.rect == new.rect
+                && old.clip_rect == new.clip_rect
                 && old.lint == new.lint
                 && old.rule_name == new.rule_name
                 && old.source_text == new.source_text
@@ -488,7 +495,8 @@ mod tests {
 
     #[test]
     fn changed_lint_data_repaints() {
-        let changes: [fn(&mut ActionableLint); 11] = [
+        let changes: [fn(&mut ActionableLint); 12] = [
+            |lint| lint.clip_rect = Some(Rect::new(100.0, 100.0, 40.0, 10.0)),
             |lint| lint.rect.x += 1.0,
             |lint| lint.rect.y += 1.0,
             |lint| lint.rect.width += 1.0,
@@ -506,6 +514,28 @@ mod tests {
             let mut changed = lint_at(100.0);
             change(&mut changed);
             assert!(state.set_lints(vec![changed]));
+        }
+    }
+
+    #[test]
+    fn editor_viewport_clips_padded_hit_targets() {
+        let state = state(vec![
+            lint_at(100.0).with_clip_rect(Rect::new(110.0, 105.0, 20.0, 10.0)),
+        ]);
+        assert_eq!(
+            state.hit_target_at_pos(egui::pos2(115.0, 110.0)),
+            HitTarget::Lint(0)
+        );
+        for point in [
+            (109.0, 110.0),
+            (131.0, 110.0),
+            (115.0, 104.0),
+            (115.0, 116.0),
+        ] {
+            assert_eq!(
+                state.hit_target_at_pos(egui::pos2(point.0, point.1)),
+                HitTarget::None
+            );
         }
     }
 
