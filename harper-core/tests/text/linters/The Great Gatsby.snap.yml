@@ -3057,18 +3057,6 @@ Suggest:
 
 Lint:    Spelling (32 priority)
 Message: |
-    2078 | driven by a white chauffeur, in which sat three modish negroes, two bucks and a
-         |                                                        ^~~~~~~ Did you mean to spell `negroes` this way?
-    2079 | girl. I laughed aloud as the yolks of their eyeballs rolled toward us in haughty
-Suggest:
-  - Replace with: “Negroes”
-  - Replace with: “neurons”
-  - Replace with: “nerves”
-
-
-
-Lint:    Spelling (32 priority)
-Message: |
     2091 | “Mr. Carraway, this is my friend Mr. Wolfshiem.”
          |      ^~~~~~~~ Did you mean to spell `Carraway` this way?
 Suggest:
@@ -3574,18 +3562,6 @@ Message: |
          |                               ^~~~~~~~ The canonical dictionary spelling is title case: `Victoria`.
 Suggest:
   - Replace with: “Victoria”
-
-
-
-Lint:    Spelling (32 priority)
-Message: |
-    2395 | When Jordan Baker had finished telling all this we had left the Plaza for half
-    2396 | an hour and were driving in a victoria through Central Park. The sun had gone
-         |                               ^~~~~~~~ Did you mean to spell `victoria` this way?
-Suggest:
-  - Replace with: “Victoria”
-  - Replace with: “victory”
-  - Replace with: “pictorial”
 
 
 
@@ -5666,17 +5642,6 @@ Suggest:
 
 
 
-Lint:    Spelling (32 priority)
-Message: |
-    4484 | “M-a-v—” the policeman was saying, “—o———”
-         |                                      ^ Did you mean to spell `o` this way?
-Suggest:
-  - Replace with: “O”
-  - Replace with: “oh”
-  - Replace with: “on”
-
-
-
 Lint:    Capitalization (127 priority)
 Message: |
     4486 | “No, r—” corrected the man, “M-a-v-r-o———”
@@ -5745,17 +5710,6 @@ Message: |
          |                           ^ This word's canonical spelling is all-caps.
 Suggest:
   - Replace with: “O”
-
-
-
-Lint:    Spelling (32 priority)
-Message: |
-    4490 | “r—” said the policeman, “o———”
-         |                           ^ Did you mean to spell `o` this way?
-Suggest:
-  - Replace with: “O”
-  - Replace with: “oh”
-  - Replace with: “or”
 
 
 

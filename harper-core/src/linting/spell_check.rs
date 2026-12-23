@@ -4,6 +4,7 @@ use lru::LruCache;
 use smallvec::ToSmallVec;
 
 use crate::capitalization::{Capitals, NameAtSentenceStart, judge_word};
+use crate::linting::orthographic_consistency::wrong_capitals;
 #[cfg(feature = "context-ranking")]
 use crate::spell::surrounding_words;
 use crate::{
@@ -156,6 +157,23 @@ impl<T: Dictionary> Linter for SpellCheck<T> {
                     .take(Self::MAX_SUGGESTIONS)
                     .collect();
 
+            // A dictionary word with only its capitals off (`paris`) is not misspelled, and
+            // `OrthographicConsistency` reports it with the one right spelling. When another
+            // word fits better (`avery` for `very`), it is a typo, and it stays here.
+            if possibilities.first().is_some_and(|best| {
+                best.to_lower().as_ref() == word_chars.normalized().to_lower().as_ref()
+            }) && wrong_capitals(
+                document.get_tokens(),
+                document.get_source(),
+                word_index,
+                &self.dictionary,
+                NameAtSentenceStart::Either,
+            )
+            .is_some()
+            {
+                continue;
+            }
+
             // If the misspelled word is capitalized, capitalize the results too.
             if let Some(mis_f) = word_chars.first()
                 && mis_f.is_uppercase()
@@ -240,7 +258,9 @@ mod tests {
     use crate::dict_word_metadata::DialectFlags;
     use crate::linting::Linter;
     use crate::linting::pooled_linter::for_tests::create_test_pool;
-    use crate::linting::tests::{assert_good_and_bad_suggestions, assert_no_lints};
+    use crate::linting::tests::{
+        assert_first_suggestion_result, assert_good_and_bad_suggestions, assert_no_lints,
+    };
     use crate::spell::{Dictionary, FstDictionary, MergedDictionary, MutableDictionary};
     use crate::{
         Dialect,
@@ -268,13 +288,43 @@ mod tests {
 
     // Capitalization tests
 
+    // A word with only its capitals off is left to `OrthographicConsistency`.
     #[test]
-    fn america_capitalized() {
-        assert_suggestion_result(
-            "The word america should be capitalized.",
+    fn america_is_not_a_misspelling() {
+        assert_no_lints("The word america should be capitalized.", test_linter());
+    }
+
+    #[test]
+    fn leaves_names_that_lost_their_capital() {
+        for text in [
+            "We went to paris last year.",
+            "I have lived in london for ten years.",
+            "I will see you on monday at the office.",
+            "The team at microsoft shipped it last week.",
+        ] {
+            assert_no_lints(text, test_linter());
+        }
+    }
+
+    // Issue 5225.
+    #[test]
+    fn keeps_a_typo_that_is_also_a_name() {
+        assert_first_suggestion_result(
+            "Many people have worked avery hard for years.",
             test_linter(),
-            "The word America should be capitalized.",
+            "Many people have worked very hard for years.",
         );
+        assert_first_suggestion_result(
+            "She has ben working on it for weeks.",
+            test_linter(),
+            "She has been working on it for weeks.",
+        );
+    }
+
+    // `OrthographicConsistency` passes over a word next to a hyphen, so it stays here.
+    #[test]
+    fn keeps_a_lowercase_name_next_to_a_hyphen() {
+        assert_lint_count("They are a paris-based company.", test_linter(), 1);
     }
 
     // Dialect tests
