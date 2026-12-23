@@ -4,7 +4,7 @@ import { SuggestionKind } from 'harper.js';
 import { h, type VNode } from 'virtual-dom';
 import bookDownSvg from '../../assets/bookDownSvg';
 import type { Box, IgnorableLintBox } from '../Box';
-import { type LintKind, lintKindColor } from '../lintKindColor';
+import { type LintKind, lintKindColor, lintKindTextColor } from '../lintKindColor';
 import { type createSuggestionSession, SuggestionAction } from '../SuggestionAction';
 import type { FeedbackDraft } from '../SuggestionFeedback';
 import type { UnpackedLint, UnpackedSuggestion } from '../unpackLint';
@@ -504,7 +504,15 @@ function styleTag(kind: LintKind, withFeedback: boolean) {
  .harper-report-link { color:#58a6ff; }
  .harper-popup button:focus-visible { outline-color:#58a6ff; }
 }
-${withFeedback ? suggestionFeedbackStyles : ''}
+${
+	withFeedback
+		? `.harper-feedback {
+ --harper-feedback-accent:${lintKindColor(kind)};
+ --harper-feedback-send-text:${lintKindTextColor(kind)};
+}
+${suggestionFeedbackStyles}`
+		: ''
+}
 `,
 	);
 }

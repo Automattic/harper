@@ -140,13 +140,13 @@ export function suggestionFeedback(draft: FeedbackDraft, saveCursorState: () => 
 export const suggestionFeedbackStyles = `
 .harper-feedback {
  --harper-feedback-text:#57606a; --harper-feedback-border:#d0d7de;
- --harper-feedback-hover:#f6f8fa; --harper-feedback-accent:#0969da; --harper-feedback-send-text:#fff;
+ --harper-feedback-hover:#f6f8fa;
  border-top:1px solid var(--harper-feedback-border); padding:8px 10px; line-height:17px;
 }
 @media (prefers-color-scheme:dark) {
  .harper-feedback {
   --harper-feedback-text:#8b949e; --harper-feedback-border:#30363d;
-  --harper-feedback-hover:#21262d; --harper-feedback-accent:#58a6ff; --harper-feedback-send-text:#0d1117;
+  --harper-feedback-hover:#21262d;
  }
 }
 .harper-feedback-question { font-weight:600; text-wrap:balance; }
@@ -154,7 +154,12 @@ export const suggestionFeedbackStyles = `
 .harper-feedback-star > * { grid-area:1 / 1; }
 .harper-feedback-star input { width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
 .harper-feedback-star span { pointer-events:none; }
-.harper-feedback-star:has(:focus-visible) { outline:2px solid var(--harper-feedback-accent); }
+.harper-feedback-star:has(:focus-visible),
+.harper-feedback textarea:focus-visible,
+.harper-feedback button:focus-visible {
+ outline:2px solid var(--harper-feedback-accent); outline-offset:0;
+ box-shadow:0 0 0 3px var(--harper-feedback-text);
+}
 .harper-feedback-star { background:transparent; border:0; padding:0; display:grid; place-items:center; width:30px; height:28px; border-radius:6px; color:var(--harper-feedback-text); }
 .harper-feedback-star svg { width:21px; height:21px; stroke:currentColor; stroke-width:1.6; fill:none; stroke-linejoin:round; }
 .harper-feedback-stars:not(:has(.harper-feedback-star:hover)) .harper-feedback-star:is(:has(:checked),:has(~ label :checked)) svg,
@@ -168,11 +173,11 @@ export const suggestionFeedbackStyles = `
  display:block; width:100%; height:48px; border:1px solid var(--harper-feedback-border); background:transparent; color:inherit;
  border-radius:6px; padding:6px 8px; margin-top:4px; resize:none; font:inherit; color-scheme:light dark;
 }
-.harper-feedback textarea:focus-visible { outline:2px solid var(--harper-feedback-accent); outline-offset:1px; }
 .harper-feedback-notice { color:var(--harper-feedback-text); font-size:12px; margin:6px 0 7px; }
 .harper-feedback footer { display:flex; justify-content:flex-end; gap:7px; }
 .harper-feedback .harper-feedback-cancel { background:transparent; color:var(--harper-feedback-text); font-weight:400; }
 .harper-feedback .harper-feedback-send { background:var(--harper-feedback-accent); color:var(--harper-feedback-send-text); min-width:66px; }
+.harper-feedback .harper-feedback-send:hover { filter:none; }
 .harper-feedback .harper-feedback-send:disabled { background:var(--harper-feedback-hover); color:var(--harper-feedback-text); border:1px solid var(--harper-feedback-border); cursor:default; filter:none; transform:none; }
 .harper-feedback [hidden] { display:none; }
 @media (max-width:421px) {

@@ -15,14 +15,43 @@ const pageUrl = 'http://localhost:8081/simple_textarea.html';
 // Keep tests with the same build on one worker.
 test.describe.configure({ mode: 'default' });
 
-async function openSuggestion(page: Page) {
+async function openSuggestion(page: Page, text = 'This is an test.') {
 	await page.goto(pageUrl);
-	await replaceEditorContent(getTextarea(page), 'This is an test.');
+	await replaceEditorContent(getTextarea(page), text);
 	expect(await clickHarperHighlight(page)).toBe(true);
 }
 
 const stars = withAnalytics(1);
 const reports = withAnalytics(0);
+
+for (const { text, kind, scheme, foreground } of [
+	{ text: 'This is an test.', kind: 'Miscellaneous', scheme: 'light', foreground: 'rgb(0, 0, 0)' },
+	{
+		text: 'This is a test..',
+		kind: 'Formatting',
+		scheme: 'dark',
+		foreground: 'rgb(255, 255, 255)',
+	},
+] as const) {
+	stars(`Uses the ${kind} lint color in ${scheme} mode`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await openSuggestion(page, text);
+		const header = page.locator('.harper-kind');
+		await expect(header).toHaveText(kind);
+		const accent = await header.evaluate((element) => getComputedStyle(element).borderBottomColor);
+		const firstStar = page.getByRole('radio', { name: '1 out of 5' });
+		const icon = page.locator('.harper-feedback-star svg').first();
+		await firstStar.hover();
+		await expect(icon).toHaveCSS('fill', accent);
+		await firstStar.press('Space');
+		await page.mouse.move(0, 0);
+		await expect(icon).toHaveCSS('fill', accent);
+		await expect(page.locator('.harper-feedback-star').first()).toHaveCSS('outline-color', accent);
+		const send = page.getByRole('button', { name: 'Send', exact: true });
+		await expect(send).toHaveCSS('background-color', accent);
+		await expect(send).toHaveCSS('color', foreground);
+	});
+}
 
 test('Keeps the same feedback control after reopening a lint in the configured build', async ({
 	page,
