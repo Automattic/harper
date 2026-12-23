@@ -4,7 +4,7 @@ import type { FeedbackDraft } from '../SuggestionFeedback';
 const ratings = [1, 2, 3, 4, 5];
 const star = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.1 15.14 8.46 22.17 9.48 17.08 14.44 18.28 21.44 12 18.14 5.72 21.44 6.92 14.44 1.83 9.48 8.86 8.46Z"/></svg>`;
 
-/** Leave the textarea uncontrolled so layout updates preserve the comment and selection. */
+/** Leave the textareas uncontrolled so layout updates preserve edits and selection. */
 export function suggestionFeedback(draft: FeedbackDraft, saveCursorState: () => void) {
 	const { rating, status } = draft;
 	const sent = status === 'sent';
@@ -83,10 +83,28 @@ export function suggestionFeedback(draft: FeedbackDraft, saveCursorState: () => 
 						},
 						[],
 					),
+					...(draft.initialContext === undefined || sent
+						? []
+						: [
+								h('label', { htmlFor: 'harper-feedback-context' }, 'Text to share (optional)'),
+								h(
+									'textarea',
+									{
+										id: 'harper-feedback-context',
+										rows: 3,
+										defaultValue: draft.initialContext,
+										spellcheck: false,
+										disabled: sending,
+									},
+									[],
+								),
+							]),
 					h(
 						'p',
 						{ className: 'harper-feedback-notice', hidden: sent },
-						'Send shares the rating, comment, rule ID, build commit, and hashes of all installed Weirpacks.',
+						draft.initialContext === undefined
+							? 'Send shares the rating, comment, rule ID, build commit, and hashes of all installed Weirpacks.'
+							: 'Send shares the rating, comment, text shown above, rule ID, build commit, and hashes of all installed Weirpacks.',
 					),
 					h(
 						'div',
@@ -108,7 +126,9 @@ export function suggestionFeedback(draft: FeedbackDraft, saveCursorState: () => 
 									const section = (event.currentTarget as HTMLElement).closest<HTMLElement>(
 										'.harper-feedback',
 									)!;
-									section.querySelector('textarea')!.value = '';
+									section.querySelectorAll('textarea').forEach((field) => {
+										field.value = field.defaultValue;
+									});
 									draft.select(0);
 									section.querySelector('input')!.focus({ preventScroll: true });
 								},
@@ -125,7 +145,11 @@ export function suggestionFeedback(draft: FeedbackDraft, saveCursorState: () => 
 									// The host page can dispatch events in this shadow root.
 									if (!event.isTrusted) return;
 									const section = (event.currentTarget as HTMLElement).closest('.harper-feedback');
-									void draft.send(section?.querySelector('textarea')?.value ?? '');
+									void draft.send(
+										section?.querySelector<HTMLTextAreaElement>('#harper-feedback-note')?.value ??
+											'',
+										section?.querySelector<HTMLTextAreaElement>('#harper-feedback-context')?.value,
+									);
 								},
 							},
 							sending ? 'Sending…' : 'Send',

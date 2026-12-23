@@ -70,7 +70,11 @@ export default class PopupHandler {
 	private readonly showStarRating: (box: IgnorableLintBox) => boolean;
 	private readonly actions: {
 		feedback?: FeedbackConfig;
-		submitSuggestionAction?: (ruleId: string, action: SuggestionAction) => Promise<void>;
+		submitSuggestionAction?: (
+			ruleId: string,
+			action: SuggestionAction,
+			lint: UnpackedLint,
+		) => Promise<void>;
 		getActivationKey?: () => Promise<ActivationKey>;
 		openOptions?: () => Promise<void>;
 		addToUserDictionary?: (words: string[]) => Promise<void>;
@@ -226,10 +230,10 @@ export default class PopupHandler {
 		const previous = this.popupLint == null ? undefined : this.currentLintBoxes[this.popupLint];
 		if (!previous || !sameLint(previous, box) || !this.session) {
 			this.session?.close();
-			const { rule: ruleId } = box;
+			const { rule: ruleId, lint } = box;
 			this.session = createSuggestionSession(async (action) => {
 				try {
-					if (ruleId) await this.actions.submitSuggestionAction?.(ruleId, action);
+					if (ruleId) await this.actions.submitSuggestionAction?.(ruleId, action, lint);
 				} catch {
 					// Analytics delivery must not affect the popup or editor.
 				}
@@ -312,6 +316,7 @@ export default class PopupHandler {
 					(draft) => {
 						if (draft === this.feedbackDraft) this.render();
 					},
+					this.actions.feedback.contextForLint?.(box.lint),
 				);
 			} else {
 				this.feedbackDraft = undefined;

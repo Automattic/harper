@@ -260,11 +260,13 @@ export default class ProtocolClient {
 	public static async submitSuggestionAction(
 		ruleId: string,
 		action: SuggestionAction,
+		context?: string,
 	): Promise<void> {
 		const request: SubmitSuggestionActionRequest = {
 			kind: 'submitSuggestionAction',
 			ruleId,
 			action,
+			context,
 		};
 		await chrome.runtime.sendMessage(request);
 	}
@@ -273,12 +275,14 @@ export default class ProtocolClient {
 		ruleId: string,
 		rating: number,
 		comment: string,
+		context?: string,
 	): Promise<boolean> {
 		const request: SubmitSuggestionFeedbackRequest = {
 			kind: 'submitSuggestionFeedback',
 			ruleId,
 			rating,
 			comment,
+			context,
 		};
 		const response: SubmitSuggestionFeedbackResponse = await chrome.runtime.sendMessage(request);
 		return response?.success === true;

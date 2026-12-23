@@ -1,4 +1,5 @@
 {
 	"starRatingOdds": 0.1,
-	"suggestionActionsEnabled": false
+	"suggestionActionsEnabled": false,
+	"includeContext": false
 }

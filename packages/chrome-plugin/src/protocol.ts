@@ -375,6 +375,7 @@ export type SubmitSuggestionActionRequest = {
 	kind: 'submitSuggestionAction';
 	ruleId: string;
 	action: SuggestionAction;
+	context?: string;
 };
 
 export type SubmitSuggestionActionResponse = {
@@ -387,6 +388,7 @@ export type SubmitSuggestionFeedbackRequest = {
 	ruleId: string;
 	rating: number;
 	comment: string;
+	context?: string;
 };
 
 export type SubmitSuggestionFeedbackResponse = {

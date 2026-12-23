@@ -15,6 +15,7 @@ import {
 } from './testUtils';
 
 const tracking = withAnalytics(0, true);
+const trackingWithContext = withAnalytics(0, true, true);
 const initial = 'This is an test.';
 
 test.describe.configure({ mode: 'default' });
@@ -111,6 +112,51 @@ for (const [label, action, perform] of outcomes) {
 		]);
 	});
 }
+
+trackingWithContext(
+	'Sends the original excerpt for applied and ignored suggestions when context is enabled',
+	async ({ browserName, context, page }) => {
+		test.skip(browserName === 'firefox', 'Requires a Chromium service worker to mock fetch.');
+		const requests = await mockActionPost(context);
+		await openSuggestion(page);
+		await page.locator('.harper-row').first().click();
+		await expect(getTextarea(page)).toHaveValue('This is a test.');
+		await expect
+			.poll(async () => (await requests())[0]?.fields)
+			.toMatchObject({
+				action: 'applied',
+				context: initial,
+			});
+
+		await openSuggestion(page);
+		await page.keyboard.press('Escape');
+		await expect
+			.poll(async () => (await requests())[1]?.fields)
+			.toMatchObject({
+				action: 'ignored',
+				context: initial,
+			});
+	},
+);
+
+tracking(
+	'Drops context from a request when the build switch is off',
+	async ({ browserName, context, page }) => {
+		test.skip(browserName === 'firefox', 'Requires a Chromium service worker to mock fetch.');
+		const requests = await mockActionPost(context);
+		await openExtensionPage(context, page, 'popup.html');
+		await page.evaluate(() =>
+			chrome.runtime.sendMessage({
+				kind: 'submitSuggestionAction',
+				ruleId: 'AnA',
+				action: 'ignored',
+				context: 'editor text',
+			}),
+		);
+		expect(await requests()).toHaveLength(1);
+		expect((await requests())[0].fields).not.toHaveProperty('context');
+	},
+);
 
 test('Does not report suggestion actions in the default build', async ({
 	browserName,

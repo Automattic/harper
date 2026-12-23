@@ -28,7 +28,11 @@ type FrameworkActions = {
 	getDelay?: () => Promise<number>;
 	openOptions?: () => Promise<void>;
 	feedback?: FeedbackConfig;
-	submitSuggestionAction?: (ruleId: string, action: SuggestionAction) => Promise<void>;
+	submitSuggestionAction?: (
+		ruleId: string,
+		action: SuggestionAction,
+		lint: UnpackedLint,
+	) => Promise<void>;
 	addToUserDictionary?: (words: string[]) => Promise<void>;
 	reportError?: (lint: UnpackedLint, ruleId: string) => Promise<void>;
 	setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;

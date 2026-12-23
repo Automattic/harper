@@ -695,7 +695,12 @@ async function hashWeirpack(bytes: BufferSource): Promise<string> {
 	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function suggestionMetadata(ruleId: string, commit: string): Promise<FormData> {
+/** Build the fields shared by both suggestion analytics requests. */
+async function suggestionMetadata(
+	ruleId: string,
+	commit: string,
+	context: unknown,
+): Promise<FormData> {
 	const packs = await getStoredWeirpacks();
 	const hashes = await Promise.all(
 		packs.map(({ bytesBase64 }) => hashWeirpack(base64ToBytes(bytesBase64))),
@@ -704,6 +709,9 @@ async function suggestionMetadata(ruleId: string, commit: string): Promise<FormD
 	body.set('rule_id', ruleId);
 	body.set('commit_hash', commit);
 	body.set('weirpack_hashes', JSON.stringify(hashes.sort()));
+	if (__SUGGESTION_FEEDBACK__?.includeContext && typeof context === 'string' && context.trim()) {
+		body.set('context', context);
+	}
 	return body;
 }
 
@@ -720,7 +728,6 @@ async function postSuggestionAnalytics(
 	return response.ok;
 }
 
-/** Send only the rule ID, build commit, pack hashes, and validated action. */
 async function handleSubmitSuggestionAction(
 	req: SubmitSuggestionActionRequest,
 ): Promise<SubmitSuggestionActionResponse> {
@@ -735,7 +742,7 @@ async function handleSubmitSuggestionAction(
 		return { kind, success: false };
 
 	try {
-		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit);
+		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit, req.context);
 		body.set('action', action);
 		return { kind, success: await postSuggestionAnalytics('suggestion-action', body) };
 	} catch {
@@ -743,7 +750,7 @@ async function handleSubmitSuggestionAction(
 	}
 }
 
-/** Send only the disclosed fields. Never send the editor text or Weirpack contents. */
+/** Send only the disclosed metadata and the feedback fields reviewed before submission. */
 async function handleSubmitSuggestionFeedback(
 	req: SubmitSuggestionFeedbackRequest,
 ): Promise<SubmitSuggestionFeedbackResponse> {
@@ -761,7 +768,7 @@ async function handleSubmitSuggestionFeedback(
 		return { kind, success: false };
 
 	try {
-		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit);
+		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit, req.context);
 		body.set('rating', String(rating));
 		const trimmedComment = comment.trim();
 		if (trimmedComment) body.set('comment', trimmedComment);

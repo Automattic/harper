@@ -4,13 +4,17 @@ import { build } from 'vite';
 import extensionConfig from '../vite.config';
 import { test } from './fixtures';
 
-export function withAnalytics(starRatingOdds: number, suggestionActionsEnabled = false) {
+export function withAnalytics(
+	starRatingOdds: number,
+	suggestionActionsEnabled = false,
+	includeContext = false,
+) {
 	return test.extend({
 		pathToExtension: [
 			async ({ browserName }, use, worker) => {
 				const outDir = path.join(
 					worker.project.outputDir,
-					`extension-${worker.workerIndex}-${starRatingOdds}-${suggestionActionsEnabled}`,
+					`extension-${worker.workerIndex}-${starRatingOdds}-${suggestionActionsEnabled}-${includeContext}`,
 				);
 				const browser = browserName === 'firefox' ? 'firefox' : 'chrome';
 				const config = extensionConfig(
@@ -19,6 +23,7 @@ export function withAnalytics(starRatingOdds: number, suggestionActionsEnabled =
 						browser,
 						starRatingOdds,
 						suggestionActionsEnabled,
+						includeContext,
 					},
 				);
 				try {

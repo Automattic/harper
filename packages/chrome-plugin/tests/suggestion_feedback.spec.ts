@@ -23,6 +23,9 @@ async function openSuggestion(page: Page, text = 'This is an test.') {
 
 const stars = withAnalytics(1);
 const reports = withAnalytics(0);
+const starsWithContext = withAnalytics(1, false, true);
+const passage = 'The example uses an test to check the report.';
+const excerpt = 'e example uses an test to check ';
 
 for (const { text, kind, scheme, foreground } of [
 	{ text: 'This is an test.', kind: 'Miscellaneous', scheme: 'light', foreground: 'rgb(0, 0, 0)' },
@@ -70,7 +73,9 @@ test('Keeps the same feedback control after reopening a lint in the configured b
 reports(
 	'Opens the original report form instead of showing stars at zero odds',
 	async ({ browserName, context, page }) => {
-		await openSuggestion(page);
+		await page.goto(pageUrl);
+		await replaceEditorContent(getTextarea(page), passage);
+		expect(await clickHarperHighlight(page, 'an')).toBe(true);
 		const report = page.getByRole('button', { name: 'Report', exact: true });
 		await expect(report).toBeVisible();
 		await expect(page.locator('.harper-feedback')).toHaveCount(0);
@@ -87,7 +92,7 @@ reports(
 			.toEqual({
 				page: 'report-error',
 				rule_id: 'AnA',
-				example: 'This is an test.',
+				example: excerpt,
 				feedback: '',
 			});
 
@@ -327,6 +332,45 @@ stars(
 		await respond(204);
 		await expect(send).toBeEnabled();
 		await expect(status).toHaveText('');
+	},
+);
+
+starsWithContext(
+	'Previews the report excerpt and lets the writer edit or remove it',
+	async ({ browserName, context, page }) => {
+		test.skip(browserName === 'firefox', 'Requires a Chromium service worker to mock fetch.');
+		const background = await getBackground(context);
+		await background.evaluate(() => {
+			const contexts: (FormDataEntryValue | null)[] = [];
+			Object.assign(globalThis, { harperFeedbackContexts: contexts });
+			const fetchOriginal = globalThis.fetch;
+			globalThis.fetch = async (input, init) => {
+				if (String(input) !== 'https://writewithharper.com/api/suggestion-feedback') {
+					return fetchOriginal(input, init);
+				}
+				if (!(init?.body instanceof FormData)) throw new Error('Expected a form body');
+				contexts.push(init.body.get('context'));
+				return new Response(null, { status: 204 });
+			};
+		});
+		const contexts = () =>
+			background.evaluate(() => Reflect.get(globalThis, 'harperFeedbackContexts'));
+		const field = page.getByRole('textbox', { name: 'Text to share (optional)' });
+		const send = page.getByRole('button', { name: 'Send', exact: true });
+		await page.goto(pageUrl);
+		await replaceEditorContent(getTextarea(page), passage);
+		for (const text of [excerpt, 'an test', '']) {
+			expect(await clickHarperHighlight(page, 'an')).toBe(true);
+			await page.getByRole('radio', { name: '4 out of 5' }).click();
+			await expect(field).toHaveValue(excerpt);
+			await field.fill(text);
+			await send.click();
+			await expect(page.locator('.harper-feedback').getByRole('status')).toHaveText(
+				'Feedback sent. Thank you!',
+			);
+			await page.keyboard.press('Escape');
+		}
+		expect(await contexts()).toEqual([excerpt, 'an test', null]);
 	},
 );
 

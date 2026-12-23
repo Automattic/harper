@@ -22,35 +22,44 @@ export function parseAnalyticsConfig(value: unknown) {
 	if (
 		typeof value !== 'object' ||
 		value === null ||
-		Object.keys(value).length !== 2 ||
+		Object.keys(value).length !== 3 ||
 		!('starRatingOdds' in value) ||
 		typeof value.starRatingOdds !== 'number' ||
 		!Number.isFinite(value.starRatingOdds) ||
 		value.starRatingOdds < 0 ||
 		value.starRatingOdds > 1 ||
 		!('suggestionActionsEnabled' in value) ||
-		typeof value.suggestionActionsEnabled !== 'boolean'
+		typeof value.suggestionActionsEnabled !== 'boolean' ||
+		!('includeContext' in value) ||
+		typeof value.includeContext !== 'boolean'
 	) {
 		throw new Error(
-			'analytics.json must contain only starRatingOdds (0 to 1) and suggestionActionsEnabled (boolean).',
+			'analytics.json must contain only starRatingOdds (0 to 1) and boolean flags suggestionActionsEnabled and includeContext.',
 		);
 	}
 	return {
 		starRatingOdds: value.starRatingOdds,
 		suggestionActionsEnabled: value.suggestionActionsEnabled,
+		includeContext: value.includeContext,
 	};
 }
 
 /** Browser test builds share the primary build's WASM file and override the analytics settings. */
 export default function config(
 	{ mode }: Pick<ConfigEnv, 'mode'>,
-	fixture?: { browser: string; starRatingOdds: number; suggestionActionsEnabled?: boolean },
+	fixture?: {
+		browser: string;
+		starRatingOdds: number;
+		suggestionActionsEnabled?: boolean;
+		includeContext?: boolean;
+	},
 ): UserConfig {
 	const browser = fixture?.browser ?? loadEnv(mode, process.cwd(), '').TARGET_BROWSER ?? 'chrome';
 	const settings = fixture
 		? {
 				starRatingOdds: fixture.starRatingOdds,
 				suggestionActionsEnabled: fixture.suggestionActionsEnabled ?? false,
+				includeContext: fixture.includeContext ?? false,
 			}
 		: parseAnalyticsConfig(analytics);
 	if (browser !== 'chrome' && browser !== 'firefox') {
