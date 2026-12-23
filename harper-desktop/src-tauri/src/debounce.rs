@@ -24,6 +24,8 @@ impl DebounceState {
             self.last_observed_text = Some(text.to_string());
             self.last_text_change = Some(now);
             self.last_linted_text = None;
+            // A suggestion must never target offsets from a different snapshot.
+            self.last_lints.clear();
 
             return DebounceStatus::Cached(self.last_lints.clone());
         }
@@ -62,4 +64,26 @@ impl DebounceState {
 pub(crate) enum DebounceStatus {
     Ready,
     Cached(BTreeMap<String, Vec<Lint>>),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn changed_text_does_not_reuse_suggestions_at_the_same_offsets() {
+        let mut state = DebounceState::default();
+        state.status("teh", 100);
+        state.store_lints(
+            "teh",
+            100,
+            &BTreeMap::from([("Test".into(), vec![Lint::default()])]),
+        );
+        assert!(
+            matches!(state.status("teh", 100), DebounceStatus::Cached(lints) if !lints.is_empty())
+        );
+        assert!(
+            matches!(state.status("cat", 100), DebounceStatus::Cached(lints) if lints.is_empty())
+        );
+    }
 }

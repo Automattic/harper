@@ -62,6 +62,9 @@ pub struct PositionedLint {
 /// connected without teaching rendering code about Accessibility APIs.
 pub struct ActionableLint {
     pub rect: Rect,
+    /// Optional editor viewport for painting and hit-testing. Keep the original
+    /// glyph rectangle so clipping does not move an off-screen underline.
+    pub clip_rect: Option<Rect>,
     pub rule_name: String,
     pub lint: Lint,
     pub source_text: String,
@@ -84,10 +87,18 @@ impl ActionableLint {
     ) -> Self {
         Self {
             rect,
+            clip_rect: None,
             rule_name,
             lint,
             source_text,
             apply_suggestion: Some(Box::new(apply_suggestion)),
+        }
+    }
+
+    pub fn with_clip_rect(self, clip_rect: Rect) -> Self {
+        Self {
+            clip_rect: Some(clip_rect),
+            ..self
         }
     }
 
