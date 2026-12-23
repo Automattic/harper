@@ -3,7 +3,7 @@ use crate::{
     expr::{Expr, SequenceExpr},
     linting::{
         ExprLinter, LintKind, Suggestion,
-        expr_linter::{Chunk, preceded_by_word},
+        expr_linter::{Chunk, followed_by_word, preceded_by_word},
     },
 };
 
@@ -46,6 +46,39 @@ impl ExprLinter for OnlyJustAFew {
             return None;
         }
 
+        // `only few` stands alone as a pronoun with a verb after it: `only few are chosen`,
+        // `which only few have noticed`. Adding `a` there flips "scarcely any" to "some".
+        // `few and far between` is an idiom. Neither has a `just few` counterpart in corpora.
+        if toks[0]
+            .span
+            .get_content(src)
+            .eq_any_ignore_ascii_case_str(&["only"])
+        {
+            if followed_by_word(ctx, |wt| {
+                wt.span.get_content(src).eq_any_ignore_ascii_case_str(&[
+                    "are", "were", "have", "had", "do", "did", "can", "could", "will", "would",
+                    "may", "might", "must", "should",
+                ])
+            }) {
+                return None;
+            }
+
+            if let Some((_, [ws, and, ws2, far, ..])) = ctx
+                && ws.kind.is_whitespace()
+                && ws2.kind.is_whitespace()
+                && and
+                    .span
+                    .get_content(src)
+                    .eq_any_ignore_ascii_case_str(&["and"])
+                && far
+                    .span
+                    .get_content(src)
+                    .eq_any_ignore_ascii_case_str(&["far"])
+            {
+                return None;
+            }
+        }
+
         let few = toks.last()?.span;
 
         Some(Lint {
@@ -64,7 +97,10 @@ impl ExprLinter for OnlyJustAFew {
 #[cfg(test)]
 mod tests {
     use super::OnlyJustAFew;
+    use crate::linting::Linter;
+    use crate::linting::few_units_of_time_ago::FewUnitsOfTimeAgo;
     use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
+    use crate::{Document, remove_overlaps};
 
     #[test]
     fn fixes_only_few_at_sentence_start() {
@@ -187,6 +223,80 @@ mod tests {
             "They are not only few in number but strong.",
             OnlyJustAFew::default(),
         );
+    }
+
+    #[test]
+    fn fixes_irregular_plurals_and_mass_nouns() {
+        for (bad, good) in [
+            ("Only few data were kept.", "Only a few data were kept."),
+            ("We saw only few species.", "We saw only a few species."),
+            ("We met only few people.", "We met only a few people."),
+        ] {
+            assert_suggestion_result(bad, OnlyJustAFew::default(), good);
+        }
+    }
+
+    #[test]
+    fn fixes_just_few_more_minutes() {
+        assert_suggestion_result(
+            "I need just few more minutes.",
+            OnlyJustAFew::default(),
+            "I need just a few more minutes.",
+        );
+    }
+
+    #[test]
+    fn fixes_after_list_markers_and_punctuation() {
+        for (bad, good) in [
+            ("• only few people", "• only a few people"),
+            ("- Only few people", "- Only a few people"),
+            ("* only few people", "* only a few people"),
+            ("\"only few people\"", "\"only a few people\""),
+            ("(only few people)", "(only a few people)"),
+            ("• Just few days", "• Just a few days"),
+        ] {
+            assert_suggestion_result(bad, OnlyJustAFew::default(), good);
+        }
+    }
+
+    #[test]
+    fn allows_few_and_far_between() {
+        assert_no_lints(
+            "Good examples are only few and far between.",
+            OnlyJustAFew::default(),
+        );
+    }
+
+    #[test]
+    fn still_fixes_only_few_and_other_words() {
+        assert_suggestion_result(
+            "Only few and simple rules apply.",
+            OnlyJustAFew::default(),
+            "Only a few and simple rules apply.",
+        );
+    }
+
+    #[test]
+    fn allows_only_few_as_pronoun_subject() {
+        for text in [
+            "Only few are chosen.",
+            "Many are called, but only few are chosen.",
+            "These are things which only few have noticed.",
+            "Only few can say so.",
+            "Only few will remember it.",
+        ] {
+            assert_no_lints(text, OnlyJustAFew::default());
+        }
+    }
+
+    #[test]
+    fn does_not_duplicate_few_units_of_time_ago() {
+        let doc = Document::new_plain_english_curated("She left just few minutes ago.");
+        let mut lints = OnlyJustAFew::default().lint(&doc);
+        lints.extend(FewUnitsOfTimeAgo::default().lint(&doc));
+        remove_overlaps(&mut lints);
+        assert_eq!(lints.len(), 1);
+        assert_eq!(lints[0].span.get_content_string(doc.get_source()), "few");
     }
 
     #[test]
