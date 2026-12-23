@@ -22,25 +22,37 @@ export function parseAnalyticsConfig(value: unknown) {
 	if (
 		typeof value !== 'object' ||
 		value === null ||
-		Object.keys(value).length !== 1 ||
+		Object.keys(value).length !== 2 ||
 		!('starRatingOdds' in value) ||
 		typeof value.starRatingOdds !== 'number' ||
 		!Number.isFinite(value.starRatingOdds) ||
 		value.starRatingOdds < 0 ||
-		value.starRatingOdds > 1
+		value.starRatingOdds > 1 ||
+		!('suggestionActionsEnabled' in value) ||
+		typeof value.suggestionActionsEnabled !== 'boolean'
 	) {
-		throw new Error('analytics.json must contain only starRatingOdds, a number from 0 to 1.');
+		throw new Error(
+			'analytics.json must contain only starRatingOdds (0 to 1) and suggestionActionsEnabled (boolean).',
+		);
 	}
-	return value.starRatingOdds;
+	return {
+		starRatingOdds: value.starRatingOdds,
+		suggestionActionsEnabled: value.suggestionActionsEnabled,
+	};
 }
 
-/** Browser test builds share the primary build's WASM file and override the sampling odds. */
+/** Browser test builds share the primary build's WASM file and override the analytics settings. */
 export default function config(
 	{ mode }: Pick<ConfigEnv, 'mode'>,
-	fixture?: { browser: string; starRatingOdds: number },
+	fixture?: { browser: string; starRatingOdds: number; suggestionActionsEnabled?: boolean },
 ): UserConfig {
 	const browser = fixture?.browser ?? loadEnv(mode, process.cwd(), '').TARGET_BROWSER ?? 'chrome';
-	const starRatingOdds = fixture?.starRatingOdds ?? parseAnalyticsConfig(analytics);
+	const settings = fixture
+		? {
+				starRatingOdds: fixture.starRatingOdds,
+				suggestionActionsEnabled: fixture.suggestionActionsEnabled ?? false,
+			}
+		: parseAnalyticsConfig(analytics);
 	if (browser !== 'chrome' && browser !== 'firefox') {
 		throw new Error('UNSUPPORTED BROWSER TYPE');
 	}
@@ -52,7 +64,9 @@ export default function config(
 	return {
 		define: {
 			__SUGGESTION_FEEDBACK__: JSON.stringify(
-				starRatingOdds > 0 ? { starRatingOdds, commit: readBuildCommit() } : null,
+				settings.starRatingOdds > 0 || settings.suggestionActionsEnabled
+					? { ...settings, commit: readBuildCommit() }
+					: null,
 			),
 		},
 		build: {

@@ -1,11 +1,12 @@
 import type { Dialect, LintConfig, LintOptions, StructuredLintConfig } from 'harper.js';
-import type { UnpackedLintGroups } from 'lint-framework';
+import type { SuggestionAction, UnpackedLintGroups } from 'lint-framework';
 import { LRUCache } from 'lru-cache';
 import type {
 	ActivationKey,
 	DomainStatus,
 	Hotkey,
 	SetDomainStatusResponse,
+	SubmitSuggestionActionRequest,
 	SubmitSuggestionFeedbackRequest,
 	SubmitSuggestionFeedbackResponse,
 	WeirpackMeta,
@@ -254,6 +255,18 @@ export default class ProtocolClient {
 		formData: Record<string, string>,
 	): Promise<boolean> {
 		return (await chrome.runtime.sendMessage({ kind: 'postFormData', url, formData })).success;
+	}
+
+	public static async submitSuggestionAction(
+		ruleId: string,
+		action: SuggestionAction,
+	): Promise<void> {
+		const request: SubmitSuggestionActionRequest = {
+			kind: 'submitSuggestionAction',
+			ruleId,
+			action,
+		};
+		await chrome.runtime.sendMessage(request);
 	}
 
 	public static async submitSuggestionFeedback(

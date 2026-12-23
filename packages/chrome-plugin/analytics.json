@@ -1,3 +1,4 @@
 {
-	"starRatingOdds": 0.1
+	"starRatingOdds": 0.1,
+	"suggestionActionsEnabled": false
 }

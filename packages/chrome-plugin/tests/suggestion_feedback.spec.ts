@@ -1,9 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { rm } from 'node:fs/promises';
-import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { build } from 'vite';
-import extensionConfig from '../vite.config';
+import { withAnalytics } from './analyticsFixture';
 import { expect, test } from './fixtures';
 import {
 	clickHarperHighlight,
@@ -18,41 +15,14 @@ const pageUrl = 'http://localhost:8081/simple_textarea.html';
 // Keep tests with the same build on one worker.
 test.describe.configure({ mode: 'default' });
 
-function withStarRatingOdds(starRatingOdds: number) {
-	return test.extend({
-		pathToExtension: [
-			async ({ browserName }, use, worker) => {
-				const outDir = path.join(
-					worker.project.outputDir,
-					`extension-${worker.workerIndex}-${starRatingOdds}`,
-				);
-				const browser = browserName === 'firefox' ? 'firefox' : 'chrome';
-				const config = extensionConfig({ mode: 'production' }, { browser, starRatingOdds });
-				try {
-					await build({
-						...config,
-						configFile: false,
-						logLevel: 'error',
-						build: { ...config.build, outDir },
-					});
-					await use(outDir);
-				} finally {
-					await rm(outDir, { recursive: true, force: true });
-				}
-			},
-			{ scope: 'worker' },
-		],
-	});
-}
-
 async function openSuggestion(page: Page) {
 	await page.goto(pageUrl);
 	await replaceEditorContent(getTextarea(page), 'This is an test.');
 	expect(await clickHarperHighlight(page)).toBe(true);
 }
 
-const stars = withStarRatingOdds(1);
-const reports = withStarRatingOdds(0);
+const stars = withAnalytics(1);
+const reports = withAnalytics(0);
 
 test('Keeps the same feedback control after reopening a lint in the configured build', async ({
 	page,

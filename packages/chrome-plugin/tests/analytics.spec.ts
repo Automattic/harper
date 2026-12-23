@@ -2,17 +2,22 @@ import { expect, test } from '@playwright/test';
 import { createStarRatingSampler } from '../../lint-framework/src/lint/starRating';
 import { parseAnalyticsConfig } from '../vite.config';
 
-test('Accepts only one numeric probability in analytics.json', () => {
+test('Requires a numeric rating probability and a boolean action flag in analytics.json', () => {
 	for (const starRatingOdds of [0, 0.1, 1]) {
-		expect(parseAnalyticsConfig({ starRatingOdds })).toBe(starRatingOdds);
+		for (const suggestionActionsEnabled of [true, false]) {
+			const settings = { starRatingOdds, suggestionActionsEnabled };
+			expect(parseAnalyticsConfig(settings)).toEqual(settings);
+		}
 	}
 	for (const value of [
 		null,
 		[],
 		{},
-		{ starRatingOdds: 0.1, other: true },
+		{ starRatingOdds: 0.1 },
+		{ starRatingOdds: 0.1, suggestionActionsEnabled: 'true' },
+		{ starRatingOdds: 0.1, suggestionActionsEnabled: true, other: true },
 		...[null, false, '0.1', -0.1, 1.01, Number.NaN, Number.POSITIVE_INFINITY].map(
-			(starRatingOdds) => ({ starRatingOdds }),
+			(starRatingOdds) => ({ starRatingOdds, suggestionActionsEnabled: true }),
 		),
 	]) {
 		expect(() => parseAnalyticsConfig(value)).toThrow('analytics.json');

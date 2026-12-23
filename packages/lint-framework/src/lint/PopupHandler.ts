@@ -8,6 +8,7 @@ type ActivationKey = 'off' | 'shift' | 'control';
 
 import hintsData from '../assets/hints.json';
 import RenderBox from './RenderBox';
+import { createSuggestionSession, type SuggestionAction } from './SuggestionAction';
 import SuggestionBox from './SuggestionBox';
 import { createFeedbackDraft, type FeedbackConfig, type FeedbackDraft } from './SuggestionFeedback';
 import { createStarRatingSampler } from './starRating';
@@ -33,9 +34,20 @@ function monitorActivationKey(
 	return () => window.removeEventListener('keydown', handler);
 }
 
+function sameLint(left: IgnorableLintBox, right: IgnorableLintBox): boolean {
+	return (
+		left.source === right.source &&
+		left.rule === right.rule &&
+		left.lint.span.start === right.lint.span.start &&
+		left.lint.span.end === right.lint.span.end &&
+		left.lint.source === right.lint.source
+	);
+}
+
 export default class PopupHandler {
 	private currentLintBoxes: IgnorableLintBox[];
 	private popupLint: number | undefined;
+	private session?: ReturnType<typeof createSuggestionSession>;
 	private selectedSuggestion = 0;
 	private feedbackDraft?: FeedbackDraft;
 	private openSuggestionsOnHover = false;
@@ -58,6 +70,7 @@ export default class PopupHandler {
 	private readonly showStarRating: (box: IgnorableLintBox) => boolean;
 	private readonly actions: {
 		feedback?: FeedbackConfig;
+		submitSuggestionAction?: (ruleId: string, action: SuggestionAction) => Promise<void>;
 		getActivationKey?: () => Promise<ActivationKey>;
 		openOptions?: () => Promise<void>;
 		addToUserDictionary?: (words: string[]) => Promise<void>;
@@ -111,11 +124,7 @@ export default class PopupHandler {
 				: undefined;
 		if (closestIdx == null || closestIdx < 0) return;
 
-		if (this.popupLint !== closestIdx) this.feedbackDraft = undefined;
-		this.popupLint = closestIdx;
-		this.selectedSuggestion = 0;
-		this.autofocusSuggestion = true;
-		this.render();
+		this.open(closestIdx, true);
 		if (popupFocused) this.focusSelectedSuggestion();
 	}
 
@@ -159,12 +168,7 @@ export default class PopupHandler {
 		const pending = this.pendingHover;
 		if (!pending) return -1;
 		return this.currentLintBoxes.findIndex(
-			(box) =>
-				box.source === pending.box.source &&
-				box.lint.span.start === pending.box.lint.span.start &&
-				box.lint.span.end === pending.box.lint.span.end &&
-				box.lint.source === pending.box.lint.source &&
-				isPointInBox(pending.point, box),
+			(box) => sameLint(box, pending.box) && isPointInBox(pending.point, box),
 		);
 	}
 
@@ -195,11 +199,7 @@ export default class PopupHandler {
 				const nextIndex = this.pendingHoverIndex();
 				this.cancelPendingHover();
 				if (!this.openSuggestionsOnHover || nextIndex < 0) return;
-				this.feedbackDraft = undefined;
-				this.popupLint = nextIndex;
-				this.selectedSuggestion = 0;
-				this.autofocusSuggestion = false;
-				this.render();
+				this.open(nextIndex, false);
 			}, HOVER_ACTIVATION_DELAY_MS),
 		};
 		document.addEventListener('pointerdown', this.cancelPendingHover, true);
@@ -213,11 +213,7 @@ export default class PopupHandler {
 			const box = this.currentLintBoxes[i];
 
 			if (e.composedPath().includes(box.source) && isPointInBox([e.x, e.y], box)) {
-				if (this.popupLint != null) this.close();
-				this.popupLint = i;
-				this.selectedSuggestion = 0;
-				this.autofocusSuggestion = false;
-				this.render();
+				this.open(i, false);
 				return;
 			}
 		}
@@ -225,7 +221,30 @@ export default class PopupHandler {
 		this.close();
 	}
 
+	private open(index: number, autofocus: boolean) {
+		const box = this.currentLintBoxes[index];
+		const previous = this.popupLint == null ? undefined : this.currentLintBoxes[this.popupLint];
+		if (!previous || !sameLint(previous, box) || !this.session) {
+			this.session?.close();
+			const { rule: ruleId } = box;
+			this.session = createSuggestionSession(async (action) => {
+				try {
+					if (ruleId) await this.actions.submitSuggestionAction?.(ruleId, action);
+				} catch {
+					// Analytics delivery must not affect the popup or editor.
+				}
+			});
+			this.feedbackDraft = undefined;
+		}
+		this.popupLint = index;
+		this.selectedSuggestion = 0;
+		this.autofocusSuggestion = autofocus;
+		this.render();
+	}
+
 	private close = () => {
+		this.session?.close();
+		this.session = undefined;
 		this.feedbackDraft = undefined;
 		this.cancelPendingHover();
 		this.popupLint = undefined;
@@ -283,7 +302,8 @@ export default class PopupHandler {
 
 		this.updateHint();
 
-		if (this.popupLint != null && this.popupLint < this.currentLintBoxes.length) {
+		const session = this.session;
+		if (session && this.popupLint != null && this.popupLint < this.currentLintBoxes.length) {
 			const box = this.currentLintBoxes[this.popupLint];
 			if (this.actions.feedback && this.showStarRating(box)) {
 				this.feedbackDraft ??= createFeedbackDraft(
@@ -309,7 +329,12 @@ export default class PopupHandler {
 				actions: this.actions,
 				feedback: this.feedbackDraft,
 				hint: this.currentHint ?? null,
-				close: this.close,
+				runAction: session.run,
+				close: (beforeClose) => {
+					if (this.session !== session) return;
+					beforeClose?.();
+					this.close();
+				},
 			});
 		}
 
@@ -368,24 +393,16 @@ export default class PopupHandler {
 			// Keep the clicked fragment of a wrapped lint, rather than jumping to its first line.
 			const fragment = this.currentLintBoxes
 				.slice(0, this.popupLint)
-				.filter(
-					(box) =>
-						box.source === previous.source &&
-						box.lint.span.start === previous.lint.span.start &&
-						box.lint.span.end === previous.lint.span.end,
-				).length;
-			const matches = boxes.flatMap((box, index) =>
-				box.source === previous.source &&
-				box.lint.span.start === previous.lint.span.start &&
-				box.lint.span.end === previous.lint.span.end &&
-				box.lint.source === previous.lint.source
-					? [index]
-					: [],
-			);
+				.filter((box) => sameLint(box, previous)).length;
+			const matches = boxes.flatMap((box, index) => (sameLint(box, previous) ? [index] : []));
 			this.popupLint = matches[Math.min(fragment, matches.length - 1)];
 		}
 		const next = this.popupLint == null ? undefined : boxes[this.popupLint];
-		if (previous?.rule !== next?.rule) this.feedbackDraft = undefined;
+		// A lint can disappear because the text changed. Do not count that as a passive close.
+		if (!next) {
+			this.session = undefined;
+			this.feedbackDraft = undefined;
+		}
 		this.selectedSuggestion =
 			next && previousSelection
 				? Math.max(

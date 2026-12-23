@@ -30,11 +30,15 @@ const fw = new LintFramework(
 				ruleId,
 				'',
 			),
-		feedback: __SUGGESTION_FEEDBACK__
-			? {
-					starRatingOdds: __SUGGESTION_FEEDBACK__.starRatingOdds,
-					submit: ProtocolClient.submitSuggestionFeedback,
-				}
+		feedback:
+			__SUGGESTION_FEEDBACK__ && __SUGGESTION_FEEDBACK__.starRatingOdds > 0
+				? {
+						starRatingOdds: __SUGGESTION_FEEDBACK__.starRatingOdds,
+						submit: ProtocolClient.submitSuggestionFeedback,
+					}
+				: undefined,
+		submitSuggestionAction: __SUGGESTION_FEEDBACK__?.suggestionActionsEnabled
+			? ProtocolClient.submitSuggestionAction
 			: undefined,
 		setRuleEnabled: async (ruleId, enabled) => {
 			await ProtocolClient.setRuleEnabled(ruleId, enabled);

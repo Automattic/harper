@@ -5,6 +5,7 @@ import { h, type VNode } from 'virtual-dom';
 import bookDownSvg from '../../assets/bookDownSvg';
 import type { Box, IgnorableLintBox } from '../Box';
 import { type LintKind, lintKindColor } from '../lintKindColor';
+import { type createSuggestionSession, SuggestionAction } from '../SuggestionAction';
 import type { FeedbackDraft } from '../SuggestionFeedback';
 import type { UnpackedLint, UnpackedSuggestion } from '../unpackLint';
 import { suggestionFeedback, suggestionFeedbackStyles } from './SuggestionFeedback';
@@ -306,7 +307,7 @@ function flyoutPanel(
 	box: IgnorableLintBox,
 	actions: Parameters<typeof SuggestionBox>[0]['actions'],
 	feedback: Parameters<typeof SuggestionBox>[0]['feedback'],
-	runAndClose: (action: () => void | Promise<void>) => void,
+	runAndClose: (action: () => void | Promise<void>, outcome?: SuggestionAction.Dismissed) => void,
 ) {
 	const lint = box.lint;
 	const color = lintKindColor(lint.lint_kind);
@@ -321,7 +322,7 @@ function flyoutPanel(
 		h('div', { className: 'harper-actions' }, [
 			...(ignore
 				? [
-						button('Dismiss', () => runAndClose(ignore), {
+						button('Dismiss', () => runAndClose(ignore, SuggestionAction.Dismissed), {
 							className: 'harper-btn harper-dismiss',
 							title: 'Ignore this lint',
 						}),
@@ -524,26 +525,28 @@ export default function SuggestionBox(props: {
 	};
 	feedback?: FeedbackDraft;
 	hint: string | null;
-	close: () => void;
+	runAction: ReturnType<typeof createSuggestionSession>['run'];
+	close: (beforeClose?: () => void) => void;
 }) {
-	const { box, selectedIndex, actions, feedback, close } = props;
+	const { box, selectedIndex, actions, feedback, runAction, close } = props;
 	const suggestions = box.lint.suggestions.length ? box.lint.suggestions : [undefined];
 	const selected = suggestions[selectedIndex];
-	const refocusClose = () => {
-		restoreCursorState();
-		close();
-	};
-	const runAndClose = (action: () => void | Promise<void>) => {
-		void Promise.resolve().then(action).catch(console.error).finally(refocusClose);
+	const refocusClose = () => close(restoreCursorState);
+	const runAndClose = (
+		action: () => void | Promise<void>,
+		outcome?: SuggestionAction.Dismissed,
+	) => {
+		void runAction(action, outcome)?.catch(console.error).finally(refocusClose);
 	};
 	const apply = (suggestion: UnpackedSuggestion | undefined) => {
 		if (!suggestion) return;
-		// Applying owns the new caret position; never restore the pre-edit selection.
-		savedRestore = null;
-		void Promise.resolve()
-			.then(() => box.applySuggestion(suggestion))
-			.catch(console.error)
-			.finally(close);
+		void runAction(() => {
+			// Applying owns the new caret position; never restore the pre-edit selection.
+			savedRestore = null;
+			return box.applySuggestion(suggestion);
+		}, SuggestionAction.Applied)
+			?.catch(console.error)
+			.finally(() => close());
 	};
 	const onKeyDown = (event: KeyboardEvent) => {
 		const target = event.target as HTMLElement;

@@ -5,7 +5,7 @@ import {
 	LocalLinter,
 	unpackWeirpackBytes,
 } from 'harper.js';
-import { type UnpackedLintGroups, unpackLint } from 'lint-framework';
+import { SuggestionAction, type UnpackedLintGroups, unpackLint } from 'lint-framework';
 import type { PopupState } from '../PopupState';
 import {
 	ActivationKey,
@@ -59,6 +59,8 @@ import {
 	type SetIsolateEnglishRequest,
 	type SetReviewedRequest,
 	type SetUserDictionaryRequest,
+	type SubmitSuggestionActionRequest,
+	type SubmitSuggestionActionResponse,
 	type SubmitSuggestionFeedbackRequest,
 	type SubmitSuggestionFeedbackResponse,
 	type UnitResponse,
@@ -304,6 +306,8 @@ function handleRequest(message: Request, sender?: chrome.runtime.MessageSender):
 			return Promise.resolve(createUnitResponse());
 		case 'postFormData':
 			return handlePostFormData(message);
+		case 'submitSuggestionAction':
+			return handleSubmitSuggestionAction(message);
 		case 'submitSuggestionFeedback':
 			return handleSubmitSuggestionFeedback(message);
 		case 'getInstalledOn':
@@ -691,6 +695,54 @@ async function hashWeirpack(bytes: BufferSource): Promise<string> {
 	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+async function suggestionMetadata(ruleId: string, commit: string): Promise<FormData> {
+	const packs = await getStoredWeirpacks();
+	const hashes = await Promise.all(
+		packs.map(({ bytesBase64 }) => hashWeirpack(base64ToBytes(bytesBase64))),
+	);
+	const body = new FormData();
+	body.set('rule_id', ruleId);
+	body.set('commit_hash', commit);
+	body.set('weirpack_hashes', JSON.stringify(hashes.sort()));
+	return body;
+}
+
+async function postSuggestionAnalytics(
+	endpoint: 'suggestion-feedback' | 'suggestion-action',
+	body: FormData,
+): Promise<boolean> {
+	const response = await fetch(`https://writewithharper.com/api/${endpoint}`, {
+		method: 'POST',
+		body,
+		credentials: 'omit',
+		redirect: 'error',
+	});
+	return response.ok;
+}
+
+/** Send only the rule ID, build commit, pack hashes, and validated action. */
+async function handleSubmitSuggestionAction(
+	req: SubmitSuggestionActionRequest,
+): Promise<SubmitSuggestionActionResponse> {
+	const kind = 'submitSuggestionAction';
+	const { ruleId, action } = req;
+	if (
+		!__SUGGESTION_FEEDBACK__?.suggestionActionsEnabled ||
+		typeof ruleId !== 'string' ||
+		!ruleId.trim() ||
+		!Object.values(SuggestionAction).includes(action)
+	)
+		return { kind, success: false };
+
+	try {
+		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit);
+		body.set('action', action);
+		return { kind, success: await postSuggestionAnalytics('suggestion-action', body) };
+	} catch {
+		return { kind, success: false };
+	}
+}
+
 /** Send only the disclosed fields. Never send the editor text or Weirpack contents. */
 async function handleSubmitSuggestionFeedback(
 	req: SubmitSuggestionFeedbackRequest,
@@ -698,7 +750,7 @@ async function handleSubmitSuggestionFeedback(
 	const kind = 'submitSuggestionFeedback';
 	const { ruleId, rating, comment } = req;
 	if (
-		!__SUGGESTION_FEEDBACK__ ||
+		!__SUGGESTION_FEEDBACK__?.starRatingOdds ||
 		typeof ruleId !== 'string' ||
 		!ruleId.trim() ||
 		!Number.isInteger(rating) ||
@@ -709,25 +761,11 @@ async function handleSubmitSuggestionFeedback(
 		return { kind, success: false };
 
 	try {
-		const packs = await getStoredWeirpacks();
-		const hashes = await Promise.all(
-			packs.map(({ bytesBase64 }) => hashWeirpack(base64ToBytes(bytesBase64))),
-		);
-		const body = new FormData();
-		body.set('rule_id', ruleId);
+		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit);
 		body.set('rating', String(rating));
 		const trimmedComment = comment.trim();
 		if (trimmedComment) body.set('comment', trimmedComment);
-		body.set('commit_hash', __SUGGESTION_FEEDBACK__.commit);
-		body.set('weirpack_hashes', JSON.stringify(hashes.sort()));
-
-		const response = await fetch('https://writewithharper.com/api/suggestion-feedback', {
-			method: 'POST',
-			body,
-			credentials: 'omit',
-			redirect: 'error',
-		});
-		return { kind, success: response.ok };
+		return { kind, success: await postSuggestionAnalytics('suggestion-feedback', body) };
 	} catch {
 		return { kind, success: false };
 	}
