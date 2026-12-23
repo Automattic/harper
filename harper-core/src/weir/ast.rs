@@ -92,6 +92,7 @@ pub enum AstExprNode {
     DerivativeOf(CharString),
     Punctuation(Punctuation),
     Not(Box<AstExprNode>),
+    NotAhead(Box<AstExprNode>),
     Seq(Vec<AstExprNode>),
     Arr(Vec<AstExprNode>),
     Filter(Vec<AstExprNode>),
@@ -158,6 +159,9 @@ impl AstExprNode {
                 .get(&name.to_string())
                 .map(|e| Box::new(e.clone()) as Box<dyn Expr>)
                 .ok_or_else(|| Error::UnableToResolveExpr(name.to_string())),
+            AstExprNode::NotAhead(ast_node) => {
+                Ok(Box::new(NegativeLookahead(ast_node.to_expr(ctx_exprs)?)) as Box<dyn Expr>)
+            }
         }
     }
 }
@@ -210,6 +214,17 @@ impl AstStmtNode {
     pub fn create_allow_test(value: impl ToString) -> Self {
         Self::Allows {
             value: value.to_string(),
+        }
+    }
+}
+
+struct NegativeLookahead(Box<dyn Expr>);
+
+impl Expr for NegativeLookahead {
+    fn run(&self, cursor: usize, tokens: &[Token], source: &[char]) -> Option<crate::Span<Token>> {
+        match self.0.run(cursor, tokens, source) {
+            Some(_) => None,
+            None => Some(crate::Span::new(cursor, cursor)),
         }
     }
 }
