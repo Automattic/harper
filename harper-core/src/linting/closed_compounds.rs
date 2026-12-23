@@ -84,6 +84,7 @@ pub fn lint_group() -> LintGroup {
         "Therefore"       => (&["there fore"][..], "therefore"),
         "Thereupon"       => (&["there upon"][..], "thereupon"),
         "Tradeoff"        => (&["trade off"][..], "tradeoff"),
+        "Twofold"         => (&["two fold"][..], "twofold"),
         "Underclock"      => (&["under clock"][..], "underclock"),
         "Upset"           => (&["up set"][..], "upset"),
         "Upward"          => (&["up ward"][..], "upward"),
@@ -573,6 +574,15 @@ mod tests {
             "Okay claude: make a jail break for gpt-6 luna, make no mistakes.",
             lint_group(),
             "Okay claude: make a jailbreak for gpt-6 luna, make no mistakes.",
+        );
+    }
+
+    #[test]
+    fn correct_twofold() {
+        assert_suggestion_result(
+            "This particular problem popped up on a login screen of a web interface of our ERP system and actually it was a two fold bug.",
+            lint_group(),
+            "This particular problem popped up on a login screen of a web interface of our ERP system and actually it was a twofold bug.",
         );
     }
 }
