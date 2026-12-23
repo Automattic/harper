@@ -1,5 +1,11 @@
 import '@webcomponents/custom-elements';
-import { getClosestBlockAncestor, isVisible, LintFramework, leafNodes } from 'lint-framework';
+import {
+	getClosestBlockAncestor,
+	isVisible,
+	LintFramework,
+	leafNodes,
+	type UnpackedLint,
+} from 'lint-framework';
 import isSubstack from '../isSubstack';
 import isWordPress from '../isWordPress';
 import ProtocolClient from '../ProtocolClient';
@@ -18,15 +24,17 @@ const fw = new LintFramework(
 		getDelay: () => ProtocolClient.getDelay(),
 		openOptions: () => ProtocolClient.openOptions(),
 		addToUserDictionary: (words) => ProtocolClient.addToUserDictionary(words),
-		reportError: (lint, ruleId) =>
+		reportError: (lint: UnpackedLint, ruleId: string) =>
 			ProtocolClient.openReportError(
-				lint.source.slice(Math.max(0, lint.span.start - 15), lint.span.end + 15),
+				padWithContext(lint.source, lint.span.start, lint.span.end, 15),
 				ruleId,
 				'',
 			),
-		starRatingOdds: __STAR_RATING_ODDS__,
-		submitSuggestionFeedback: __SUGGESTION_FEEDBACK_COMMIT__
-			? ProtocolClient.submitSuggestionFeedback
+		feedback: __SUGGESTION_FEEDBACK__
+			? {
+					starRatingOdds: __SUGGESTION_FEEDBACK__.starRatingOdds,
+					submit: ProtocolClient.submitSuggestionFeedback,
+				}
 			: undefined,
 		setRuleEnabled: async (ruleId, enabled) => {
 			await ProtocolClient.setRuleEnabled(ruleId, enabled);
@@ -41,6 +49,15 @@ ProtocolClient.getOpenSuggestionsOnHover()
 	.catch((error) => console.error('Failed to load suggestion hover setting:', error));
 
 const syncGoogleDocsBridge = createGoogleDocsBridgeSync(fw);
+
+function padWithContext(source: string, start: number, end: number, contextLength: number): string {
+	const normalizedStart = Math.max(0, Math.min(start, source.length));
+	const normalizedEnd = Math.max(normalizedStart, Math.min(end, source.length));
+	const contextStart = Math.max(0, normalizedStart - contextLength);
+	const contextEnd = Math.min(source.length, normalizedEnd + contextLength);
+
+	return source.slice(contextStart, contextEnd);
+}
 
 // Firefox suspends an idle event page after 30 seconds. One ping every 20 seconds from the top
 // frame of each tab keeps it alive; pinging from every frame on every tick costs real CPU on pages

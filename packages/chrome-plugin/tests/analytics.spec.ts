@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { createStarRatingSampler } from '../../lint-framework/src/lint/starRating';
-import { parseAnalyticsConfig } from '../analytics';
+import { parseAnalyticsConfig } from '../vite.config';
 
 test('Accepts only one numeric probability in analytics.json', () => {
 	for (const starRatingOdds of [0, 0.1, 1]) {
-		expect(parseAnalyticsConfig({ starRatingOdds })).toEqual({ starRatingOdds });
+		expect(parseAnalyticsConfig({ starRatingOdds })).toBe(starRatingOdds);
 	}
 	for (const value of [
 		null,

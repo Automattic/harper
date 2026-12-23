@@ -2,15 +2,12 @@ import { icon } from '@fortawesome/fontawesome-svg-core';
 import { faSliders } from '@fortawesome/free-solid-svg-icons';
 import { SuggestionKind } from 'harper.js';
 import { h, type VNode } from 'virtual-dom';
-import bookDownSvg from '../assets/bookDownSvg';
-import type { Box, IgnorableLintBox } from './Box';
-import { type LintKind, lintKindColor } from './lintKindColor';
-import {
-	type SuggestionFeedbackView,
-	suggestionFeedback,
-	suggestionFeedbackStyles,
-} from './SuggestionFeedback';
-import type { UnpackedLint, UnpackedSuggestion } from './unpackLint';
+import bookDownSvg from '../../assets/bookDownSvg';
+import type { Box, IgnorableLintBox } from '../Box';
+import { type LintKind, lintKindColor } from '../lintKindColor';
+import type { FeedbackDraft } from '../SuggestionFeedback';
+import type { UnpackedLint, UnpackedSuggestion } from '../unpackLint';
+import { suggestionFeedback, suggestionFeedbackStyles } from './SuggestionFeedback';
 
 const settingsIconSvg = icon(faSliders).html.join('');
 const PANEL_GAP = 6;
@@ -354,7 +351,7 @@ function flyoutPanel(
 		);
 	}
 	if (feedback) {
-		children.push(suggestionFeedback(feedback));
+		children.push(suggestionFeedback(feedback, saveCursorState));
 	} else if (actions.reportError) {
 		children.push(
 			button(
@@ -525,7 +522,7 @@ export default function SuggestionBox(props: {
 		reportError?: (lint: UnpackedLint, ruleId: string) => Promise<void>;
 		setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;
 	};
-	feedback?: SuggestionFeedbackView;
+	feedback?: FeedbackDraft;
 	hint: string | null;
 	close: () => void;
 }) {
@@ -580,14 +577,6 @@ export default function SuggestionBox(props: {
 		{
 			key: 'harper-suggestion-popup',
 			className: `harper-popup fade-in${feedback ? ' harper-with-feedback' : ''}`,
-			onpointerdown: (event: PointerEvent) => {
-				const target = event.target as HTMLElement;
-				if (
-					target.closest('.harper-feedback') &&
-					document.activeElement !== (target.getRootNode() as ShadowRoot).host
-				)
-					saveCursorState();
-			},
 			onkeydown: onKeyDown,
 			'harper-popup-hook': popupHook(props, refocusClose),
 		},

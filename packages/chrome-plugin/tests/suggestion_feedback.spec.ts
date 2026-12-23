@@ -1,40 +1,54 @@
 import { execFileSync } from 'node:child_process';
 import { rm } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from '@playwright/test';
 import { build } from 'vite';
-import { extensionConfig } from '../vite.config';
+import extensionConfig from '../vite.config';
 import { expect, test } from './fixtures';
 import {
 	clickHarperHighlight,
 	getBackground,
 	getTextarea,
+	openExtensionPage,
 	replaceEditorContent,
 } from './testUtils';
 
 const pageUrl = 'http://localhost:8081/simple_textarea.html';
 
-/** Compile the boundary cases in isolated directories without editing the branch configuration. */
+// Keep tests with the same build on one worker.
+test.describe.configure({ mode: 'default' });
+
 function withStarRatingOdds(starRatingOdds: number) {
 	return test.extend({
-		pathToExtension: async ({ browserName }, use, testInfo) => {
-			const outDir = testInfo.outputPath('extension');
-			const config = extensionConfig(
-				'production',
-				browserName === 'firefox' ? 'firefox' : 'chrome',
-				{ starRatingOdds },
-			);
-			try {
-				await build({
-					...config,
-					configFile: false,
-					logLevel: 'error',
-					build: { ...config.build, outDir },
-				});
-				await use(outDir);
-			} finally {
-				await rm(outDir, { recursive: true, force: true });
-			}
-		},
+		pathToExtension: [
+			async ({ browserName }, use, worker) => {
+				const outDir = path.join(
+					worker.project.outputDir,
+					`extension-${worker.workerIndex}-${starRatingOdds}`,
+				);
+				const browser = browserName === 'firefox' ? 'firefox' : 'chrome';
+				const config = extensionConfig({ mode: 'production' }, { browser, starRatingOdds });
+				try {
+					await build({
+						...config,
+						configFile: false,
+						logLevel: 'error',
+						build: { ...config.build, outDir },
+					});
+					await use(outDir);
+				} finally {
+					await rm(outDir, { recursive: true, force: true });
+				}
+			},
+			{ scope: 'worker' },
+		],
 	});
+}
+
+async function openSuggestion(page: Page) {
+	await page.goto(pageUrl);
+	await replaceEditorContent(getTextarea(page), 'This is an test.');
+	expect(await clickHarperHighlight(page)).toBe(true);
 }
 
 const stars = withStarRatingOdds(1);
@@ -43,9 +57,7 @@ const reports = withStarRatingOdds(0);
 test('Keeps the same feedback control after reopening a lint in the configured build', async ({
 	page,
 }) => {
-	await page.goto(pageUrl);
-	await replaceEditorContent(getTextarea(page), 'This is an test.');
-	expect(await clickHarperHighlight(page)).toBe(true);
+	await openSuggestion(page);
 	const control = page.locator('.harper-report-link, .harper-feedback');
 	await expect(control).toHaveCount(1);
 	const original = await control.evaluate((element) => element.className);
@@ -59,9 +71,7 @@ test('Keeps the same feedback control after reopening a lint in the configured b
 reports(
 	'Opens the original report form instead of showing stars at zero odds',
 	async ({ browserName, context, page }) => {
-		await page.goto(pageUrl);
-		await replaceEditorContent(getTextarea(page), 'This is an test.');
-		expect(await clickHarperHighlight(page)).toBe(true);
+		await openSuggestion(page);
 		const report = page.getByRole('button', { name: 'Report', exact: true });
 		await expect(report).toBeVisible();
 		await expect(page.locator('.harper-feedback')).toHaveCount(0);
@@ -86,7 +96,7 @@ reports(
 		await background.evaluate(() => {
 			globalThis.fetch = async () => new Response(null, { status: 204 });
 		});
-		await page.goto(new URL('/popup.html', background.url()).href);
+		await openExtensionPage(context, page, 'popup.html');
 		const response = await page.evaluate(() =>
 			chrome.runtime.sendMessage({
 				kind: 'submitSuggestionFeedback',
@@ -104,10 +114,8 @@ stars(
 	async ({ page }) => {
 		await page.setViewportSize({ width: 800, height: 680 });
 		await page.emulateMedia({ colorScheme: 'light' });
-		await page.goto(pageUrl);
+		await openSuggestion(page);
 		const editor = getTextarea(page);
-		await replaceEditorContent(editor, 'This is an test.');
-		expect(await clickHarperHighlight(page)).toBe(true);
 
 		const rating = page.getByRole('radiogroup', { name: 'How helpful was this suggestion?' });
 		await expect(page.locator('.harper-report-link')).toHaveCount(0);
@@ -160,9 +168,7 @@ stars(
 	async ({ page }) => {
 		await page.setViewportSize({ width: 380, height: 520 });
 		await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-		await page.goto(pageUrl);
-		await replaceEditorContent(getTextarea(page), 'This is an test.');
-		expect(await clickHarperHighlight(page)).toBe(true);
+		await openSuggestion(page);
 		await page.getByRole('radio', { name: '5 out of 5' }).click();
 
 		const flyout = page.locator('.harper-flyout');
@@ -334,8 +340,7 @@ test('Keeps manual lint reports available in the toolbar popup', async ({
 		browserName === 'firefox',
 		'Firefox does not expose the extension background URL in the fixture.',
 	);
-	const background = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
-	await page.goto(new URL('/popup.html', background.url()).href);
+	await openExtensionPage(context, page, 'popup.html');
 	await page.getByText("Let's start writing").click();
 	await page.getByRole('button', { name: 'Report a lint' }).click();
 	await expect(page.getByRole('heading', { name: 'Report Problematic Lint' })).toBeVisible();

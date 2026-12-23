@@ -65,7 +65,6 @@ import {
 	type WeirpackMeta,
 } from '../protocol';
 import { detectBrowserDialect } from './detectDialect';
-import { postSuggestionFeedback } from './suggestionFeedback';
 
 console.log('background is running');
 
@@ -686,29 +685,49 @@ async function handlePostFormData(req: PostFormDataRequest): Promise<PostFormDat
 	}
 }
 
+/** Fingerprint the original archive bytes, not its filename or Base64 representation. */
+async function hashWeirpack(bytes: BufferSource): Promise<string> {
+	const digest = await crypto.subtle.digest('SHA-256', bytes);
+	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Send only the disclosed fields. Never send the editor text or Weirpack contents. */
 async function handleSubmitSuggestionFeedback(
 	req: SubmitSuggestionFeedbackRequest,
 ): Promise<SubmitSuggestionFeedbackResponse> {
 	const kind = 'submitSuggestionFeedback';
+	const { ruleId, rating, comment } = req;
 	if (
-		!__SUGGESTION_FEEDBACK_COMMIT__ ||
-		typeof req.ruleId !== 'string' ||
-		!req.ruleId.trim() ||
-		!Number.isInteger(req.rating) ||
-		req.rating < 1 ||
-		req.rating > 5 ||
-		typeof req.comment !== 'string'
+		!__SUGGESTION_FEEDBACK__ ||
+		typeof ruleId !== 'string' ||
+		!ruleId.trim() ||
+		!Number.isInteger(rating) ||
+		rating < 1 ||
+		rating > 5 ||
+		typeof comment !== 'string'
 	)
 		return { kind, success: false };
 
 	try {
 		const packs = await getStoredWeirpacks();
-		const success = await postSuggestionFeedback(
-			req,
-			__SUGGESTION_FEEDBACK_COMMIT__,
-			packs.map(({ bytesBase64 }) => base64ToBytes(bytesBase64)),
+		const hashes = await Promise.all(
+			packs.map(({ bytesBase64 }) => hashWeirpack(base64ToBytes(bytesBase64))),
 		);
-		return { kind, success };
+		const body = new FormData();
+		body.set('rule_id', ruleId);
+		body.set('rating', String(rating));
+		const trimmedComment = comment.trim();
+		if (trimmedComment) body.set('comment', trimmedComment);
+		body.set('commit_hash', __SUGGESTION_FEEDBACK__.commit);
+		body.set('weirpack_hashes', JSON.stringify(hashes.sort()));
+
+		const response = await fetch('https://writewithharper.com/api/suggestion-feedback', {
+			method: 'POST',
+			body,
+			credentials: 'omit',
+			redirect: 'error',
+		});
+		return { kind, success: response.ok };
 	} catch {
 		return { kind, success: false };
 	}

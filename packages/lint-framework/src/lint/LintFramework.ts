@@ -7,6 +7,7 @@ import { getCaretPosition, getCMRoot } from './editorUtils';
 import { getGoogleDocsLintWindows, MAX_LINT_TEXT_LENGTH } from './googleDocsLintWindows';
 import Highlights from './Highlights';
 import PopupHandler from './PopupHandler';
+import type { FeedbackConfig } from './SuggestionFeedback';
 import { remapLintToCurrentSource } from './spanMapping';
 import type { UnpackedLint, UnpackedLintGroups } from './unpackLint';
 
@@ -25,10 +26,7 @@ type FrameworkActions = {
 	getHotkey?: () => Promise<Hotkey>;
 	getDelay?: () => Promise<number>;
 	openOptions?: () => Promise<void>;
-	/** Probability of offering a star rating instead of Report for each lint. Defaults to zero. */
-	starRatingOdds?: number;
-	/** Send an explicit rating and comment; return false if the draft can be retried. */
-	submitSuggestionFeedback?: (ruleId: string, rating: number, comment: string) => Promise<boolean>;
+	feedback?: FeedbackConfig;
 	addToUserDictionary?: (words: string[]) => Promise<void>;
 	reportError?: (lint: UnpackedLint, ruleId: string) => Promise<void>;
 	setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;
@@ -92,8 +90,7 @@ export default class LintFramework {
 		this.popupHandler = new PopupHandler({
 			getActivationKey: actions.getActivationKey,
 			openOptions: actions.openOptions,
-			starRatingOdds: actions.starRatingOdds,
-			submitSuggestionFeedback: actions.submitSuggestionFeedback,
+			feedback: actions.feedback,
 			addToUserDictionary: actions.addToUserDictionary,
 			reportError: actions.reportError,
 			setRuleEnabled: actions.setRuleEnabled,
