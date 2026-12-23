@@ -7,6 +7,7 @@
 
 use smallvec::SmallVec;
 
+use crate::char_ext::CharExt;
 use crate::spell::Dictionary;
 use crate::{CharStringExt, Punctuation, Token, TokenKind};
 
@@ -343,4 +344,35 @@ pub fn judge_word<D: Dictionary + ?Sized>(
         || sentence_start_at(tokens, index),
         || has_all_caps_neighbor(tokens, source, index),
     ))
+}
+
+/// How the word that starts `replacement` should be written if it starts a sentence, given
+/// that the text it replaces did so with a capital. `None` if it is right as it is.
+///
+/// A rule that prefers `internet` to `Internet` means the word, not the sentence: the first
+/// letter of a sentence is a capital whatever the word is. Only a name such as `npm` or
+/// `iPhone` owns its first letter.
+pub fn with_sentence_capital<D: Dictionary + ?Sized>(
+    replacement: &[char],
+    dictionary: &D,
+    names: NameAtSentenceStart,
+) -> Option<Vec<char>> {
+    if !starts_lowercase(replacement) {
+        return None;
+    }
+
+    let word_end = replacement
+        .iter()
+        .position(|c| !c.is_alphanumeric() && c.normalized() != '\'')
+        .unwrap_or(replacement.len());
+    let word = replacement[..word_end].normalized();
+
+    let is_name = has_capital(&word)
+        || Spellings::of(&word, dictionary).is_some_and(|s| s.lowercase_name(&word).is_some());
+
+    if is_name && names != NameAtSentenceStart::Capitalized {
+        return None;
+    }
+
+    Some(raised(replacement))
 }
