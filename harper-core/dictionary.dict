@@ -422,6 +422,7 @@ Ana/ONg
 Anabaptist/NgJ
 Anabel/Og
 Anacin/g
+Anaconda/Og
 Anacreon/Og
 Anaheim/ONg
 Analects/Og
@@ -652,6 +653,7 @@ Armani/ONg
 Armenia/Og
 Armenian/JNOSg
 Arminius/Og
+Armistice/Og
 Armonk/g
 Armour/Og
 Armstrong/ONg
@@ -1259,6 +1261,7 @@ Bismark/g
 Bisquick/Ng
 Bissau/Og
 BitTorrent/Og
+Bitcoin/Og
 Bizet/Ng
 Bjerknes/g
 Bjork/Og
@@ -2812,6 +2815,7 @@ Detroit/Og
 Deuteronomy/Og
 Devanagari/JOg
 Devi/Og
+Devil/Og
 Devin/Og
 Devon/ONg
 Devonian/JNOg
@@ -3094,6 +3098,7 @@ Earnest/Og
 Earnestine/g
 Earnhardt/Og
 Earp/Og
+Earth/Og
 East/OgS>Z
 Easter/NOgV
 Eastern/J>
@@ -3996,6 +4001,7 @@ Giovanni/Og
 Giraudoux/g
 Giselle/Og
 Gish/Og
+Git/Og
 GitHub/Og
 Giuliani/Og
 Giuseppe/g
@@ -4116,6 +4122,7 @@ Grafton/Og
 Graham/Og
 Grahame/Og
 Grail/g
+Gram/Og
 Grammy/Ng
 Grampians/Og
 Granada/Og
@@ -4476,6 +4483,7 @@ Helicobacter/O
 Helicon/Og
 Heliopolis/Og
 Helios/Og
+Hell/Og
 Hellene/NSg
 Hellenic/JOg
 Hellenisation/Ng!_₹
@@ -9244,6 +9252,7 @@ Scribner/Og
 Scripture/NSg
 Scrooge/Og
 Scruggs/Og
+Scrum/Og
 Scud/Og
 Sculley/Og
 Scylla/Og
@@ -9698,6 +9707,7 @@ Staubach/Og
 Staunton/Og
 Ste/N
 Steadicam/Ng
+Steel/Og
 Steele/Og
 Stefan/Og
 Stefanie/Og
@@ -9766,7 +9776,9 @@ Stygian/JNg
 Styron/Og
 Styx/Og
 Suarez/Og
+Subarctic/Og
 Subaru/OgS
+Subcontinent/Og
 Subsahara/Og
 Sucre/Og
 Sucrets/g
@@ -10478,6 +10490,7 @@ Uniroyal/g
 Unitarian/NgSJ
 Unitarianism/NOwSg
 Unitas/g
+Universe/Og
 Unix/ONS
 Unukalhai/g
 Upanishads/Ng
@@ -55181,16 +55194,3 @@ upwelling/gNS
 woodsorrel/gNS
 zebrafish/N09gS      # singular and plural, also has a plural in -s
 zooid/gNSJ
-Anaconda/Og
-Armistice/Og
-Bitcoin/Og
-Devil/Og
-Earth/Og
-Git/Og
-Gram/Og
-Hell/Og
-Scrum/Og
-Steel/Og
-Subarctic/Og
-Subcontinent/Og
-Universe/Og
