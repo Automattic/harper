@@ -1,4 +1,4 @@
-55200
+55213
 
 # Start of original dictionary import
 # combined with dialect spelling dictionary import.
@@ -16966,7 +16966,7 @@ catgut/Ng
 catharses/N9
 catharsis/Nm0g
 cathartic/JNSg
-cathedral/~JNOSg
+cathedral/~JNSg
 catheter/NSg
 catheterise/VdSG!_₹
 catheterize/VdSG
@@ -17839,7 +17839,7 @@ civilisational/J!_₹
 civilise/VGdS!_₹
 civilised/VjJU!_₹
 civility/~Nmgi
-civilization/~NOwSg
+civilization/~NwSg
 civilizational/J
 civilize/VGdS
 civilized/~JVjU
@@ -18211,7 +18211,7 @@ cochineal/NgJ
 cochlea/NSg
 cochleae/9
 cochlear/~J
-cock/~NOSgVdG
+cock/~NSgVdG
 cockade/NSg
 cockamamie/NJ
 cockatiel/NgS
@@ -21570,7 +21570,7 @@ dieter/~NgS
 dietetic/JS
 dietetics/Ng
 dietitian/NgS
-diff/~NOSVd>GJZ
+diff/~NSVd>GJZ
 differ/~VdGN
 difference/~N0wgVi
 differences/~N9V
@@ -29264,7 +29264,7 @@ hoydenish/J
 hp/~N
 ht/~N
 huarache/NSg
-hub/~NOSg
+hub/~NSg
 hubbub/NSgV
 hubby/NSgJ
 hubcap/NSg
@@ -31200,7 +31200,7 @@ jackfruit/NwSg      # tropical fruit
 jackhammer/NgSV
 jackknife/NgSVGd
 jackknives/9
-jackpot/~NOSgV
+jackpot/~NSgV
 jackrabbit/NgSV
 jackstraw/NgSJ
 jacquard/Ng
@@ -36682,7 +36682,7 @@ normalcy/Ng
 normalisation/Ngr!_₹
 normalise/VdSGrn!_₹
 normality/Ng
-normalization/~NOgr
+normalization/~Ngr
 normalize/VdSGrn
 normative/~JYN
 normie/NSg
@@ -39295,7 +39295,7 @@ pharyngeal/~JN
 pharynges/N9
 pharyngitis/Ng
 pharynx/~N0g
-phase/~NOSgVdG
+phase/~NSgVdG
 phaseout/NSg
 phaser/NgS
 phat/J
@@ -41682,7 +41682,7 @@ quantity/~NwSg
 quantization/~NgS
 quantize/VSdG
 quantum/~N0gJ
-quarantine/~NOSgVGd
+quarantine/~NSgVGd
 quark/~NgS
 quarrel/~NSgVGd>Z
 quarreler/Ng
@@ -47053,7 +47053,7 @@ spruceness/Ng
 sprung/~VJU
 spry/J>Y^
 spryness/Nmg
-spud/NOSgV
+spud/NSgV
 spudger/NgS
 spume/NSgVdG
 spumoni/Ng
@@ -55181,3 +55181,16 @@ upwelling/gNS
 woodsorrel/gNS
 zebrafish/N09gS      # singular and plural, also has a plural in -s
 zooid/gNSJ
+Anaconda/Og
+Armistice/Og
+Bitcoin/Og
+Devil/Og
+Earth/Og
+Git/Og
+Gram/Og
+Hell/Og
+Scrum/Og
+Steel/Og
+Subarctic/Og
+Subcontinent/Og
+Universe/Og
