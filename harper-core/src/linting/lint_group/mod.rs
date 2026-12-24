@@ -885,10 +885,6 @@ impl LintGroup {
         insert_expr_rule!(OpenCompounds);
         insert_expr_rule!(OpenTheLight);
         insert_struct_rule_with_dict!(OrthographicConsistency);
-        out.add(
-            "OrthographicConsistencySentenceCapitalization",
-            OrthographicConsistency::new_capitalizing_sentences(dictionary.clone()),
-        );
         insert_expr_rule!(OughtToBe);
         insert_expr_rule!(OutOfDate);
         insert_expr_rule!(OutOfOutsideTheBox);
@@ -1046,6 +1042,12 @@ impl LintGroup {
 
         // Uses Sentence rather than Chunk
         out.add("NoHarmNoFoul", NoHarmNoFoul::default());
+
+        // Uses Dictionary, and a constructor other than `new`
+        out.add(
+            "OrthographicConsistencySentenceCapitalization",
+            OrthographicConsistency::new_capitalizing_sentences(dictionary.clone()),
+        );
 
         // Uses Sentence rather than Chunk
         out.add("OutOfCuriosity", OutOfCuriosity::default());
