@@ -173,6 +173,12 @@
 					"default": false,
 					"description": "Skip linting link titles."
 				},
+				"harper.markdown.RegexMask": {
+					"scope": "resource",
+					"type": "string",
+					"default": "",
+					"description": "A regular expression. Text that matches it in Markdown documents is not linted, such as regions a tool generates between two marker comments."
+				},
 				"harper.maxFileLength": {
 					"scope": "resource",
 					"type": "number",

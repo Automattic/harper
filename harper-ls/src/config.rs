@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use anyhow::{Result, bail};
 use dirs::{config_dir, data_local_dir};
 use globset::{Glob, GlobSet};
-use harper_core::{Dialect, linting::FlatConfig, parsers::MarkdownOptions};
+use harper_core::{Dialect, RegexMasker, linting::FlatConfig, parsers::MarkdownOptions};
 use resolve_path::PathResolveExt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -74,6 +74,7 @@ pub struct Config {
     pub code_action_config: CodeActionConfig,
     pub isolate_english: bool,
     pub markdown_options: MarkdownOptions,
+    pub markdown_regex_mask: Option<String>,
     pub dialect: Dialect,
     /// Maximum length (in bytes) a file can have before it's skipped.
     /// Above this limit, the file will not be linted.
@@ -190,6 +191,21 @@ impl Config {
             base.markdown_options.ignore_link_title = serde_json::from_value(v.clone())?;
         }
 
+        if let Some(v) = value.get("markdown")
+            && let Some(v) = v.get("RegexMask")
+        {
+            let Some(regex) = v.as_str() else {
+                bail!("markdown.RegexMask must be a string.");
+            };
+
+            if !regex.is_empty() {
+                if RegexMasker::new(regex, true).is_none() {
+                    bail!("markdown.RegexMask is not a valid regular expression: {regex}");
+                }
+                base.markdown_regex_mask = Some(regex.to_owned());
+            }
+        }
+
         if let Some(v) = value.get("excludePatterns") {
             let Some(a) = v.as_array() else {
                 bail!("excludePatterns must be an array.");
@@ -233,6 +249,7 @@ impl Default for Config {
             code_action_config: CodeActionConfig::default(),
             isolate_english: false,
             markdown_options: MarkdownOptions::default(),
+            markdown_regex_mask: None,
             dialect: Dialect::American,
             max_file_length: 120_000,
             exclude_patterns: GlobSet::empty(),
@@ -260,6 +277,53 @@ mod tests {
         .unwrap();
 
         assert_eq!(config.diagnostic_delay_ms, 750);
+    }
+
+    #[test]
+    fn parses_markdown_regex_mask() {
+        let config = Config::from_lsp_config(
+            std::path::Path::new("."),
+            json!({
+                "harper-ls": {
+                    "markdown": {
+                        "RegexMask": "(?s)<!-- gen -->.*?<!-- /gen -->"
+                    }
+                }
+            }),
+        )
+        .unwrap();
+
+        assert_eq!(
+            config.markdown_regex_mask.as_deref(),
+            Some("(?s)<!-- gen -->.*?<!-- /gen -->")
+        );
+        assert!(
+            !config.markdown_options.ignore_link_title,
+            "IgnoreLinkTitle should keep its default value"
+        );
+    }
+
+    #[test]
+    fn defaults_markdown_regex_mask_to_none() {
+        assert!(Config::default().markdown_regex_mask.is_none());
+
+        let config = Config::from_lsp_config(
+            std::path::Path::new("."),
+            json!({ "harper-ls": { "markdown": { "RegexMask": "" } } }),
+        )
+        .unwrap();
+        assert!(config.markdown_regex_mask.is_none());
+    }
+
+    #[test]
+    fn rejects_invalid_markdown_regex_mask() {
+        for value in [json!("(unclosed"), json!(42)] {
+            let result = Config::from_lsp_config(
+                std::path::Path::new("."),
+                json!({ "harper-ls": { "markdown": { "RegexMask": value } } }),
+            );
+            assert!(result.is_err(), "{value} should be rejected");
+        }
     }
 
     #[test]
