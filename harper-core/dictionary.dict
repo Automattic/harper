@@ -4001,7 +4001,7 @@ Giovanni/Og
 Giraudoux/g
 Giselle/Og
 Gish/Og
-Git/Og
+Git/Og              # version control system, capitalized in its own documentation
 GitHub/Og
 Giuliani/Og
 Giuseppe/g
@@ -26978,7 +26978,7 @@ girth/N0wgSV
 girths/N9
 GIS/N # Geographic Information System
 gist/NgSV
-git/~NOgSV
+git/~NOgSV          # also the git command, an uncapitalized proper noun
 gite/NS
 give/~VG>SNZz
 giveaway/NgSJ
