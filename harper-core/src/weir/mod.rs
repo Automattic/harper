@@ -917,4 +917,59 @@ pub mod tests {
     fn does_not_panic(s: String) {
         let _ = WeirLinter::new(s.as_str());
     }
+
+    #[test]
+    fn negative_lookahead_succeeds_at_boundaries_where_bang_requires_tokens() {
+        let with_tilde = r#"
+            expr main foo~( bar)
+            let message "Replace `foo`."
+            let description "Matches `foo` when not followed by ` bar`, including at boundaries."
+            let kind "Miscellaneous"
+            let becomes "qux"
+            let strategy "Exact"
+
+            test "foo" "qux"
+            test "foo." "qux."
+            test "foo baz" "qux baz"
+
+            allows "foo bar"
+        "#;
+
+        let mut linter = WeirLinter::new(with_tilde).unwrap();
+        assert_passes_all(&mut linter);
+
+        let with_bang = r#"
+            expr main foo !bar
+            let message "Replace `foo`."
+            let description "Consuming negation requires a following token."
+            let kind "Miscellaneous"
+            let becomes "qux"
+            let strategy "Exact"
+
+            allows "foo"
+            allows "foo."
+            allows "foo bar"
+            test "foo baz" "qux"
+        "#;
+
+        let mut bang_linter = WeirLinter::new(with_bang).unwrap();
+        assert_passes_all(&mut bang_linter);
+    }
+
+    #[test]
+    fn negative_lookahead_does_not_consume_tokens() {
+        let source = r#"
+            expr main foo~bar baz
+            let message "Replace phrase."
+            let description "Verifies `~` leaves the cursor at the same token."
+            let kind "Miscellaneous"
+            let becomes "qux"
+            let strategy "Exact"
+
+            test "foo baz" "qux"
+        "#;
+
+        let mut linter = WeirLinter::new(source).unwrap();
+        assert_passes_all(&mut linter);
+    }
 }

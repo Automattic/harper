@@ -28,6 +28,7 @@ const ACRONYMS: &[(&str, &[&str], &str, Flag)] = &[
     ("FFT", &["Fast Fourier"], "transform", None),
     ("GOP", &["Grand Old"], "Party", None),
     ("GUI", &["graphical user"], "interface", None),
+    ("ISBN", &["International Standard Book"], "Number", None),
     ("LCD", &["liquid crystal"], "display", None),
     ("LLM", &["large language"], "model", None),
     ("PCB", &["printed circuit"], "board", None),
@@ -479,6 +480,19 @@ mod tests {
             &[
                 "In fact, the FFT does not have to process functions of equally spaced time samples",
                 "In fact, the Fast Fourier transform does not have to process functions of equally spaced time samples",
+            ],
+            &[],
+        );
+    }
+
+    #[test]
+    fn correct_isbn_number() {
+        assert_good_and_bad_suggestions(
+            "Click on any one of them and you can see its ISBN number, how many libraries have copies of it, and whether you can find it on Anna's Archive.",
+            RedundantAcronyms::default(),
+            &[
+                "Click on any one of them and you can see its ISBN, how many libraries have copies of it, and whether you can find it on Anna's Archive.",
+                "Click on any one of them and you can see its International Standard Book Number, how many libraries have copies of it, and whether you can find it on Anna's Archive.",
             ],
             &[],
         );
