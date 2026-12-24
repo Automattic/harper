@@ -1,7 +1,8 @@
 use crate::{
-    CharStringExt, Lint, Token,
+    CharStringExt, IrregularNouns, Lint, Token,
     expr::{Expr, SequenceExpr},
     linting::{ExprLinter, LintKind, Suggestion, expr_linter::Chunk},
+    regular_nouns,
     spell::Dictionary,
 };
 
@@ -12,6 +13,7 @@ pub struct OneOfTheSingular<D: Dictionary + 'static> {
 
 pub trait SeqExprExt {
     fn then_my_noun_or_adjective(self) -> Self;
+    fn then_advs_then_adj_or_nouns(self) -> Self;
 }
 
 impl SeqExprExt for SequenceExpr {
@@ -30,20 +32,32 @@ impl SeqExprExt for SequenceExpr {
                     ])
         })
     }
+
+    fn then_advs_then_adj_or_nouns(self) -> Self {
+        let advs =
+            SequenceExpr::default().then_zero_or_more_spaced(SequenceExpr::default().then_adverb());
+
+        // adjectives and nouns can both be modifiers
+        let adj_or_nouns = SequenceExpr::default()
+            .then_zero_or_more_spaced(SequenceExpr::default().then_my_noun_or_adjective());
+
+        self.then(SequenceExpr::optional(advs.t_ws()).then(adj_or_nouns))
+    }
 }
 
 impl<D: Dictionary + 'static> OneOfTheSingular<D> {
     pub fn new(dict: D) -> Self {
-        let advs =
-            SequenceExpr::default().then_zero_or_more_spaced(SequenceExpr::default().then_adverb());
-
-        let adj_or_nouns = SequenceExpr::default()
-            .then_zero_or_more_spaced(SequenceExpr::default().then_my_noun_or_adjective());
+        let extra_coord = SequenceExpr::default()
+            .t_ws()
+            .then(SequenceExpr::word_set(["and", "or"]))
+            .t_ws()
+            .then_advs_then_adj_or_nouns();
 
         Self {
             expr: SequenceExpr::word_seq(&["one", "of", "the"])
                 .t_ws()
-                .then(SequenceExpr::optional(advs.t_ws()).then(adj_or_nouns)),
+                .then_advs_then_adj_or_nouns()
+                .then(SequenceExpr::optional(extra_coord)),
             dict,
         }
     }
@@ -70,7 +84,7 @@ impl<D: Dictionary + 'static> ExprLinter for OneOfTheSingular<D> {
         {
             return None;
         }
-        // If any token is a singular noun that's not also a plural noun, don't continue.
+        // If any token is a plural noun that's not also a singular noun, don't continue.
         if toks
             .iter()
             .any(|t| t.kind.is_plural_noun() && !t.kind.is_singular_noun())
@@ -85,53 +99,22 @@ impl<D: Dictionary + 'static> ExprLinter for OneOfTheSingular<D> {
         }
         let nounspan = nountok.span;
         let singular = nounspan.get_content(src);
-        let mut plural_s = singular.to_vec();
-        let mut plural_es = singular.to_vec();
-        plural_s.push('s');
-        plural_es.extend(['e', 's']);
 
-        let mut suggestions = vec![];
+        let mut plurals = regular_nouns::get_plurals(&self.dict, singular);
 
-        if self
-            .dict
-            .get_word_metadata(&plural_s)
-            .is_some_and(|m| m.is_plural_noun())
+        if let Some(irregular_plural) =
+            IrregularNouns::curated().get_plural_for_singular_chars(singular)
         {
-            suggestions.push(Suggestion::replace_with_match_case(plural_s, singular));
-        }
-        if self
-            .dict
-            .get_word_metadata(&plural_es)
-            .is_some_and(|m| m.is_plural_noun())
-        {
-            suggestions.push(Suggestion::replace_with_match_case(plural_es, singular));
-        }
-
-        if singular.ends_with_ignore_ascii_case_chars(&['y']) {
-            // Handle words ending in 'y' -> 'ies' (e.g., "city" -> "cities")
-            let mut plural_ies = singular[..singular.len() - 1].to_vec();
-            plural_ies.extend(['i', 'e', 's']);
-            if self
-                .dict
-                .get_word_metadata(&plural_ies)
-                .is_some_and(|m| m.is_plural_noun())
-            {
-                suggestions.push(Suggestion::replace_with_match_case(plural_ies, singular));
+            let irregular_chars: Vec<char> = irregular_plural.chars().collect();
+            if !plurals.iter().any(|p| p.eq_ch_lenient(&irregular_chars)) {
+                plurals.push(irregular_chars);
             }
         }
 
-        if singular.ends_with_ignore_ascii_case_chars(&['f', 'e']) {
-            // Handle words ending in 'fe' -> 'ves' (e.g., "wife" -> "wives")
-            let mut plural_ves = singular[..singular.len() - 2].to_vec();
-            plural_ves.extend(['v', 'e', 's']);
-            if self
-                .dict
-                .get_word_metadata(&plural_ves)
-                .is_some_and(|m| m.is_plural_noun())
-            {
-                suggestions.push(Suggestion::replace_with_match_case(plural_ves, singular));
-            }
-        }
+        let suggestions: Vec<Suggestion> = plurals
+            .into_iter()
+            .map(|plural| Suggestion::replace_with_match_case(plural, singular))
+            .collect();
 
         Some(Lint {
             span: nounspan,
@@ -150,8 +133,12 @@ impl<D: Dictionary + 'static> ExprLinter for OneOfTheSingular<D> {
 #[cfg(test)]
 mod tests {
     use super::OneOfTheSingular;
-    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
-    use crate::spell::FstDictionary;
+    use crate::{
+        linting::tests::{assert_no_lints, assert_suggestion_result},
+        spell::FstDictionary,
+    };
+
+    // Contrived tests
 
     #[test]
     fn fix_one_of_the_noun() {
@@ -188,6 +175,64 @@ mod tests {
             "one of the really incredibly big red rubber balls",
         );
     }
+
+    // Contrived tests with coordinating conjunctions
+
+    #[test]
+    fn adj_c_adj_n() {
+        assert_suggestion_result(
+            "one of the big and heavy thing",
+            OneOfTheSingular::new(FstDictionary::curated()),
+            "one of the big and heavy things",
+        );
+    }
+
+    #[test]
+    fn adj_c_adj_n_n() {
+        assert_suggestion_result(
+            "one of the dark and empty car park",
+            OneOfTheSingular::new(FstDictionary::curated()),
+            "one of the dark and empty car parks",
+        );
+    }
+
+    #[test]
+    fn adv_adj_c_adj_n() {
+        assert_suggestion_result(
+            "one of the very big and heavy thing",
+            OneOfTheSingular::new(FstDictionary::curated()),
+            "one of the very big and heavy things",
+        );
+    }
+
+    #[test]
+    fn adj_c_adv_adj_n() {
+        assert_suggestion_result(
+            "one of the big and very heavy thing",
+            OneOfTheSingular::new(FstDictionary::curated()),
+            "one of the big and very heavy things",
+        );
+    }
+
+    #[test]
+    fn adv_adj_c_adv_adj_n() {
+        assert_suggestion_result(
+            "one of the very big and very heavy thing",
+            OneOfTheSingular::new(FstDictionary::curated()),
+            "one of the very big and very heavy things",
+        );
+    }
+
+    #[test]
+    fn adv_adj_c_adv_adj_n_n() {
+        assert_suggestion_result(
+            "one of the very dark and very empty car park",
+            OneOfTheSingular::new(FstDictionary::curated()),
+            "one of the very dark and very empty car parks",
+        );
+    }
+
+    // Real-world tests
 
     #[test]
     fn fix_one_of_the_best_tutorial() {
@@ -308,6 +353,24 @@ mod tests {
         assert_no_lints(
             "One of the former has to stay behind to lock up, so let them go first.",
             OneOfTheSingular::new(FstDictionary::curated()),
+        );
+    }
+
+    #[test]
+    fn fix_one_of_the_frontman() {
+        assert_suggestion_result(
+            "One of the frontman",
+            OneOfTheSingular::new(FstDictionary::curated()),
+            "One of the frontmen",
+        );
+    }
+
+    #[test]
+    fn fix_one_of_the_frontman_real_world_sentence() {
+        assert_suggestion_result(
+            "Anthony Kedis, one of the most famous and successful frontman of all time.",
+            OneOfTheSingular::new(FstDictionary::curated()),
+            "Anthony Kedis, one of the most famous and successful frontmen of all time.",
         );
     }
 }

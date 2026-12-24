@@ -13,7 +13,7 @@ Instead, Harper runs its grammar checking engine directly _inside Obsidian_.
 That means your data doesn't go anywhere you don't want it to.
 Your Obsidian vault should be just what you expect: locked down and private.
 
-![A screenshot of Obsidian with Harper installed](/images/obsidian_screenshot.webp)
+![A screenshot of Obsidian with Harper installed](../images/obsidian_screenshot.webp)
 
 Unlike other offerings (like Grammarly) Harper also explicitly ignores the contents of code fences and inline code blocks.
 Since it runs entirely on-device, Harper also ends up being noticeably faster than alternatives, partly because there is no network latency.

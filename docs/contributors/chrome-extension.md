@@ -11,7 +11,7 @@ At a high level, there are just three components: the content script, the option
 At the moment, this document is also in its infancy.
 It is incomplete, and we would _really appreciate_ contributions to make it better.
 
-![The Chrome extension's high-level architecture.](/images/chrome_extension_diagram.png)
+![The Chrome extension's high-level architecture.](../images/chrome_extension_diagram.png)
 
 ## The Content Script
 
@@ -28,7 +28,7 @@ Instead, it submits requests to the background worker to do so, since instantiat
 
 ## Popup Page
 
-![The Chrome extension's popup page](/images/chrome_extension_popup.png)
+![The Chrome extension's popup page](../images/chrome_extension_popup.png)
 
 At the moment, the popup page has just one functional button that toggles Harper on the current domain.
 Again, it doesn't interact with local storage itself to do this.
@@ -36,7 +36,7 @@ Rather, it initiated requests to the background worker, which then interfaces wi
 
 ## Options Page
 
-![The Chrome extension's popup page](/images/chrome_extension_options.png)
+![The Chrome extension's popup page](../images/chrome_extension_options.png)
 
 Similar to the popup page, the options page initiates requests to the background worker to change the extensions configuration.
 It has settings for:

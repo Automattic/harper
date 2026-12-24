@@ -1,0 +1,13 @@
+expr main <(death kneel), kneel>
+
+let message "Did you mean `death knell`?"
+let description "Corrects `death kneel` to `death knell`."
+let kind "Typo"
+let becomes "knell"
+
+test "Bing dropping DDG in 2020 or 2021 would be a death kneel for them for US search results." "Bing dropping DDG in 2020 or 2021 would be a death knell for them for US search results."
+test "That probably would be the death kneel of civilization." "That probably would be the death knell of civilization."
+test "In early stage startups this is a death kneel." "In early stage startups this is a death knell."
+test "This also gives MS a nice off-ramp to drop the death kneel on the OEMs." "This also gives MS a nice off-ramp to drop the death knell on the OEMs."
+test "I disagree that the Auspicious Affair was the death kneel of the Janissaries." "I disagree that the Auspicious Affair was the death knell of the Janissaries."
+test "Using GPL code in your code is the death kneel, because RMS doesn't want your money he wants to ruin your software business." "Using GPL code in your code is the death knell, because RMS doesn't want your money he wants to ruin your software business."

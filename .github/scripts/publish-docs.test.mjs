@@ -28,7 +28,7 @@ test('collect gathers the docs, the files they show, the rules and the API refer
 		'docs/notes.txt': 'not published',
 		'src/linter.ts': 'export {};\n',
 		'src/unrelated.ts': 'not published',
-		'ref/index.html': '<html></html>',
+		'ref/harper.js.linter.md': '## Linter interface\n',
 		'ref/notes.txt': 'not published',
 	});
 
@@ -38,7 +38,7 @@ test('collect gathers the docs, the files they show, the rules and the API refer
 		'docs/about.md',
 		'docs/guides/first.md',
 		'docs/sidebar.json',
-		'generated/reference/index.html',
+		'generated/reference/harper.js.linter.md',
 		'generated/rules.json',
 		'src/linter.ts',
 	]);
@@ -52,7 +52,7 @@ test('a page cannot pull in a file from outside the repository or from .git', as
 		'docs/about.md':
 			'```txt file=../outside.txt\n```\n\n```txt file=.git/config\n```\n\n```txt file=missing.txt\n```\n',
 		'.git/config': 'token',
-		'ref/index.html': '',
+		'ref/index.md': '',
 	});
 
 	writeFileSync(path.join(root, '../outside.txt'), 'outside');
@@ -61,7 +61,7 @@ test('a page cannot pull in a file from outside the repository or from .git', as
 
 	assert.deepEqual(Object.keys(files).sort(), [
 		'docs/about.md',
-		'generated/reference/index.html',
+		'generated/reference/index.md',
 		'generated/rules.json',
 	]);
 });

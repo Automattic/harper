@@ -22,7 +22,7 @@ impl Default for ToTooAdjectiveEnd {
             .then_kind_is_but_is_not_except(
                 TokenKind::is_adjective,
                 TokenKind::is_verb,
-                &["standard", "only"],
+                &["standard", "only", "medium"],
             )
             .then_optional_whitespace()
             .then_optional(SequenceExpr::any_word())

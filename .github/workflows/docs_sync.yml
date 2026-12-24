@@ -2,25 +2,29 @@ name: Docs
 
 # Sends the documentation in `docs/` to the website, which turns it into pages.
 #
+# The website shows the docs of the latest release, so this publishes when a release goes
+# public, with the docs as they are at the release's tag.
+#
 # The website checks who is publishing with the OpenID Connect token GitHub issues to
-# this run. It accepts a token only from this file, on `master`, in this repository.
-# Renaming this file or the branch stops publishing until the site is told the new name
-# (`plugins/harper-docs` in wpcomvip/harper-wp).
+# this run. It accepts a token only from this file, at a release tag such as `v1.2.3`, in
+# this repository. Renaming this file or changing how releases are tagged stops publishing
+# until the site is told (`plugins/harper-docs` in wpcomvip/harper-wp).
 
 on:
-  push:
-    branches: ["master"]
+  release:
+    types: [published]
   pull_request:
     branches: ["master"]
     # Pull requests only exercise the script. Nothing is published from them.
     paths:
       - ".github/workflows/docs_sync.yml"
       - ".github/scripts/publish-docs*"
+  # To publish a release's docs again, choose its tag under "Use workflow from".
   workflow_dispatch:
 
 # One run per pull request, and publishes to the site one at a time and in order.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || 'publish' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -78,9 +82,9 @@ jobs:
   publish:
     name: Publish to the website
     needs: collect
-    # Never for pull requests: those runs only exercise the script.
+    # Only from a release tag, and not for a pre-release. Every other run only exercises the script.
     # Skipped until the repository variable DOCS_SITE_URL says where the website is.
-    if: github.event_name != 'pull_request' && vars.DOCS_SITE_URL != ''
+    if: startsWith(github.ref, 'refs/tags/v') && !github.event.release.prerelease && vars.DOCS_SITE_URL != ''
     runs-on: ubuntu-latest
     permissions:
       contents: read # To check out the publish script.

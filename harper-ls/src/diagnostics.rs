@@ -94,24 +94,25 @@ pub fn lint_to_code_actions<'a>(
 
     if lint.lint_kind.is_spelling() {
         let orig = lint.get_str(source);
+        let uri = uri.to_string();
 
-        results.push(CodeActionOrCommand::Command(Command::new(
-            format!("Add \"{orig}\" to the user dictionary."),
-            "HarperAddToUserDict".to_string(),
-            Some(vec![orig.clone().into(), uri.to_string().into()]),
-        )));
-
-        results.push(CodeActionOrCommand::Command(Command::new(
-            format!("Add \"{orig}\" to the workspace dictionary."),
-            "HarperAddToWSDict".to_string(),
-            Some(vec![orig.clone().into(), uri.to_string().into()]),
-        )));
-
-        results.push(CodeActionOrCommand::Command(Command::new(
-            format!("Add \"{orig}\" to the file dictionary."),
-            "HarperAddToFileDict".to_string(),
-            Some(vec![orig.into(), uri.to_string().into()]),
-        )));
+        for (scope, command) in [
+            ("user", "HarperAddToUserDict"),
+            ("workspace", "HarperAddToWSDict"),
+            ("file", "HarperAddToFileDict"),
+        ] {
+            let title = format!("Add \"{orig}\" to the {scope} dictionary.");
+            results.push(CodeActionOrCommand::CodeAction(CodeAction {
+                title: title.clone(),
+                kind: Some(CodeActionKind::QUICKFIX),
+                command: Some(Command::new(
+                    title,
+                    command.to_string(),
+                    Some(vec![orig.clone().into(), uri.clone().into()]),
+                )),
+                ..CodeAction::default()
+            }));
+        }
     }
 
     if config.force_stable {
@@ -146,7 +147,7 @@ fn lint_to_diagnostic(
 mod tests {
     use harper_core::linting::{Lint, LintKind, Suggestion};
     use harper_core::{Document, Span};
-    use tower_lsp_server::lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand};
+    use tower_lsp_server::lsp_types::{CodeAction, CodeActionKind, CodeActionOrCommand, Uri};
 
     use super::lint_to_code_actions;
     use crate::config::CodeActionConfig;
@@ -233,20 +234,23 @@ mod tests {
         });
         assert!(ignore.is_some());
 
-        let dictionary_commands = actions
-            .iter()
+        let dictionary_actions: Vec<&CodeAction> = quick_fixes(&actions)
+            .into_iter()
             .filter(|action| {
-                matches!(
-                    action,
-                    CodeActionOrCommand::Command(command)
-                        if command.command.starts_with("HarperAddTo")
-                            && command.title.contains("dictionary")
-                )
+                action
+                    .command
+                    .as_ref()
+                    .is_some_and(|command| command.command.starts_with("HarperAddTo"))
             })
-            .count();
-        assert_eq!(dictionary_commands, 3);
+            .collect();
+        assert_eq!(dictionary_actions.len(), 3);
+        assert!(
+            dictionary_actions
+                .iter()
+                .all(|action| action.is_preferred.is_none())
+        );
 
-        // Commands have no preferred flag. The only preferred entry is the quick fix.
+        // The only preferred entry is the suggestion's quick fix.
         let preferred = quick_fixes(&actions)
             .into_iter()
             .filter(|action| action.is_preferred == Some(true))
@@ -263,5 +267,39 @@ mod tests {
         assert_eq!(preferred_marks(&normal), vec![Some(true), None]);
         // `force_stable` reverses action order. The preferred flag moves with the fix.
         assert_eq!(preferred_marks(&stable), vec![None, Some(true)]);
+    }
+
+    #[test]
+    fn spelling_lint_offers_all_dictionary_quick_fixes() {
+        let word = "mispelt";
+        let document = Document::new_markdown_default_curated(word);
+        let uri: Uri = "file:///example.md".parse().unwrap();
+        let lint = Lint {
+            span: Span::new(0, word.len()),
+            lint_kind: LintKind::Spelling,
+            ..Lint::default()
+        };
+
+        let actions = lint_to_code_actions(&lint, &uri, &document, &CodeActionConfig::default());
+        let quick_fixes: Vec<_> = actions
+            .into_iter()
+            .filter_map(|action| match action {
+                CodeActionOrCommand::CodeAction(action)
+                    if action.kind == Some(CodeActionKind::QUICKFIX) =>
+                {
+                    action.command.map(|command| command.command)
+                }
+                _ => None,
+            })
+            .collect();
+
+        assert_eq!(
+            quick_fixes,
+            [
+                "HarperAddToUserDict",
+                "HarperAddToWSDict",
+                "HarperAddToFileDict"
+            ]
+        );
     }
 }

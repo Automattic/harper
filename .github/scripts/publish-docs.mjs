@@ -11,7 +11,7 @@
  *   docs/**                     The Markdown pages and docs/sidebar.json, as they are.
  *   <any path>                  Files that a page shows with a code fence labelled file=<path>.
  *   generated/rules.json        Every rule's description and default, asked of harper.js.
- *   generated/reference/*.html  The harper.js API reference that docs.sh writes.
+ *   generated/reference/*.md    The harper.js API reference, as API Documenter writes it.
  *
  * `collect` needs harper.js built (`just build-harperjs`). `publish` needs nothing but Node,
  * so the job that holds a publishing token installs no dependencies.
@@ -30,7 +30,7 @@ import {
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const REFERENCE_DIR = 'packages/web/static/docs/harperjs/ref';
+const REFERENCE_DIR = 'packages/harper.js/markdown';
 const MAX_FILE_BYTES = 1024 * 1024;
 const MAX_BATCH_BYTES = 400_000;
 const MAX_BATCH_FILES = 40;
@@ -41,7 +41,7 @@ const MAX_BATCH_FILES = 40;
  * @param {string} repo The repository root.
  * @param {object} [options]
  * @param {() => Promise<object>} [options.rules] Returns the rule descriptions and defaults.
- * @param {string} [options.referenceDir] Where docs.sh wrote the API reference.
+ * @param {string} [options.referenceDir] Where docs.sh had API Documenter write the API reference.
  * @returns {Promise<Record<string, string>>}
  */
 export async function collect(repo, options = {}) {
@@ -77,7 +77,7 @@ export async function collect(repo, options = {}) {
 	}
 
 	for (const file of readdirSync(referenceDir).sort()) {
-		if (file.endsWith('.html')) {
+		if (file.endsWith('.md')) {
 			files[`generated/reference/${file}`] = readFileSync(path.join(referenceDir, file), 'utf8');
 		}
 	}
