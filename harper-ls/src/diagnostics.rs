@@ -202,7 +202,8 @@ mod tests {
         let fixes = quick_fixes(&actions);
 
         assert_eq!(fixes.len(), 1);
-        assert_eq!(fixes[0].is_preferred, Some(true));
+        let fix = serde_json::to_value(fixes[0]).unwrap();
+        assert_eq!(fix["isPreferred"], true);
         assert_eq!(fixes[0].kind, Some(CodeActionKind::QUICKFIX));
         assert!(fixes[0].edit.is_some());
     }
@@ -256,6 +257,20 @@ mod tests {
             .filter(|action| action.is_preferred == Some(true))
             .count();
         assert_eq!(preferred, 1);
+    }
+
+    #[test]
+    fn spelling_lint_without_suggestions_omits_preference_in_lsp_response() {
+        let actions = code_actions(vec![], LintKind::Spelling, false);
+        let response = serde_json::to_value(actions).unwrap();
+        let actions = response.as_array().unwrap();
+
+        assert_eq!(actions.len(), 4);
+        assert!(
+            actions
+                .iter()
+                .all(|action| action.get("isPreferred").is_none())
+        );
     }
 
     #[test]
