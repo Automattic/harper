@@ -104,6 +104,14 @@ export default interface Linter {
 	/** Produce a context-sensitive hash that represents a lint.  */
 	contextHash(source: string, lint: Lint): Promise<bigint>;
 
+	/**
+	 * Compute the same hashes as `contextHash`, parsing once per lint language.
+	 * Pass the exact source text that produced the lints.
+	 * Each input entry has a corresponding hash in the same position, including duplicates.
+	 * The supplied lints remain usable after the call.
+	 */
+	contextHashes?(source: string, lints: readonly Lint[]): Promise<bigint[]>;
+
 	/** Clear records of all previously ignored lints. */
 	clearIgnoredLints(): Promise<void>;
 
