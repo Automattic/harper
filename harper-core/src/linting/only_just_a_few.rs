@@ -38,7 +38,7 @@ impl ExprLinter for OnlyJustAFew {
     ) -> Option<Lint> {
         // `the only few`, `my only few` and `not only few` are grammatical.
         if preceded_by_word(ctx, |wt| {
-            wt.span.get_content(src).eq_any_ignore_ascii_case_str(&[
+            wt.get_ch(src).eq_any_ignore_ascii_case_str(&[
                 "the", "a", "an", "this", "that", "these", "those", "my", "your", "his", "her",
                 "its", "our", "their", "not",
             ])
@@ -49,13 +49,9 @@ impl ExprLinter for OnlyJustAFew {
         // `only few` stands alone as a pronoun with a verb after it: `only few are chosen`,
         // `which only few have noticed`. Adding `a` there flips "scarcely any" to "some".
         // `few and far between` is an idiom. Neither has a `just few` counterpart in corpora.
-        if toks[0]
-            .span
-            .get_content(src)
-            .eq_any_ignore_ascii_case_str(&["only"])
-        {
+        if toks[0].get_ch(src).eq_str("only") {
             if followed_by_word(ctx, |wt| {
-                wt.span.get_content(src).eq_any_ignore_ascii_case_str(&[
+                wt.get_ch(src).eq_any_ignore_ascii_case_str(&[
                     "are", "were", "have", "had", "do", "did", "can", "could", "will", "would",
                     "may", "might", "must", "should",
                 ])
@@ -66,14 +62,8 @@ impl ExprLinter for OnlyJustAFew {
             if let Some((_, [ws, and, ws2, far, ..])) = ctx
                 && ws.kind.is_whitespace()
                 && ws2.kind.is_whitespace()
-                && and
-                    .span
-                    .get_content(src)
-                    .eq_any_ignore_ascii_case_str(&["and"])
-                && far
-                    .span
-                    .get_content(src)
-                    .eq_any_ignore_ascii_case_str(&["far"])
+                && and.get_ch(src).eq_str("and")
+                && far.get_ch(src).eq_str("far")
             {
                 return None;
             }
