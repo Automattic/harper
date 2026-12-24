@@ -107,7 +107,7 @@ impl ExprLinter for SingleBe {
         }
 
         let progressive_like = |tok: &Token| {
-            be_forms(tok).map_or(false, |forms| {
+            be_forms(tok).is_some_and(|forms| {
                 forms.intersects(VerbFormFlags::PROGRESSIVE | VerbFormFlags::PAST_PARTICIPLE)
             })
         };
