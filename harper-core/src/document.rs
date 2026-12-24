@@ -327,7 +327,6 @@ impl Document {
         }
 
         self.tokens
-            .as_slice()
             .split(|t| !(is_np_member(t) || t.kind.is_whitespace()))
             .filter_map(|s| {
                 let s = trim(s);
@@ -531,7 +530,7 @@ impl Document {
 
     fn uncached_dotted_truncation_expr() -> Lrc<FirstMatchOf> {
         Lrc::new(FirstMatchOf::new(vec![
-            Box::new(SequenceExpr::word_set(&["esp", "etc", "vs"]).then_period()),
+            Box::new(SequenceExpr::word_set(["esp", "etc", "vs"]).then_period()),
             Box::new(
                 SequenceExpr::aco("et")
                     .then_whitespace()

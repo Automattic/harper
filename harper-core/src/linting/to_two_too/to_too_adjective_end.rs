@@ -1,3 +1,5 @@
+use harper_brill::UPOS;
+
 use crate::{
     Token, TokenKind,
     char_string::CharStringExt,
@@ -20,7 +22,7 @@ impl Default for ToTooAdjectiveEnd {
             .then_kind_is_but_is_not_except(
                 TokenKind::is_adjective,
                 TokenKind::is_verb,
-                &["standard", "only"],
+                &["standard", "only", "medium"],
             )
             .then_optional_whitespace()
             .then_optional(SequenceExpr::any_word())
@@ -54,6 +56,7 @@ impl ExprLinter for ToTooAdjectiveEnd {
         if idx >= tokens.len()
             || !tokens[idx].kind.is_adjective()
             || !tokens[idx].kind.is_positive_adjective()
+            || !tokens[idx].kind.is_upos(UPOS::ADJ)
         {
             return None;
         }

@@ -7,8 +7,9 @@ soft-clean:
   #!/usr/bin/env bash
   set -eo pipefail
 
-  # Clean target + all harper-* directories as they all have a rust backend and build into target
+  # Clean both the root workspace and standalone Desktop build artifacts.
   cargo clean
+  (cd "{{justfile_directory()}}/harper-desktop/src-tauri" && cargo clean)
 
   # Handle packages/*
 
@@ -21,7 +22,7 @@ soft-clean:
   rm -rf "{{justfile_directory()}}"/packages/lint-framework/{dist}
   rm -rf "{{justfile_directory()}}"/packages/obsidian-plugin/{harper-obsidian-plugin.zip,main.js}
   rm -rf "{{justfile_directory()}}"/packages/vscode-plugin/{.vscode-test,bin,build}
-  rm -rf "{{justfile_directory()}}"/packages/web/{.svelte-kit,.sveltepress,build}
+  rm -rf "{{justfile_directory()}}"/packages/weir-studio/build
   rm -rf "{{justfile_directory()}}"/packages/wordpress-plugin/{build,harper.zip}
   rm -rf "{{justfile_directory()}}"/harper-desktop/{.svelte-kit,build,package}
   rm -rf "{{justfile_directory()}}"/harper-wasm/pkg
@@ -40,6 +41,7 @@ hard-clean: soft-clean
 alias fmt := format
 format:
   cargo fmt
+  cd "{{justfile_directory()}}/harper-desktop/src-tauri" && cargo fmt
   pnpm format
 
 # Build the shared component library
@@ -59,6 +61,15 @@ build-harper-editor: build-lint-framework build-components
   cd "{{justfile_directory()}}/packages/harper-editor"
   pnpm install --engine-strict=false
   pnpm build
+
+# Build the editor as plain files a web page can load, engine included
+build-editor-embed: build-lint-framework build-components
+  #!/usr/bin/env bash
+  set -eo pipefail
+
+  cd "{{justfile_directory()}}/packages/harper-editor"
+  pnpm install --engine-strict=false
+  pnpm build:embed
 
 # Build the WebAssembly module
 build-wasm:
@@ -108,7 +119,7 @@ test-harperjs: build-harperjs
 
   pnpm install
   cd "{{justfile_directory()}}/packages/harper.js"
-  pnpm playwright install
+  pnpm playwright install chromium firefox
   pnpm test
 
   # Test runnable examples
@@ -121,7 +132,7 @@ test-obsidian: build-obsidian
 
   pnpm install
   cd "{{justfile_directory()}}/packages/obsidian-plugin"
-  pnpm playwright install
+  pnpm playwright install chromium
   pnpm test
 
 alias dev-wordpress := dev-wp
@@ -146,23 +157,23 @@ build-wp: build-harperjs
   pnpm build
   pnpm plugin-zip
 
-# Compile the website's dependencies and start a development server. Note that if you make changes to `harper-wasm`, you will have to re-run this command.
-dev-web: build-harperjs build-lint-framework build-components build-harper-editor
+# Compile Weir Studio's dependencies and start a development server. Note that if you make changes to `harper-wasm`, you will have to re-run this command.
+dev-weir-studio: build-harperjs build-components
   #!/usr/bin/env bash
   set -eo pipefail
 
-  cd "{{justfile_directory()}}/packages/web"
+  cd "{{justfile_directory()}}/packages/weir-studio"
   pnpm install
   pnpm dev
 
-# Build the Harper website.
-build-web: build-harperjs build-lint-framework build-components build-harper-editor
+# Build Weir Studio as plain files a web page can load, engine included
+build-weir-studio-embed: build-harperjs build-components
   #!/usr/bin/env bash
   set -eo pipefail
 
-  cd "{{justfile_directory()}}/packages/web"
-  pnpm install
-  ENABLE_ADMIN_ROUTES=false pnpm build
+  cd "{{justfile_directory()}}/packages/weir-studio"
+  pnpm install --engine-strict=false
+  pnpm build
 
 # Start a development server for Harper Desktop.
 dev-desktop: build-harperjs build-lint-framework build-components build-harper-editor
@@ -178,7 +189,8 @@ dev-desktop-highlighter:
   #!/usr/bin/env bash
   set -eo pipefail
 
-  cargo run -p harper-desktop -- highlighter
+  cd "{{justfile_directory()}}/harper-desktop/src-tauri"
+  cargo run -- highlighter
 
 # Check Harper Desktop frontend and Rust targets.
 check-desktop: build-harperjs build-lint-framework build-components build-harper-editor
@@ -188,9 +200,16 @@ check-desktop: build-harperjs build-lint-framework build-components build-harper
   cd "{{justfile_directory()}}/harper-desktop"
   pnpm install
   pnpm check
+  just check-desktop-rust
 
-  cd "{{justfile_directory()}}"
-  cargo check -p harper-desktop --all-targets
+# Check formatting and lint all standalone Desktop Rust targets.
+check-desktop-rust:
+  #!/usr/bin/env bash
+  set -eo pipefail
+
+  cd "{{justfile_directory()}}/harper-desktop/src-tauri"
+  cargo fmt -- --check
+  cargo clippy --all-targets -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
 
 # Build Harper Desktop Linux bundles.
 build-desktop-linux: build-harperjs build-lint-framework build-components build-harper-editor
@@ -200,6 +219,30 @@ build-desktop-linux: build-harperjs build-lint-framework build-components build-
   cd "{{justfile_directory()}}/harper-desktop"
   pnpm install
   pnpm tauri build -b deb,rpm,appimage
+
+# Build Harper Desktop Windows bundles.
+build-desktop-windows: build-harperjs build-lint-framework build-components build-harper-editor
+  #!/usr/bin/env bash
+  set -eo pipefail
+
+  rustup target add x86_64-pc-windows-msvc
+
+  cd "{{justfile_directory()}}/harper-desktop"
+  pnpm install
+  pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc -b nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+# Build native Windows bundles using a CI-generated Azure signing config.
+build-desktop-windows-signed signing_config: build-harperjs build-lint-framework build-components build-harper-editor
+  #!/usr/bin/env bash
+  set -eo pipefail
+
+  cd "{{justfile_directory()}}/harper-desktop"
+  pnpm install
+  pnpm tauri build --target x86_64-pc-windows-msvc -b nsis --config {{quote(signing_config)}}
+
+# Test desktop signing and release scripts without CI credentials.
+test-desktop-release:
+  node --test .buildkite/commands/*.test.cjs
 
 # Build Harper Desktop for Apple Silicon only — faster than the universal recipe below.
 build-desktop-macos-arm64: build-harperjs build-lint-framework build-components build-harper-editor
@@ -296,7 +339,7 @@ test-chrome-plugin: build-chrome-plugin
 
   pnpm install
   cd "{{justfile_directory()}}/packages/chrome-plugin"
-  pnpm playwright install
+  pnpm playwright install chromium
 
   # For environments without displays like CI servers or containers
   if [[ "$(uname)" == "Linux" ]]; then
@@ -315,15 +358,12 @@ test-firefox-plugin: build-firefox-plugin
 
   pnpm install
   cd "{{justfile_directory()}}/packages/chrome-plugin"
-  pnpm playwright install
+  pnpm playwright install firefox
 
-  # For environments without displays like CI servers or containers
-  if [[ "$(uname)" == "Linux" ]]; then
-    env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 \
-    xvfb-run --auto-servernum pnpm test --project firefox 
-  else
-    pnpm test --project firefox 
-  fi
+  # Run Firefox headless: `pnpm test` passes `--headed`, which Chromium needs for extensions
+  # but Firefox doesn't. On a virtual display every headed window opens in the same place,
+  # and Firefox stops drawing frames for windows that are covered, which stalls the tests.
+  pnpm exec playwright test --project firefox
 
 # Run VSCode plugin unit and integration tests.
 alias test-vscode-extension := test-vscode
@@ -442,26 +482,41 @@ check-rust: audit-dictionary
   cargo clippy -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
 
   cargo hack check --each-feature
+  just check-desktop-rust
 
 # Perform format and type checking.
 check: check-rust check-js
 
-check-js: build-harperjs build-lint-framework build-components build-harper-editor build-web
+check-js: build-harperjs build-lint-framework build-components build-harper-editor
   #!/usr/bin/env bash
   set -eo pipefail
 
   pnpm install
   pnpm check
 
-  # Needed because Svelte has special linters
-  cd "{{justfile_directory()}}/packages/web"
-  ENABLE_ADMIN_ROUTES=false pnpm check
+  cd "{{justfile_directory()}}/packages/chrome-plugin"
+  pnpm check
+
+  cd "{{justfile_directory()}}/packages/obsidian-plugin"
+  pnpm check
+
+  cd "{{justfile_directory()}}/packages/wordpress-plugin"
+  pnpm check
+
+  cd "{{justfile_directory()}}/packages/components"
+  pnpm check
+
+  cd "{{justfile_directory()}}/packages/harper-editor"
+  pnpm check
+
+  cd "{{justfile_directory()}}/packages/weir-studio"
+  pnpm check
 
 # Populate build caches and install necessary local tooling (tools callable via `pnpm run <tool>`).
-setup: build-harperjs test-harperjs test-vscode build-web build-wp build-obsidian build-chrome-plugin
+setup: build-harperjs test-harperjs test-vscode build-wp build-obsidian build-chrome-plugin
 
 # Perform full format and type checking, build all projects and run all tests. Run this before pushing your code.
-precommit: check test build-harperjs build-obsidian build-web build-wp build-firefox-plugin build-chrome-plugin
+precommit: check test build-harperjs build-obsidian build-weir-studio-embed build-wp build-firefox-plugin build-chrome-plugin
   #!/usr/bin/env bash
   set -eo pipefail
 
@@ -494,6 +549,7 @@ dogfood:
 test-rust:
   echo Running all Rust tests
   cargo test -q
+  cd "{{justfile_directory()}}/harper-desktop/src-tauri" && cargo test -q
 
 # Test everything.
 test: test-rust test-harperjs test-vscode test-obsidian test-chrome-plugin test-firefox-plugin
@@ -602,7 +658,8 @@ bump-versions: update-vscode-linters
   #!/usr/bin/env bash
   set -eo pipefail
 
-  cargo ws version --no-git-push --no-git-tag --force '*'
+  # Include private workspace crates; standalone Desktop is updated below.
+  cargo ws version --all --no-git-push --no-git-tag --force '*'
 
   HARPER_VERSION=$(tq --raw --file harper-core/Cargo.toml .package.version)
 
@@ -632,6 +689,10 @@ bump-versions: update-vscode-linters
   mv package.json.edited package.json
 
   cd "{{justfile_directory()}}/harper-desktop/src-tauri"
+
+  # Desktop is outside the workspace, so synchronize its crate and lockfile explicitly.
+  HARPER_VERSION="$HARPER_VERSION" perl -pi -e 's/^version = "[^"]+"$/version = "$ENV{HARPER_VERSION}"/' Cargo.toml
+  cargo update --workspace
 
   cat tauri.conf.json | jq ".version = \"$HARPER_VERSION\"" > tauri.conf.json.edited
   mv tauri.conf.json.edited tauri.conf.json
@@ -916,6 +977,30 @@ grep-config query:
   config.filter(g => g.Group.label.toLowerCase().includes(q) || g.Group.description.toLowerCase().includes(q))
         .forEach(g => console.log(`\x1b[1m${g.Group.label}\x1b[0m: \x1b[36m${g.Group.description}\x1b[0m`));
 
+# Run the native allocation profiler for spell-check operations.
+alias alloc-prof := alloc-profile
+alloc-profile:
+  cargo run --example alloc_profile -p harper-core --release
+
+# Run native benchmarks.
+bench:
+  cargo bench
+
+# Build harper-wasm with bench support and run the WASM benchmark harness.
+# Runs wasm-opt by default to match the shipping build; set DISABLE_WASM_OPT=1
+# to skip it (faster rebuilds, non-shipping numbers).
+bench-wasm:
+  #!/usr/bin/env bash
+  set -eo pipefail
+
+  cd "{{justfile_directory()}}/harper-wasm"
+  if [ "${DISABLE_WASM_OPT:-0}" -eq 1 ]; then
+    wasm-pack build --target web --no-opt --out-dir pkg-bench --features bench
+  else
+    wasm-pack build --target web --out-dir pkg-bench --features bench
+  fi
+  node benches/wasm_bench.js
+
 # search configuration group settings for substring in name
 grep-config-settings query:
   #! /usr/bin/env node
@@ -940,8 +1025,8 @@ grep-config-settings query:
   
   config.forEach(g => {
     const matches = g.Group.child.settings
-      .filter(s => s.Bool.name.toLowerCase().includes(q))
-      .map(s => s.Bool.name);
+      .map(s => s.Bool?.name ?? s.OneOfMany?.name)
+      .filter(name => name && name.toLowerCase().includes(q));
     
     if (matches.length) {
       console.log(`\x1b[1m${g.Group.label}\x1b[0m:`);

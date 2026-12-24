@@ -18,6 +18,22 @@ impl Rect {
             height,
         }
     }
+
+    /// Constructs a copy of the Rect, with the given amount of padding around the original.
+    pub fn with_padding(&self, n: f64) -> Self {
+        Self {
+            x: self.x - n,
+            y: self.y - n,
+            width: self.width + 2.0 * n,
+            height: self.height + 2.0 * n,
+        }
+    }
+
+    /// Similar to [`Self::with_padding`], but preconfigured to a value that is forgiving to the
+    /// user.
+    pub fn with_friendly_padding(&self) -> Self {
+        self.with_padding(2.0)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -46,6 +62,9 @@ pub struct PositionedLint {
 /// connected without teaching rendering code about Accessibility APIs.
 pub struct ActionableLint {
     pub rect: Rect,
+    /// Optional editor viewport for painting and hit-testing. Keep the original
+    /// glyph rectangle so clipping does not move an off-screen underline.
+    pub clip_rect: Option<Rect>,
     pub rule_name: String,
     pub lint: Lint,
     pub source_text: String,
@@ -68,10 +87,18 @@ impl ActionableLint {
     ) -> Self {
         Self {
             rect,
+            clip_rect: None,
             rule_name,
             lint,
             source_text,
             apply_suggestion: Some(Box::new(apply_suggestion)),
+        }
+    }
+
+    pub fn with_clip_rect(self, clip_rect: Rect) -> Self {
+        Self {
+            clip_rect: Some(clip_rect),
+            ..self
         }
     }
 

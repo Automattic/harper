@@ -183,7 +183,7 @@ impl WeirLinter {
         let span = matched_tokens.span()?;
         let orig = span.get_content(source);
 
-        let suggestions = match self.strategy {
+        let suggestions: Vec<Suggestion> = match self.strategy {
             ReplacementStrategy::MatchCase => self
                 .replacements
                 .iter()
@@ -195,6 +195,14 @@ impl WeirLinter {
                 .map(|r| Suggestion::ReplaceWith(r.chars().collect()))
                 .collect(),
         };
+
+        // A replacement identical to the matched text means the text is already correct.
+        if suggestions
+            .iter()
+            .any(|s| matches!(s, Suggestion::ReplaceWith(chars) if chars == orig))
+        {
+            return None;
+        }
 
         Some(Lint {
             span,
@@ -407,6 +415,8 @@ fn resolve_exprs(ast: &Ast) -> Result<HashMap<String, Lrc<Box<dyn Expr>>>, Error
 pub mod tests {
     use quickcheck_macros::quickcheck;
 
+    use crate::Document;
+    use crate::linting::{Linter, Suggestion};
     use crate::weir::Error;
 
     use super::{TestResult, WeirLinter};
@@ -603,6 +613,77 @@ pub mod tests {
     }
 
     #[test]
+    fn number_tokens() {
+        let source = r#"
+            expr main NUMBER
+            let message ""
+            let description "Match numeric tokens, not numeral words."
+            let kind "Miscellaneous"
+            let becomes "value"
+            let strategy "Exact"
+
+            test "0" "value"
+            test "42" "value"
+            test "123456" "value"
+            test "3.14" "value"
+            test "0.5" "value"
+            test "1st" "value"
+            test "2nd" "value"
+            test "3rd" "value"
+            test "4th" "value"
+            test "There are 42 items." "There are value items."
+            test "(42)" "(value)"
+            test "12 34" "value value"
+
+            allows ""
+            allows " "
+            allows "!"
+            allows "number"
+            allows "NUMBER"
+            allows "one"
+            allows "two"
+            allows "first"
+            allows "I have two apples."
+        "#;
+
+        let mut linter = WeirLinter::new(source).unwrap();
+        assert_passes_all(&mut linter);
+    }
+
+    #[test]
+    fn number_composes_with_other_expressions() {
+        for (main, input, expected) in [
+            ("NUMBER items", "42 items", "replacement"),
+            ("[NUMBER, several] items", "42 items", "replacement"),
+            ("[NUMBER, several] items", "several items", "replacement"),
+            ("<(NUMBER items), NUMBER>", "42 items", "replacement items"),
+            ("!NUMBER items", "several items", "replacement"),
+            ("!NUMBER items", "42 items", "42 items"),
+            ("@numeric items", "42 items", "replacement"),
+            ("NUM apples", "I have two apples.", "I have replacement."),
+            ("NUMBER apples", "I have two apples.", "I have two apples."),
+            ("number", "NUMBER", "replacement"),
+        ] {
+            let source = format!(
+                r#"
+                expr numeric NUMBER
+                expr main {main}
+                let message ""
+                let description "Test number expression composition."
+                let kind "Miscellaneous"
+                let becomes "replacement"
+                let strategy "Exact"
+
+                test "{input}" "{expected}"
+                "#
+            );
+
+            let mut linter = WeirLinter::new(&source).unwrap();
+            assert_passes_all(&mut linter);
+        }
+    }
+
+    #[test]
     fn wildcard() {
         let source = r#"
             expr main <(NOUN * NOUN), (* NOUN), *>
@@ -692,8 +773,203 @@ pub mod tests {
         assert_eq!(6, linter.count_tests());
     }
 
+    fn lint_suggestions(linter: &mut WeirLinter, text: &str) -> Vec<Vec<String>> {
+        let document = Document::new_markdown_default_curated(text);
+
+        linter
+            .lint(&document)
+            .into_iter()
+            .map(|lint| {
+                lint.suggestions
+                    .iter()
+                    .map(|suggestion| match suggestion {
+                        Suggestion::ReplaceWith(chars) => chars.iter().collect(),
+                        other => panic!("unexpected suggestion: {other:?}"),
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn exact_case_only_rule_allows_correct_case() {
+        let source = r#"
+            expr main (west egg)
+            let message "Capitalize the place name."
+            let description "`West Egg` is a proper noun."
+            let kind "Capitalization"
+            let becomes "West Egg"
+            let strategy "Exact"
+
+            test "I drove to west egg today." "I drove to West Egg today."
+            test "I drove to WEST EGG today." "I drove to West Egg today."
+            test "West egg is across the bay." "West Egg is across the bay."
+            test "From west egg to West Egg and back to west Egg." "From West Egg to West Egg and back to West Egg."
+
+            allows "I drove to West Egg today."
+            allows "West Egg is across the bay."
+            "#;
+
+        let mut linter = WeirLinter::new(source).unwrap();
+
+        assert_passes_all(&mut linter);
+        assert_eq!(6, linter.count_tests());
+
+        assert_eq!(
+            lint_suggestions(&mut linter, "I drove to west egg today."),
+            vec![vec!["West Egg".to_string()]]
+        );
+        assert!(lint_suggestions(&mut linter, "I drove to West Egg today.").is_empty());
+    }
+
+    #[test]
+    fn exact_case_only_single_word_rule() {
+        let source = r#"
+            expr main ok
+            let message "Write `OK` in capitals."
+            let description "Normalizes the capitalization of `OK`."
+            let kind "Capitalization"
+            let becomes "OK"
+            let strategy "Exact"
+
+            test "That sounds ok to me." "That sounds OK to me."
+            test "Ok, let's go." "OK, let's go."
+
+            allows "That sounds OK to me."
+            allows "OK, let's go."
+            "#;
+
+        let mut linter = WeirLinter::new(source).unwrap();
+
+        assert_passes_all(&mut linter);
+        assert_eq!(4, linter.count_tests());
+    }
+
+    #[test]
+    fn match_case_rule_skips_unchanged_text() {
+        let source = r#"
+            expr main [(per se), (per say)]
+            let message "Use the Latin spelling."
+            let description "Corrects `per say` to `per se`."
+            let kind "Spelling"
+            let becomes "per se"
+
+            test "It isn't wrong, per say." "It isn't wrong, per se."
+            test "Per say, it works." "Per se, it works."
+
+            allows "It isn't wrong, per se."
+            allows "Per se, it works."
+            "#;
+
+        let mut linter = WeirLinter::new(source).unwrap();
+
+        assert_passes_all(&mut linter);
+        assert_eq!(4, linter.count_tests());
+    }
+
+    #[test]
+    fn text_matching_one_of_several_replacements_is_allowed() {
+        let source = r#"
+            expr main [(west egg), (east egg)]
+            let message "Capitalize the place name."
+            let description "The Eggs are proper nouns."
+            let kind "Capitalization"
+            let becomes ["West Egg", "East Egg"]
+            let strategy "Exact"
+
+            test "We sailed past west egg." "We sailed past West Egg."
+            test "We sailed past west egg." "We sailed past East Egg."
+
+            allows "We sailed past West Egg."
+            allows "We sailed past East Egg."
+            "#;
+
+        let mut linter = WeirLinter::new(source).unwrap();
+
+        assert_passes_all(&mut linter);
+
+        assert_eq!(
+            lint_suggestions(&mut linter, "We sailed past west egg."),
+            vec![vec!["West Egg".to_string(), "East Egg".to_string()]]
+        );
+        assert!(lint_suggestions(&mut linter, "We sailed past West Egg.").is_empty());
+    }
+
+    #[test]
+    fn rule_without_replacements_still_lints() {
+        let source = r#"
+            expr main (west egg)
+            let message "Avoid mentioning this place."
+            let description "Flags a phrase without offering a replacement."
+            let kind "Miscellaneous"
+            let becomes []
+            "#;
+
+        let mut linter = WeirLinter::new(source).unwrap();
+
+        assert_eq!(
+            lint_suggestions(&mut linter, "I drove to West Egg today."),
+            vec![Vec::<String>::new()]
+        );
+    }
+
     #[quickcheck]
     fn does_not_panic(s: String) {
         let _ = WeirLinter::new(s.as_str());
+    }
+
+    #[test]
+    fn negative_lookahead_succeeds_at_boundaries_where_bang_requires_tokens() {
+        let with_tilde = r#"
+            expr main foo~( bar)
+            let message "Replace `foo`."
+            let description "Matches `foo` when not followed by ` bar`, including at boundaries."
+            let kind "Miscellaneous"
+            let becomes "qux"
+            let strategy "Exact"
+
+            test "foo" "qux"
+            test "foo." "qux."
+            test "foo baz" "qux baz"
+
+            allows "foo bar"
+        "#;
+
+        let mut linter = WeirLinter::new(with_tilde).unwrap();
+        assert_passes_all(&mut linter);
+
+        let with_bang = r#"
+            expr main foo !bar
+            let message "Replace `foo`."
+            let description "Consuming negation requires a following token."
+            let kind "Miscellaneous"
+            let becomes "qux"
+            let strategy "Exact"
+
+            allows "foo"
+            allows "foo."
+            allows "foo bar"
+            test "foo baz" "qux"
+        "#;
+
+        let mut bang_linter = WeirLinter::new(with_bang).unwrap();
+        assert_passes_all(&mut bang_linter);
+    }
+
+    #[test]
+    fn negative_lookahead_does_not_consume_tokens() {
+        let source = r#"
+            expr main foo~bar baz
+            let message "Replace phrase."
+            let description "Verifies `~` leaves the cursor at the same token."
+            let kind "Miscellaneous"
+            let becomes "qux"
+            let strategy "Exact"
+
+            test "foo baz" "qux"
+        "#;
+
+        let mut linter = WeirLinter::new(source).unwrap();
+        assert_passes_all(&mut linter);
     }
 }
