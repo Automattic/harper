@@ -380,7 +380,8 @@ use super::weir_rules;
 
 use crate::{
     capitalization::{
-        NameAtSentenceStart, SentenceStart, sentence_start_at, with_sentence_capital,
+        NameAtSentenceStart, SentenceStart, sentence_start_at, starts_heading,
+        with_sentence_capital,
     },
     linting::{
         dashes::Dashes,
@@ -418,9 +419,6 @@ pub struct LintGroup {
     clashing_linter_names: Option<Vec<String>>,
     /// Tells a name that owns its lowercase first letter from an ordinary word.
     dictionary: Option<Arc<dyn Dictionary>>,
-    /// Stands in for `UseTitleCase` while names take a capital at the start of a sentence, so
-    /// that a name which starts a heading takes one too.
-    title_case_capitalizing_names: Option<Box<dyn Linter>>,
 }
 
 impl LintGroup {
@@ -437,7 +435,6 @@ impl LintGroup {
             hasher_builder: RandomState::default(),
             clashing_linter_names: None,
             dictionary: None,
-            title_case_capitalizing_names: None,
         }
     }
 
@@ -1008,6 +1005,10 @@ impl LintGroup {
         insert_expr_rule!(UpdatePlaceNames);
         insert_struct_rule!(UseEllipsisCharacter);
         insert_struct_rule_with_dict!(UseTitleCase);
+        out.add(
+            "UseTitleCaseCapitalizingNames",
+            UseTitleCase::new_capitalizing_names(dictionary.clone()),
+        );
         insert_expr_rule!(VerbToAdjective);
         insert_expr_rule!(VeryLess);
         insert_expr_rule!(VeryUnique);
@@ -1081,9 +1082,6 @@ impl LintGroup {
         // Uses Sentence rather than Chunk
         out.add("WrongApostrophe", WrongApostrophe::default());
 
-        out.title_case_capitalizing_names = Some(Box::new(UseTitleCase::new_capitalizing_names(
-            dictionary.clone(),
-        )));
         out.dictionary = Some(dictionary);
 
         out.with_lint_config(StructuredConfig::curated().to_flat_config().unwrap())
@@ -1102,27 +1100,9 @@ impl LintGroup {
     pub fn organized_lints(&mut self, document: &Document) -> BTreeMap<String, Vec<Lint>> {
         let mut results = BTreeMap::new();
 
-        let names = if self
-            .config
-            .is_rule_enabled("OrthographicConsistencySentenceCapitalization")
-        {
-            NameAtSentenceStart::Capitalized
-        } else {
-            NameAtSentenceStart::AsSpelled
-        };
-
         // Normal linters
         for (key, linter) in &mut self.linters {
             if self.config.is_rule_enabled(key) {
-                let linter = match &mut self.title_case_capitalizing_names {
-                    Some(capitalizing)
-                        if key == "UseTitleCase" && names == NameAtSentenceStart::Capitalized =>
-                    {
-                        capitalizing
-                    }
-                    _ => linter,
-                };
-
                 results.insert(key.to_owned(), linter.lint(document));
             }
         }
@@ -1209,9 +1189,7 @@ impl LintGroup {
         }
 
         if let Some(dictionary) = &self.dictionary {
-            for lints in results.values_mut() {
-                keep_sentence_capitals(lints, document, dictionary.as_ref(), names);
-            }
+            keep_sentence_capitals(&mut results, document, dictionary.as_ref(), &self.config);
         }
 
         results
@@ -1221,14 +1199,19 @@ impl LintGroup {
 /// No rule takes away the capital that starts a sentence. Where a suggestion would, it gets
 /// the capital, and a suggestion that then changes nothing is dropped.
 fn keep_sentence_capitals(
-    lints: &mut Vec<Lint>,
+    results: &mut BTreeMap<String, Vec<Lint>>,
     document: &Document,
     dictionary: &dyn Dictionary,
-    names: NameAtSentenceStart,
+    config: &FlatConfig,
 ) {
+    let names = if config.is_rule_enabled("OrthographicConsistencySentenceCapitalization") {
+        NameAtSentenceStart::Capitalized
+    } else {
+        NameAtSentenceStart::AsSpelled
+    };
     let tokens = document.get_tokens();
 
-    lints.retain_mut(|lint| {
+    let keep = |lint: &mut Lint| {
         let replaced = document.get_span_content(&lint.span);
 
         if lint.suggestions.is_empty() || !replaced.first().is_some_and(|c| c.is_uppercase()) {
@@ -1239,7 +1222,7 @@ fn keep_sentence_capitals(
             return true;
         };
 
-        if !tokens[index].kind.is_word() {
+        if !tokens[index].kind.is_word() || starts_heading(tokens, index) {
             return true;
         }
 
@@ -1264,7 +1247,11 @@ fn keep_sentence_capitals(
         );
 
         !lint.suggestions.is_empty()
-    });
+    };
+
+    for lints in results.values_mut() {
+        lints.retain_mut(keep);
+    }
 }
 
 impl Default for LintGroup {
@@ -1306,16 +1293,22 @@ mod tests {
         LintGroup::new_curated(FstDictionary::curated(), Dialect::American)
     );
 
-    /// All of Harper, with the title case rule and the names setting each on or off.
-    fn group_with(title_case: bool, names_take_a_capital: bool) -> LintGroup {
+    const KEEP_NAMES: &str = "UseTitleCase";
+    const CAPITALIZE_NAMES: &str = "UseTitleCaseCapitalizingNames";
+
+    fn group_with(heading_rule: Option<&str>, capitalize_sentences: bool) -> LintGroup {
         let mut group = LintGroup::new_curated(FstDictionary::curated(), Dialect::American);
-        group.config.set_rule_enabled("UseTitleCase", title_case);
+        for rule in [KEEP_NAMES, CAPITALIZE_NAMES] {
+            group
+                .config
+                .set_rule_enabled(rule, heading_rule == Some(rule));
+        }
         group
             .config
-            .set_rule_enabled("OrthographicConsistency", !names_take_a_capital);
+            .set_rule_enabled("OrthographicConsistency", !capitalize_sentences);
         group.config.set_rule_enabled(
             "OrthographicConsistencySentenceCapitalization",
-            names_take_a_capital,
+            capitalize_sentences,
         );
         group
     }
@@ -1327,45 +1320,69 @@ mod tests {
     }
 
     #[test]
+    fn heading_and_sentence_names_are_independent() {
+        let capitalized_heading = "# Tmux on the Server\n\nIt works. tmux is installed.";
+        let capitalized_sentence = "# tmux on the Server\n\nIt works. Tmux is installed.";
+
+        assert_markdown_suggestion_result(
+            capitalized_heading,
+            group_with(Some(KEEP_NAMES), true),
+            capitalized_sentence,
+        );
+        assert_markdown_suggestion_result(
+            capitalized_sentence,
+            group_with(Some(CAPITALIZE_NAMES), false),
+            capitalized_heading,
+        );
+    }
+
+    #[test]
+    fn sentence_capitals_do_not_override_setext_headings() {
+        assert_markdown_suggestion_result(
+            "Tmux on the Server\n==================",
+            group_with(Some(KEEP_NAMES), true),
+            "tmux on the Server\n==================",
+        );
+    }
+
+    #[test]
     fn heading_starts_with_a_capital_when_names_take_one() {
+        let group = || group_with(Some(CAPITALIZE_NAMES), true);
         for text in [
             "# tmux on the Server",
             "# Tmux on the server",
             "# tmux on the server",
         ] {
-            assert_markdown_suggestion_result(text, group_with(true, true), "# Tmux on the Server");
+            assert_markdown_suggestion_result(text, group(), "# Tmux on the Server");
         }
-        assert_no_markdown_lints("# Tmux on the Server", group_with(true, true));
+        assert_no_markdown_lints("# Tmux on the Server", group());
 
         assert_markdown_suggestion_result(
             "# iPhone Sales in the Spring",
-            group_with(true, true),
+            group(),
             "# IPhone Sales in the Spring",
         );
-        assert_no_markdown_lints("# IPhone Sales in the Spring", group_with(true, true));
+        assert_no_markdown_lints("# IPhone Sales in the Spring", group());
     }
 
     #[test]
     fn heading_starts_with_the_name_as_spelled_by_default() {
+        let group = || LintGroup::new_curated(FstDictionary::curated(), Dialect::American);
         for text in [
             "# Tmux on the Server",
             "# Tmux on the server",
             "# tmux on the server",
         ] {
-            assert_markdown_suggestion_result(
-                text,
-                group_with(true, false),
-                "# tmux on the Server",
-            );
+            assert_markdown_suggestion_result(text, group(), "# tmux on the Server");
         }
-        assert_no_markdown_lints("# tmux on the Server", group_with(true, false));
+        assert_no_markdown_lints("# tmux on the Server", group());
 
         assert_markdown_suggestion_result(
             "# IPhone Sales in the Spring",
-            group_with(true, false),
+            group(),
             "# iPhone Sales in the Spring",
         );
-        assert_no_markdown_lints("# iPhone Sales in the Spring", group_with(true, false));
+        assert_no_markdown_lints("# iPhone Sales in the Spring", group());
     }
 
     #[test]
@@ -1377,25 +1394,25 @@ mod tests {
                 "# iPhone sales in the spring",
                 "# IPhone sales in the spring",
             ] {
-                assert_no_markdown_lints(text, group_with(false, names_take_a_capital));
+                assert_no_markdown_lints(text, group_with(None, names_take_a_capital));
             }
         }
     }
 
     #[test]
     fn name_inside_a_heading_keeps_its_spelling() {
-        for (title_case, names_take_a_capital) in
-            [(true, true), (true, false), (false, true), (false, false)]
-        {
-            assert_no_markdown_lints(
-                "# Using tmux on the Server",
-                group_with(title_case, names_take_a_capital),
-            );
-            assert_markdown_suggestion_result(
-                "# Using Tmux on the Server",
-                group_with(title_case, names_take_a_capital),
-                "# Using tmux on the Server",
-            );
+        for title_case in [None, Some(KEEP_NAMES), Some(CAPITALIZE_NAMES)] {
+            for names_take_a_capital in [false, true] {
+                assert_no_markdown_lints(
+                    "# Using tmux on the Server",
+                    group_with(title_case, names_take_a_capital),
+                );
+                assert_markdown_suggestion_result(
+                    "# Using Tmux on the Server",
+                    group_with(title_case, names_take_a_capital),
+                    "# Using tmux on the Server",
+                );
+            }
         }
     }
 
