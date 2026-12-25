@@ -865,14 +865,19 @@ fn problem_text(lint: &Lint, source_text: &str) -> String {
 /// Computes maximum card bounds in the same coordinates as the anchor and owning viewport.
 /// The list combines fixed rows with the measured tip height. Markdown can shrink the flyout;
 /// hit-testing therefore uses the returned render bounds, not these layout limits.
-/// `sidebar_position` is the current animated offset. Overflow scrolls within the viewport limits.
+/// `sidebar_position` is the current animated offset. `flyout_height` is the last rendered flyout
+/// height so bottom-of-screen clamping anchors the actual card instead of `CARD_HEIGHT`.
+/// Overflow scrolls within the viewport limits.
 pub fn popup_layout_for_lint(
     rect: &Rect,
     viewport: egui::Rect,
     lint: &Lint,
     sidebar_position: f32,
     tip_height: f32,
+    flyout_height: Option<f32>,
 ) -> PopupLayout {
+    // Add 1pt slack so floating-point rounding does not trigger a scrollbar on the measured height.
+    let flyout_height = flyout_height.map_or(CARD_HEIGHT, |h| (h + 1.0).min(CARD_HEIGHT));
     popup_layout(
         rect,
         viewport,
@@ -880,7 +885,7 @@ pub fn popup_layout_for_lint(
             LIST_CARD_WIDTH,
             list_card_height(row_count(lint), tip_height),
         ),
-        egui::vec2(FLYOUT_CARD_WIDTH, CARD_HEIGHT),
+        egui::vec2(FLYOUT_CARD_WIDTH, flyout_height),
         sidebar_position,
     )
 }
