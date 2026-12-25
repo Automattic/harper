@@ -1,179 +1,113 @@
-use std::sync::Arc;
+use crate::capitalization::{Capitals, NameAtSentenceStart, Why, judge_word, starts_heading};
+use crate::spell::Dictionary;
+use crate::{Document, OrthFlags, Token, TokenStringExt};
 
-use crate::{
-    expr::{Expr, SequenceExpr},
-    linting::{ExprLinter, Lint, LintKind, Suggestion, expr_linter::Chunk},
-    spell::{Dictionary, FstDictionary},
-    {OrthFlags, Token},
-};
+use super::{Lint, LintKind, Linter, Suggestion};
 
-pub struct OrthographicConsistency {
-    dict: Arc<FstDictionary>,
-    expr: SequenceExpr,
+/// Holds every word to capitals that one of its dictionary spellings explains.
+///
+/// [`crate::capitalization`] decides what is explained. This rule reports the rest.
+pub struct OrthographicConsistency<T: Dictionary> {
+    dictionary: T,
+    names: NameAtSentenceStart,
 }
 
-impl OrthographicConsistency {
-    pub fn new() -> Self {
+impl<T: Dictionary> OrthographicConsistency<T> {
+    /// Names such as `npm` and `iPhone` keep their spelling at the start of a sentence.
+    pub fn new(dictionary: T) -> Self {
         Self {
-            dict: FstDictionary::curated(),
-            expr: SequenceExpr::any_word(),
+            dictionary,
+            names: NameAtSentenceStart::AsSpelled,
         }
     }
 }
 
-impl Default for OrthographicConsistency {
-    fn default() -> Self {
-        Self::new()
-    }
+fn next_to_hyphen(tokens: &[Token], index: usize) -> bool {
+    let hyphen = |tok: Option<&Token>| tok.is_some_and(|tok| tok.kind.is_hyphen());
+
+    hyphen(index.checked_sub(1).and_then(|i| tokens.get(i))) || hyphen(tokens.get(index + 1))
 }
 
-impl ExprLinter for OrthographicConsistency {
-    type Unit = Chunk;
+impl<T: Dictionary> Linter for OrthographicConsistency<T> {
+    fn lint(&mut self, document: &Document) -> Vec<Lint> {
+        let tokens = document.get_tokens();
+        let source = document.get_source();
+        let mut lints = Vec::new();
+
+        for index in document.iter_word_indices() {
+            if next_to_hyphen(tokens, index) {
+                continue;
+            }
+
+            // The title case rule decides how a name that starts a heading is written.
+            let names = if starts_heading(tokens, index) {
+                NameAtSentenceStart::Either
+            } else {
+                self.names
+            };
+
+            let Some(Capitals::Wrong(spelling, why)) =
+                judge_word(tokens, source, index, &self.dictionary, names)
+            else {
+                continue;
+            };
+
+            let word = &tokens[index];
+            let written = word.get_ch(source);
+
+            // Keep the apostrophes the writer chose.
+            let suggestion: Vec<char> = spelling
+                .iter()
+                .zip(written)
+                .map(|(want, have)| if want.is_alphabetic() { *want } else { *have })
+                .collect();
+
+            let shown: String = spelling.iter().collect();
+            let wanted = OrthFlags::from_letters(&spelling);
+            let lowercase_written = written.iter().all(|c| !c.is_uppercase());
+
+            let (message, priority) = match why {
+                Why::SentenceStart => (
+                    "This name starts a sentence, so it takes a capital letter.".to_owned(),
+                    31,
+                ),
+                Why::LowercaseName => (format!("The dictionary spells this name `{shown}`."), 31),
+                Why::DoubleCapital => (
+                    format!("Did you mean `{shown}`? Only the first letter should be capitalized."),
+                    31,
+                ),
+                Why::Spelling if wanted.contains(OrthFlags::ALLCAPS) => (
+                    "This word's canonical spelling is all-caps.".to_owned(),
+                    // Two-letter matches are often typos (`ot` for `to`), so `SpellCheck` should win.
+                    if written.len() > 2 { 31 } else { 127 },
+                ),
+                Why::Spelling if wanted.contains(OrthFlags::TITLECASE) && lowercase_written => (
+                    format!("The canonical dictionary spelling is title case: `{shown}`."),
+                    // A lowercase word that is only a name may be a typo for another word
+                    // (`avery` for `very`), so `SpellCheck` should win.
+                    127,
+                ),
+                Why::Spelling => (
+                    format!("The canonical dictionary spelling is `{shown}`."),
+                    31,
+                ),
+            };
+
+            lints.push(Lint {
+                span: word.span,
+                lint_kind: LintKind::Capitalization,
+                suggestions: vec![Suggestion::ReplaceWith(suggestion)],
+                message,
+                priority,
+            });
+        }
+
+        lints
+    }
 
     fn description(&self) -> &str {
         "Ensures word casing matches the dictionary's canonical orthography."
     }
-
-    fn expr(&self) -> &dyn Expr {
-        &self.expr
-    }
-
-    fn match_to_lint_with_context(
-        &self,
-        matched_tokens: &[Token],
-        source: &[char],
-        context: Option<(&[Token], &[Token])>,
-    ) -> Option<Lint> {
-        if let Some((pre, post)) = context {
-            if let Some(pre_tok) = pre.last()
-                && pre_tok.kind.is_hyphen()
-            {
-                return None;
-            }
-
-            if let Some(post_tok) = post.first()
-                && post_tok.kind.is_hyphen()
-            {
-                return None;
-            }
-        }
-
-        let word = &matched_tokens[0];
-
-        let Some(Some(metadata)) = word.kind.as_word() else {
-            return None;
-        };
-
-        let chars = word.get_ch(source);
-
-        if self.dict.contains_exact_word(chars) {
-            // Exit if the dictionary contains the exact word.
-            return None;
-        }
-
-        let cur_flags = OrthFlags::from_letters(chars);
-
-        if metadata.is_allcaps()
-            && !cur_flags.contains(OrthFlags::ALLCAPS)
-            && metadata.orth_info.case_flags().bits().count_ones() == 1
-        {
-            return Some(Lint {
-                span: word.span,
-                lint_kind: LintKind::Capitalization,
-                suggestions: vec![Suggestion::ReplaceWith(
-                    chars.iter().map(|c| c.to_ascii_uppercase()).collect(),
-                )],
-                message: "This word's canonical spelling is all-caps.".to_owned(),
-                // Two-letter matches are often typos (`ot` for `to`), so `SpellCheck` should win.
-                priority: if chars.len() > 2 { 31 } else { 127 },
-            });
-        }
-
-        let canonical_flags = metadata.orth_info;
-
-        // Correct an accidental second capital without changing the initial capital.
-        if chars.len() >= 3
-            && chars[0].is_ascii_uppercase()
-            && chars[1].is_ascii_uppercase()
-            && chars[2..].iter().all(char::is_ascii_lowercase)
-            && let Some(canonical) = self.dict.get_correct_capitalization_of(chars)
-            && OrthFlags::from_letters(canonical)
-                .intersects(OrthFlags::LOWERCASE | OrthFlags::TITLECASE)
-        {
-            let mut corrected = chars.to_vec();
-            corrected[1].make_ascii_lowercase();
-
-            return Some(Lint {
-                span: word.span,
-                lint_kind: LintKind::Capitalization,
-                message: format!(
-                    "Did you mean `{}`? Only the first letter should be capitalized.",
-                    corrected.iter().collect::<String>()
-                ),
-                suggestions: vec![Suggestion::ReplaceWith(corrected)],
-                priority: 31,
-            });
-        }
-
-        let flags_to_check = [
-            OrthFlags::LOWER_CAMEL,
-            OrthFlags::UPPER_CAMEL,
-            OrthFlags::APOSTROPHE,
-            OrthFlags::HYPHENATED,
-        ];
-
-        if flags_to_check
-            .into_iter()
-            .filter(|flag| {
-                canonical_flags.contains(*flag) != cur_flags.contains(*flag)
-                    && ([OrthFlags::UPPER_CAMEL, OrthFlags::LOWER_CAMEL].contains(flag))
-                    && !canonical_flags.contains(OrthFlags::LOWERCASE)
-                    && !canonical_flags.contains(OrthFlags::TITLECASE)
-            })
-            .count()
-            != 0
-            && let Some(canonical) = self.dict.get_correct_capitalization_of(chars)
-            && alphabetic_differs(canonical, chars)
-        {
-            return Some(Lint {
-                span: word.span,
-                lint_kind: LintKind::Capitalization,
-                suggestions: vec![Suggestion::ReplaceWith(canonical.to_vec())],
-                message: format!(
-                    "The canonical dictionary spelling is `{}`.",
-                    canonical.iter().collect::<String>()
-                ),
-                priority: 31,
-            });
-        }
-
-        if metadata.is_titlecase()
-            && cur_flags.contains(OrthFlags::LOWERCASE)
-            && let Some(canonical) = self.dict.get_correct_capitalization_of(chars)
-            && alphabetic_differs(canonical, chars)
-        {
-            return Some(Lint {
-                span: word.span,
-                lint_kind: LintKind::Capitalization,
-                suggestions: vec![Suggestion::ReplaceWith(canonical.to_vec())],
-                message: format!(
-                    "The canonical dictionary spelling is title case: `{}`.",
-                    canonical.iter().collect::<String>()
-                ),
-                priority: 127,
-            });
-        }
-
-        None
-    }
-}
-
-/// Check if the alphabetic characters in the string differ from one another.
-/// Ignores non-alphabetic characters.
-fn alphabetic_differs(a: &[char], b: &[char]) -> bool {
-    a.iter()
-        .zip(b.iter())
-        .any(|(a, b)| a.is_alphabetic() && b.is_alphabetic() && a != b)
 }
 
 #[cfg(test)]
@@ -243,7 +177,7 @@ mod tests {
     fn dont_capitalize_common_words_that_match_acronyms() {
         assert_no_lints(
             "They told us who it was.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
         );
     }
 
@@ -251,7 +185,7 @@ mod tests {
     fn nasa_should_be_all_caps() {
         assert_suggestion_result(
             "Nasa is a governmental institution.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "NASA is a governmental institution.",
         );
     }
@@ -260,7 +194,7 @@ mod tests {
     fn ikea_should_be_all_caps() {
         assert_suggestion_result(
             "Ikea operates a vast retail network.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "IKEA operates a vast retail network.",
         );
     }
@@ -269,7 +203,7 @@ mod tests {
     fn nato_should_be_all_caps() {
         assert_suggestion_result(
             "Nato is a military alliance.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "NATO is a military alliance.",
         );
     }
@@ -278,7 +212,7 @@ mod tests {
     fn fbi_should_be_all_caps() {
         assert_suggestion_result(
             "Fbi investigates federal crimes.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "FBI investigates federal crimes.",
         );
     }
@@ -287,7 +221,7 @@ mod tests {
     fn cia_should_be_all_caps() {
         assert_suggestion_result(
             "Cia gathers intelligence.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "CIA gathers intelligence.",
         );
     }
@@ -296,7 +230,7 @@ mod tests {
     fn hiv_should_be_all_caps() {
         assert_suggestion_result(
             "Hiv is a virus.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "HIV is a virus.",
         );
     }
@@ -305,7 +239,7 @@ mod tests {
     fn dna_should_be_all_caps() {
         assert_suggestion_result(
             "Dna carries genetic information.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "DNA carries genetic information.",
         );
     }
@@ -314,7 +248,7 @@ mod tests {
     fn rna_should_be_all_caps() {
         assert_suggestion_result(
             "Rna participates in protein synthesis.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "RNA participates in protein synthesis.",
         );
     }
@@ -323,7 +257,7 @@ mod tests {
     fn cpu_should_be_all_caps() {
         assert_suggestion_result(
             "Cpu executes instructions.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "CPU executes instructions.",
         );
     }
@@ -332,7 +266,7 @@ mod tests {
     fn gpu_should_be_all_caps() {
         assert_suggestion_result(
             "Gpu accelerates graphics.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "GPU accelerates graphics.",
         );
     }
@@ -341,7 +275,7 @@ mod tests {
     fn html_should_be_all_caps() {
         assert_suggestion_result(
             "Html structures web documents.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "HTML structures web documents.",
         );
     }
@@ -350,7 +284,7 @@ mod tests {
     fn url_should_be_all_caps() {
         assert_suggestion_result(
             "Url identifies a resource.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "URL identifies a resource.",
         );
     }
@@ -359,7 +293,7 @@ mod tests {
     fn faq_should_be_all_caps() {
         assert_suggestion_result(
             "Faq answers common questions.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "FAQ answers common questions.",
         );
     }
@@ -368,7 +302,7 @@ mod tests {
     fn linkedin_should_use_canonical_case() {
         assert_suggestion_result(
             "I updated my linkedin profile yesterday.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "I updated my LinkedIn profile yesterday.",
         );
     }
@@ -377,7 +311,7 @@ mod tests {
     fn wordpress_should_use_canonical_case() {
         assert_suggestion_result(
             "She writes daily on her wordpress blog.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "She writes daily on her WordPress blog.",
         );
     }
@@ -386,7 +320,7 @@ mod tests {
     fn iphone_should_use_canonical_case() {
         assert_suggestion_result(
             "She bought a new iphone last week.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "She bought a new iPhone last week.",
         );
     }
@@ -395,7 +329,7 @@ mod tests {
     fn ipad_should_use_canonical_case() {
         assert_suggestion_result(
             "He reads on his ipad every morning.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "He reads on his iPad every morning.",
         );
     }
@@ -404,7 +338,7 @@ mod tests {
     fn ipod_should_use_canonical_case() {
         assert_suggestion_result(
             "She still listens to her ipod on long flights.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "She still listens to her iPod on long flights.",
         );
     }
@@ -413,7 +347,7 @@ mod tests {
     fn imac_should_use_canonical_case() {
         assert_suggestion_result(
             "She edits photos on her imac at home.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "She edits photos on her iMac at home.",
         );
     }
@@ -422,7 +356,7 @@ mod tests {
     fn itunes_should_use_canonical_case() {
         assert_suggestion_result(
             "She bought the album on itunes years ago.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "She bought the album on iTunes years ago.",
         );
     }
@@ -431,7 +365,7 @@ mod tests {
     fn pdf_should_be_all_caps() {
         assert_suggestion_result(
             "Pdf preserves formatting.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "PDF preserves formatting.",
         );
     }
@@ -440,7 +374,7 @@ mod tests {
     fn ceo_should_be_all_caps() {
         assert_suggestion_result(
             "Our Ceo approved the budget.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "Our CEO approved the budget.",
         );
     }
@@ -449,7 +383,7 @@ mod tests {
     fn cfo_should_be_all_caps() {
         assert_suggestion_result(
             "The Cfo presented the report.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "The CFO presented the report.",
         );
     }
@@ -458,7 +392,7 @@ mod tests {
     fn hr_should_be_all_caps() {
         assert_suggestion_result(
             "The Hr team scheduled interviews.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "The HR team scheduled interviews.",
         );
     }
@@ -467,7 +401,7 @@ mod tests {
     fn ai_should_be_all_caps() {
         assert_suggestion_result(
             "Ai enables new capabilities.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "AI enables new capabilities.",
         );
     }
@@ -476,7 +410,7 @@ mod tests {
     fn ufo_should_be_all_caps() {
         assert_suggestion_result(
             "Ufo sightings provoke debate.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "UFO sightings provoke debate.",
         );
     }
@@ -485,7 +419,7 @@ mod tests {
     fn markdown_should_be_caps() {
         assert_suggestion_result(
             "I adore markdown.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             "I adore Markdown.",
         );
     }
@@ -519,7 +453,10 @@ mod tests {
         ];
 
         for sentence in sentences {
-            assert_no_lints(sentence, OrthographicConsistency::default());
+            assert_no_lints(
+                sentence,
+                OrthographicConsistency::new(FstDictionary::curated()),
+            );
         }
     }
 
@@ -542,7 +479,11 @@ mod tests {
             ("WOrld", "World"),
             ("ENgland", "England"),
         ] {
-            assert_suggestion_result(input, OrthographicConsistency::default(), expected);
+            assert_suggestion_result(
+                input,
+                OrthographicConsistency::new(FstDictionary::curated()),
+                expected,
+            );
         }
     }
 
@@ -567,7 +508,10 @@ mod tests {
             "THe-like",
             "pre-DOor",
         ] {
-            assert_no_lints(input, OrthographicConsistency::default());
+            assert_no_lints(
+                input,
+                OrthographicConsistency::new(FstDictionary::curated()),
+            );
         }
     }
 
@@ -575,7 +519,7 @@ mod tests {
     fn allows_news() {
         assert_no_lints(
             "This is the best part of the news broadcast.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
         );
     }
 
@@ -583,7 +527,7 @@ mod tests {
     fn allows_issue_2465() {
         assert_no_lints(
             "The post’s problem was not in its complexity.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
         );
     }
 
@@ -591,7 +535,7 @@ mod tests {
     fn no_improper_suggestion_for_macos() {
         assert_good_and_bad_suggestions(
             "MacOS",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
             &["macOS"],
             &["MacOS"],
         );
@@ -602,23 +546,167 @@ mod tests {
         // At the time of writing this test, "Pr" (despite being a word in the curated dictionary)
         // would be linted for the supposed reason of the canonical spelling being "PR".
         // Since both words are in the curated dictionary, neither should be linted.
-        assert_no_lints("Pr PR", OrthographicConsistency::default());
-        assert_no_lints("Apr APR", OrthographicConsistency::default()); // https://github.com/Automattic/harper/issues/3080
-        assert_no_lints("install.md", OrthographicConsistency::default()); // https://github.com/Automattic/harper/issues/3073
+        assert_no_lints(
+            "Pr PR",
+            OrthographicConsistency::new(FstDictionary::curated()),
+        );
+        assert_no_lints(
+            "Apr APR",
+            OrthographicConsistency::new(FstDictionary::curated()),
+        ); // https://github.com/Automattic/harper/issues/3080
+        assert_no_lints(
+            "install.md",
+            OrthographicConsistency::new(FstDictionary::curated()),
+        ); // https://github.com/Automattic/harper/issues/3073
     }
 
     #[test]
     #[ignore = "Words with multiple known orthographic variants are not currently supported"]
     fn dont_accept_undefined_case_variants() {
         // "pr" isn't defined in the dictionary, so it should be linted.
-        assert_lint_count("pr", OrthographicConsistency::default(), 1);
+        assert_lint_count(
+            "pr",
+            OrthographicConsistency::new(FstDictionary::curated()),
+            1,
+        );
     }
 
     #[test]
     fn lets_confusion_description() {
         assert_no_lints(
             "It's often hard to determine where the subject should go with the word `let`. This rule attempts to find common errors with redundancy and contractions that may lead to confusion for readers.",
-            OrthographicConsistency::default(),
+            OrthographicConsistency::new(FstDictionary::curated()),
         )
+    }
+
+    mod with_a_writers_dictionaries {
+        use std::sync::Arc;
+
+        use super::super::OrthographicConsistency;
+        use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
+        use crate::spell::{FstDictionary, MergedDictionary, MutableDictionary};
+        use crate::{Dialect, DictWordMetadata, linting::LintGroup};
+
+        /// Harper's dictionary, a Weirpack's flagged entries and a personal word list.
+        fn dictionary() -> Arc<MergedDictionary> {
+            let pack = MutableDictionary::from_rune_files(
+                "5\nZorvath/Og\nZorPay/Og\nqpkg/Og\nskrell/NSg\nBill/Og\n",
+                include_str!("../../annotations.json"),
+            )
+            .unwrap();
+
+            let mut personal = MutableDictionary::new();
+            for word in ["Brindlemoor", "ikea", "al"] {
+                personal.append_word_str(word, DictWordMetadata::default());
+            }
+
+            let mut merged = MergedDictionary::new();
+            merged.add_dictionary(FstDictionary::curated());
+            merged.add_dictionary(Arc::new(pack));
+            merged.add_dictionary(Arc::new(personal));
+            Arc::new(merged)
+        }
+
+        fn as_spelled() -> OrthographicConsistency<Arc<MergedDictionary>> {
+            OrthographicConsistency::new(dictionary())
+        }
+
+        fn whole_harper() -> LintGroup {
+            LintGroup::new_curated(dictionary(), Dialect::American)
+        }
+
+        #[test]
+        fn corrects_a_packs_names() {
+            for text in [
+                "We paid with zorpay at the gate.",
+                "We paid with Zorpay at the gate.",
+                "We paid with ZORPAY at the gate.",
+            ] {
+                assert_suggestion_result(text, whole_harper(), "We paid with ZorPay at the gate.");
+            }
+            assert_suggestion_result(
+                "We met ZORVATH at the gate.",
+                whole_harper(),
+                "We met Zorvath at the gate.",
+            );
+        }
+
+        #[test]
+        fn a_personal_entry_adds_a_spelling() {
+            // Issues 2156 and 4473.
+            assert_no_lints("The poet was called al Ghazal.", as_spelled());
+            assert_no_lints("We bought it at ikea and at IKEA.", as_spelled());
+            assert_suggestion_result(
+                "We walked to BRINDLEMOOR in the rain.",
+                as_spelled(),
+                "We walked to Brindlemoor in the rain.",
+            );
+        }
+
+        #[test]
+        fn holds_lowercase_names_inside_a_sentence() {
+            assert_suggestion_result(
+                "Then install Qpkg on the server.",
+                as_spelled(),
+                "Then install qpkg on the server.",
+            );
+            assert_suggestion_result(
+                "Then start TMUX on the server.",
+                as_spelled(),
+                "Then start tmux on the server.",
+            );
+            assert_suggestion_result(
+                "We ran Qpkg’s installer on the server.",
+                as_spelled(),
+                "We ran qpkg’s installer on the server.",
+            );
+            assert_no_lints("Then install qpkg and tmux on the iPhone.", as_spelled());
+        }
+
+        #[test]
+        fn leaves_ordinary_words_and_words_with_two_spellings() {
+            assert_no_lints("Please pay the bill before Bill leaves.", as_spelled());
+            assert_no_lints("The moon is bright, and the Moon is far.", as_spelled());
+            assert_no_lints("The Skrell live here, and a skrell is tall.", as_spelled());
+            assert_no_lints(
+                "Git is a tool. The Cathedral stands on Earth.",
+                as_spelled(),
+            );
+            assert_no_lints("They will march in March, I said NO.", as_spelled());
+        }
+
+        #[test]
+        fn names_as_spelled_at_a_sentence_start() {
+            assert_no_lints("It works. qpkg is installed on the server.", as_spelled());
+            assert_no_lints("It works. iPhone sales rose again.", as_spelled());
+            assert_suggestion_result(
+                "It works. Qpkg is installed on the server.",
+                as_spelled(),
+                "It works. qpkg is installed on the server.",
+            );
+            assert_suggestion_result(
+                "It works. IPhone sales rose again.",
+                as_spelled(),
+                "It works. iPhone sales rose again.",
+            );
+        }
+
+        #[test]
+        fn leaves_lines_in_capitals() {
+            assert_no_lints("WE WENT TO PARIS WITH AN IPHONE.", whole_harper());
+            assert_no_lints("WE WENT TO PARIS WITH ZORVATH.", as_spelled());
+        }
+
+        #[test]
+        fn the_whole_of_harper_agrees_at_sentence_starts() {
+            // No rule asks for the capital that another rule removes.
+            for text in [
+                "It was late. tmux was the topic of a long talk yesterday.",
+                "It was late. iPhone sales were the topic of a long talk yesterday.",
+                "It was late. March was the topic of a long talk yesterday.",
+            ] {
+                assert_no_lints(text, whole_harper());
+            }
+        }
     }
 }

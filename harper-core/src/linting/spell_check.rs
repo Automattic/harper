@@ -3,6 +3,7 @@ use std::num::NonZero;
 use lru::LruCache;
 use smallvec::ToSmallVec;
 
+use crate::capitalization::{Capitals, NameAtSentenceStart, judge_word};
 #[cfg(feature = "context-ranking")]
 use crate::spell::surrounding_words;
 use crate::{
@@ -135,7 +136,15 @@ impl<T: Dictionary> Linter for SpellCheck<T> {
                         .contains_exact_word(word_chars.normalized().as_ref())
                     || self
                         .dictionary
-                        .contains_exact_word(word_chars.normalized().to_lower().as_ref()))
+                        .contains_exact_word(word_chars.normalized().to_lower().as_ref())
+                    // A capital that the word's place explains is not a misspelling.
+                    || judge_word(
+                        document.get_tokens(),
+                        document.get_source(),
+                        word_index,
+                        &self.dictionary,
+                        NameAtSentenceStart::Either,
+                    ) == Some(Capitals::Right))
             {
                 continue;
             };

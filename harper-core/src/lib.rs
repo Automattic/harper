@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 #![allow(dead_code)]
 
+pub mod capitalization;
 mod case;
 mod char_ext;
 mod char_string;
