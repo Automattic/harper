@@ -36,6 +36,34 @@ fn next_to_hyphen(tokens: &[Token], index: usize) -> bool {
     hyphen(index.checked_sub(1).and_then(|i| tokens.get(i))) || hyphen(tokens.get(index + 1))
 }
 
+/// The spelling that [`OrthographicConsistency`] corrects the word at `index` to, and why, if
+/// the word's capitals are wrong.
+///
+/// `SpellCheck` asks this too, before it leaves a word to this rule.
+pub fn wrong_capitals<D: Dictionary + ?Sized>(
+    tokens: &[Token],
+    source: &[char],
+    index: usize,
+    dictionary: &D,
+    names: NameAtSentenceStart,
+) -> Option<(Vec<char>, Why)> {
+    if next_to_hyphen(tokens, index) {
+        return None;
+    }
+
+    // The title case rule decides how a name that starts a heading is written.
+    let names = if starts_heading(tokens, index) {
+        NameAtSentenceStart::Either
+    } else {
+        names
+    };
+
+    match judge_word(tokens, source, index, dictionary, names)? {
+        Capitals::Wrong(spelling, why) => Some((spelling, why)),
+        _ => None,
+    }
+}
+
 impl<T: Dictionary> Linter for OrthographicConsistency<T> {
     fn lint(&mut self, document: &Document) -> Vec<Lint> {
         let tokens = document.get_tokens();
@@ -43,19 +71,8 @@ impl<T: Dictionary> Linter for OrthographicConsistency<T> {
         let mut lints = Vec::new();
 
         for index in document.iter_word_indices() {
-            if next_to_hyphen(tokens, index) {
-                continue;
-            }
-
-            // The title case rule decides how a name that starts a heading is written.
-            let names = if starts_heading(tokens, index) {
-                NameAtSentenceStart::Either
-            } else {
-                self.names
-            };
-
-            let Some(Capitals::Wrong(spelling, why)) =
-                judge_word(tokens, source, index, &self.dictionary, names)
+            let Some((spelling, why)) =
+                wrong_capitals(tokens, source, index, &self.dictionary, self.names)
             else {
                 continue;
             };
@@ -92,7 +109,8 @@ impl<T: Dictionary> Linter for OrthographicConsistency<T> {
                 Why::Spelling if wanted.contains(OrthFlags::TITLECASE) && lowercase_written => (
                     format!("The canonical dictionary spelling is title case: `{shown}`."),
                     // A lowercase word that is only a name may be a typo for another word
-                    // (`avery` for `very`), so `SpellCheck` should win.
+                    // (`avery` for `very`). `SpellCheck` reports it when another word fits
+                    // better, and should win then.
                     127,
                 ),
                 Why::Spelling => (
@@ -123,8 +141,8 @@ mod tests {
     use crate::Dialect;
     use crate::linting::LintGroup;
     use crate::linting::tests::{
-        assert_good_and_bad_suggestions, assert_lint_count, assert_no_lints,
-        assert_suggestion_result,
+        assert_first_suggestion_result, assert_good_and_bad_suggestions, assert_lint_count,
+        assert_no_lints, assert_suggestion_count, assert_suggestion_result,
     };
     use crate::spell::FstDictionary;
 
@@ -176,6 +194,56 @@ mod tests {
             "We went ot the shop.",
             curated_linter(),
             "We went out the shop.",
+        );
+    }
+
+    #[test]
+    fn a_name_without_its_capital_gets_one_suggestion() {
+        for (text, fixed) in [
+            ("We went to paris last year.", "We went to Paris last year."),
+            (
+                "I have lived in london for ten years.",
+                "I have lived in London for ten years.",
+            ),
+            (
+                "I will see you on monday at the office.",
+                "I will see you on Monday at the office.",
+            ),
+            (
+                "She speaks english at home with her children.",
+                "She speaks English at home with her children.",
+            ),
+            (
+                "The team at microsoft shipped it last week.",
+                "The team at Microsoft shipped it last week.",
+            ),
+            (
+                "They are a company based in boston.",
+                "They are a company based in Boston.",
+            ),
+            (
+                "He lives in america with his family.",
+                "He lives in America with his family.",
+            ),
+        ] {
+            assert_lint_count(text, curated_linter(), 1);
+            assert_suggestion_count(text, curated_linter(), 1);
+            assert_suggestion_result(text, curated_linter(), fixed);
+        }
+    }
+
+    // Issue 5225.
+    #[test]
+    fn a_typo_that_is_also_a_name_stays_with_spell_check() {
+        assert_first_suggestion_result(
+            "Many people have worked avery hard for years.",
+            curated_linter(),
+            "Many people have worked very hard for years.",
+        );
+        assert_first_suggestion_result(
+            "She has ben working on it for weeks.",
+            curated_linter(),
+            "She has been working on it for weeks.",
         );
     }
 
