@@ -1043,6 +1043,12 @@ impl LintGroup {
         // Uses Sentence rather than Chunk
         out.add("NoHarmNoFoul", NoHarmNoFoul::default());
 
+        // Uses Dictionary, and a constructor other than `new`
+        out.add(
+            "OrthographicConsistencySentenceCapitalization",
+            OrthographicConsistency::new_capitalizing_sentences(dictionary.clone()),
+        );
+
         // Uses Sentence rather than Chunk
         out.add("OutOfCuriosity", OutOfCuriosity::default());
 
