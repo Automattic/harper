@@ -15,7 +15,12 @@ pub fn fileify_path(uri: &Uri) -> anyhow::Result<PathBuf> {
         .components()
     {
         if !matches!(seg, Component::RootDir) {
-            rewritten.push_str(&seg.as_os_str().to_string_lossy());
+            let part = seg.as_os_str().to_string_lossy();
+            if matches!(seg, Component::Prefix(_)) {
+                rewritten.push_str(&part.replace([':', '\\'], "%"));
+            } else {
+                rewritten.push_str(&part);
+            }
             rewritten.push('%');
         }
     }
