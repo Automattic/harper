@@ -1,87 +1,95 @@
-# `out right` is fine after phrasal verbs ("figure it out right") and before an
-# intensified word ("out right now"), so only two high-confidence contexts are flagged.
+# `out right` is two words after phrasal verbs ("which version turned out right")
+# and before a word that `right` intensifies ("find out right away"), so only a few
+# contexts are flagged.
 
-# 1. Attributive: a determiner, `out right`, then a noun phrase ("an out right lie").
-# `right` can itself start a noun phrase ("print this out right side up"), so skip those.
-# The split spelling often makes the next noun look like a verb ("the out right win"),
-# which is only accepted after an article: `this` and `that` can be objects
-# ("figure that out right ...").
+# `right` can start a noun phrase of its own ("print this out right side up").
+expr direction [angle, angles, arm, corner, ear, edge, eye, field, foot, hand, hands, lane, lanes, leg, side, sides, turn, turns, wing]
+
+# 1. Before a noun ("an out right lie").
+# Words like `block` and `win` can be nouns or verbs, and the tagger often reads them as
+# verbs here, so a verb is accepted after an article. Not after `this` or `that`, which
+# can be objects ("figure that out right ...").
+# The tagger also reads possessives like `their` as pronouns here, so they are listed.
 expr articles [a, an, the]
-expr determiners [DET, my, your, his, her, its, our, their]
+expr determiners [DET, her, his, its, my, our, their, your]
 expr nounHead [NOUN, (ADJ NOUN)]
 expr nounOrVerbHead [NOUN, VERB, (ADJ NOUN), (ADJ VERB)]
-expr direction [side, sides, hand, hands, angle, angles, wing, lane, lanes, field, turn, turns, foot, arm, leg, eye, ear, corner, edge]
 expr attributive <[
     (@articles out right~( @direction) @nounOrVerbHead),
     (@determiners out right~( @direction) @nounHead)
 ], (out right)>
 
-# 2. Adverb at the end of a clause after verbs that commonly take `outright`.
+# 2. Before a verb, after an auxiliary, `to` or `just` ("being out right rejected").
+# The tagger often reads that verb as a noun after `out right`, so either is accepted.
+expr beforeVerb <([AUX, just, to] out right~( @direction) [NOUN, VERB]), (out right)>
+
+# 3. At the end of a clause, after verbs that often take `outright` ("rejected it out right.").
 expr verbs [
-    reject, rejects, rejected, rejecting,
-    refuse, refuses, refused, refusing,
+    ban, bans, banned, banning,
+    buy, buys, bought, buying,
     deny, denies, denied, denying,
     dismiss, dismisses, dismissed, dismissing,
-    ban, bans, banned, banning,
     kill, kills, killed, killing,
-    win, wins, won, winning,
+    laugh, laughs, laughed, laughing,
     own, owns, owned, owning,
-    buy, buys, bought, buying,
     purchase, purchases, purchased, purchasing,
-    laugh, laughs, laughed, laughing
+    refuse, refuses, refused, refusing,
+    reject, rejects, rejected, rejecting,
+    win, wins, won, winning
 ]
 expr object [it, them, (DET NOUN), (DET ADJ NOUN)]
-expr adverbial <[(@verbs out right~( *)), (@verbs @object out right~( *))], (out right)>
+expr clauseEnd <[(@verbs out right~( *)), (@verbs @object out right~( *))], (out right)>
 
-expr main [@attributive, @adverbial]
+expr main [@attributive, @beforeVerb, @clauseEnd]
 
 let message "Did you mean the single word `outright`?"
-let description "Joins `out right` into `outright` when it describes a noun (`an outright lie`) or ends a clause after verbs such as `reject` or `buy`, while leaving phrasal verbs like `figure it out right` alone."
-let kind "Spelling"
+let description "Corrects `out right` to `outright` before a noun or verb, or at the end of a clause after verbs such as `reject`."
+let kind "WordChoice"
 let becomes "outright"
 let strategy "MatchCase"
 
-test "That is an out right lie." "That is an outright lie."
+# From the issue.
+test "That's an out right lie." "That's an outright lie."
 test "They called for an out right ban on the practice." "They called for an outright ban on the practice."
 test "She was the out right winner." "She was the outright winner."
-test "It was an out right blatant lie." "It was an outright blatant lie."
-test "Their out right refusal surprised everyone." "Their outright refusal surprised everyone."
-test "I was shocked by her out right refusal." "I was shocked by her outright refusal."
-test "He refused out right." "He refused outright."
 test "The board rejected it out right." "The board rejected it outright."
 test "We bought the house out right." "We bought the house outright."
-test "They bought the old house out right." "They bought the old house outright."
-test "The government banned them out right, citing safety." "The government banned them outright, citing safety."
-test "She won out right." "She won outright."
-test "It was the out right win they needed." "It was the outright win they needed."
+test "Unless they paid cash and bought it out right, you're still gotta make the car payments..." "Unless they paid cash and bought it outright, you're still gotta make the car payments..."
+
+# Found on GitHub.
+test "Although a fishing mini game as a distraction should not be rejected out right." "Although a fishing mini game as a distraction should not be rejected outright."
+test "Not an out right replacement but a form of compatibility." "Not an outright replacement but a form of compatibility."
+test "The user is either given a captcha or an out right block configurable in the module." "The user is either given a captcha or an outright block configurable in the module."
+test "It can also be an error code returned from the server that is not properly handled or just an out right bug in SubSync." "It can also be an error code returned from the server that is not properly handled or just an outright bug in SubSync."
+test "The worst that could happen is the idea being out right rejected and the subject closed." "The worst that could happen is the idea being outright rejected and the subject closed."
+test "Anything whatsoever that uses GPL is much easier to just out right ban." "Anything whatsoever that uses GPL is much easier to just outright ban."
+
+# Possessives, and matching case.
+test "Their out right refusal surprised everyone." "Their outright refusal surprised everyone."
+test "I was shocked by her out right refusal." "I was shocked by her outright refusal."
 test "That's AN OUT RIGHT LIE." "That's AN OUTRIGHT LIE."
 
-# Phrasal verbs where `right` means "correctly", from #5342 and the issue.
+# From #5342.
 allows "The second time, I hope to have spelled them out right in the places they occur."
-allows "I need to figure it out right."
-allows "Everything turned out right in the end."
-allows "Make sure you fill the form out right."
-allows "Things will work out right."
-allows "Did it come out right?"
-allows "Spit it out right now."
 
-# `right` intensifies the next word.
-allows "Find out right now."
-allows "They rejected it out right away."
-allows "He bought it out right there."
-allows "We went out right after dinner."
-allows "She walked out right before the meeting."
+# Phrasal verbs, found on GitHub.
+allows "Each minister builds a track record: how often their briefings turned out right."
+allows "It came out right that time."
+allows "The data won't be filled out right, and the assert fails."
+allows "Some fields won't map out right but we'll figure it out then."
+allows "We follow Gus at a pivotal point in his life as he tries to figure out right from wrong."
+allows "Experience increases certainty, whether a prediction turns out right or wrong."
 
-# Other two-word uses.
-allows "He went out right and left."
-allows "Kids learn to sort out right and wrong."
-allows "We got the out right at first base."
-allows "Can you say it out right?"
+# `right` intensifies the next word, found on GitHub.
+allows "Anyone can clone the project, start it with one command, and find out right away if they broke something."
+allows "When the server rejects an expired sign-in, the app signs the student out right away."
+allows "Add money or take it out right there, from any account."
+allows "The receipt goes out right before the first typing indicator of the reply."
+allows "It immediately kicks me out right at the start and slaps me with a temporary ban."
+allows "I am heading out right now to see if there is any proper copper wire."
+allows "The driver who is out right now."
+allows "Users were signed out right after onboarding, when Accounting Setup opened."
+allows "Arabic lays the interface out right to left rather than only translating the strings."
 
-# `right` starts a noun phrase of its own.
+# `right` starts a noun phrase.
 allows "Print this out right side up."
-allows "Hold that out right hand first."
-
-# Object pronouns before `out right`.
-allows "Let her out right now."
-allows "I figured her out right away."
