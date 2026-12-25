@@ -5,6 +5,7 @@ use crate::Token;
 use crate::TokenKind;
 
 use crate::Punctuation;
+use crate::capitalization::{NameAtSentenceStart, Spellings};
 use crate::spell::Dictionary;
 use crate::{CharStringExt, Document, TokenStringExt, parsers::Parser};
 
@@ -73,6 +74,17 @@ pub fn try_make_title_case(
     source: &[char],
     dict: &impl Dictionary,
 ) -> Option<Vec<char>> {
+    try_make_title_case_with_names(toks, source, dict, NameAtSentenceStart::AsSpelled)
+}
+
+/// Like [`try_make_title_case`], with a say in how a name such as `npm` or `iPhone` is written
+/// when it is the first word: as the dictionary spells it, or with a capital.
+pub fn try_make_title_case_with_names(
+    toks: &[Token],
+    source: &[char],
+    dict: &impl Dictionary,
+    names: NameAtSentenceStart,
+) -> Option<Vec<char>> {
     if toks.is_empty() {
         return None;
     }
@@ -123,6 +135,8 @@ pub fn try_make_title_case(
         // than by re-inspecting the canonical string.
         let mut canonical_is_camel_case = false;
 
+        let is_first_alphabetic_word = is_alphabetic_word && !seen_alphabetic_word;
+
         if let Some(Some(metadata)) = word.kind.as_word()
             && metadata.is_proper_noun()
         {
@@ -137,7 +151,11 @@ pub fn try_make_title_case(
                     }
                 }
 
-                canonical_is_camel_case = metadata.is_lower_camel();
+                // A name such as `iPhone` or `npm` owns its lowercase first letter, unless
+                // names take a capital and this one starts the title.
+                canonical_is_camel_case = Spellings::of(correct_caps, dict)
+                    .is_some_and(|s| s.lowercase_name(correct_caps).is_some())
+                    && !(is_first_alphabetic_word && names == NameAtSentenceStart::Capitalized);
             }
         };
 
@@ -145,8 +163,6 @@ pub fn try_make_title_case(
         let is_after_colon = toks[previous_word_index..word_idx]
             .iter()
             .any(|tok| matches!(tok.kind, TokenKind::Punctuation(Punctuation::Colon)));
-
-        let is_first_alphabetic_word = is_alphabetic_word && !seen_alphabetic_word;
 
         let should_capitalize = is_after_colon
             || should_capitalize_token(word, source)

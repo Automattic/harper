@@ -1657,10 +1657,13 @@
 							}
 						},
 						{
-							"Bool": {
+							"OneOfMany": {
+								"names": ["UseTitleCase", "UseTitleCaseCapitalizingNames"],
 								"name": "UseTitleCase",
-								"state": true,
-								"label": "Use Title Case"
+								"labels": [
+									"Use Title Case (Names Keep Their Spelling at the Start of a Heading)",
+									"Use Title Case (Lowercase Names Take a Capital at the Start of a Heading)"
+								]
 							}
 						},
 						{
