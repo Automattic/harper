@@ -1,4 +1,4 @@
-55200
+55213
 
 # Start of original dictionary import
 # combined with dialect spelling dictionary import.
@@ -422,6 +422,7 @@ Ana/ONg
 Anabaptist/NgJ
 Anabel/Og
 Anacin/g
+Anaconda/Og
 Anacreon/Og
 Anaheim/ONg
 Analects/Og
@@ -652,6 +653,7 @@ Armani/ONg
 Armenia/Og
 Armenian/JNOSg
 Arminius/Og
+Armistice/Og
 Armonk/g
 Armour/Og
 Armstrong/ONg
@@ -1259,6 +1261,7 @@ Bismark/g
 Bisquick/Ng
 Bissau/Og
 BitTorrent/Og
+Bitcoin/Og
 Bizet/Ng
 Bjerknes/g
 Bjork/Og
@@ -2812,6 +2815,7 @@ Detroit/Og
 Deuteronomy/Og
 Devanagari/JOg
 Devi/Og
+Devil/Og
 Devin/Og
 Devon/ONg
 Devonian/JNOg
@@ -3094,6 +3098,7 @@ Earnest/Og
 Earnestine/g
 Earnhardt/Og
 Earp/Og
+Earth/Og
 East/OgS>Z
 Easter/NOgV
 Eastern/J>
@@ -3996,6 +4001,7 @@ Giovanni/Og
 Giraudoux/g
 Giselle/Og
 Gish/Og
+Git/Og              # version control system, capitalized in its own documentation
 GitHub/Og
 Giuliani/Og
 Giuseppe/g
@@ -4116,6 +4122,7 @@ Grafton/Og
 Graham/Og
 Grahame/Og
 Grail/g
+Gram/Og
 Grammy/Ng
 Grampians/Og
 Granada/Og
@@ -4476,6 +4483,7 @@ Helicobacter/O
 Helicon/Og
 Heliopolis/Og
 Helios/Og
+Hell/Og
 Hellene/NSg
 Hellenic/JOg
 Hellenisation/Ng!_₹
@@ -9244,6 +9252,7 @@ Scribner/Og
 Scripture/NSg
 Scrooge/Og
 Scruggs/Og
+Scrum/Og
 Scud/Og
 Sculley/Og
 Scylla/Og
@@ -9698,6 +9707,7 @@ Staubach/Og
 Staunton/Og
 Ste/N
 Steadicam/Ng
+Steel/Og
 Steele/Og
 Stefan/Og
 Stefanie/Og
@@ -9766,7 +9776,9 @@ Stygian/JNg
 Styron/Og
 Styx/Og
 Suarez/Og
+Subarctic/Og
 Subaru/OgS
+Subcontinent/Og
 Subsahara/Og
 Sucre/Og
 Sucrets/g
@@ -10478,6 +10490,7 @@ Uniroyal/g
 Unitarian/NgSJ
 Unitarianism/NOwSg
 Unitas/g
+Universe/Og
 Unix/ONS
 Unukalhai/g
 Upanishads/Ng
@@ -16966,7 +16979,7 @@ catgut/Ng
 catharses/N9
 catharsis/Nm0g
 cathartic/JNSg
-cathedral/~JNOSg
+cathedral/~JNSg
 catheter/NSg
 catheterise/VdSG!_₹
 catheterize/VdSG
@@ -17839,7 +17852,7 @@ civilisational/J!_₹
 civilise/VGdS!_₹
 civilised/VjJU!_₹
 civility/~Nmgi
-civilization/~NOwSg
+civilization/~NwSg
 civilizational/J
 civilize/VGdS
 civilized/~JVjU
@@ -18211,7 +18224,7 @@ cochineal/NgJ
 cochlea/NSg
 cochleae/9
 cochlear/~J
-cock/~NOSgVdG
+cock/~NSgVdG
 cockade/NSg
 cockamamie/NJ
 cockatiel/NgS
@@ -21570,7 +21583,7 @@ dieter/~NgS
 dietetic/JS
 dietetics/Ng
 dietitian/NgS
-diff/~NOSVd>GJZ
+diff/~NSVd>GJZ
 differ/~VdGN
 difference/~N0wgVi
 differences/~N9V
@@ -26965,7 +26978,7 @@ girth/N0wgSV
 girths/N9
 GIS/N # Geographic Information System
 gist/NgSV
-git/~NOgSV
+git/~NOgSV          # also the git command, an uncapitalized proper noun
 gite/NS
 give/~VG>SNZz
 giveaway/NgSJ
@@ -29264,7 +29277,7 @@ hoydenish/J
 hp/~N
 ht/~N
 huarache/NSg
-hub/~NOSg
+hub/~NSg
 hubbub/NSgV
 hubby/NSgJ
 hubcap/NSg
@@ -31200,7 +31213,7 @@ jackfruit/NwSg      # tropical fruit
 jackhammer/NgSV
 jackknife/NgSVGd
 jackknives/9
-jackpot/~NOSgV
+jackpot/~NSgV
 jackrabbit/NgSV
 jackstraw/NgSJ
 jacquard/Ng
@@ -36682,7 +36695,7 @@ normalcy/Ng
 normalisation/Ngr!_₹
 normalise/VdSGrn!_₹
 normality/Ng
-normalization/~NOgr
+normalization/~Ngr
 normalize/VdSGrn
 normative/~JYN
 normie/NSg
@@ -39295,7 +39308,7 @@ pharyngeal/~JN
 pharynges/N9
 pharyngitis/Ng
 pharynx/~N0g
-phase/~NOSgVdG
+phase/~NSgVdG
 phaseout/NSg
 phaser/NgS
 phat/J
@@ -41682,7 +41695,7 @@ quantity/~NwSg
 quantization/~NgS
 quantize/VSdG
 quantum/~N0gJ
-quarantine/~NOSgVGd
+quarantine/~NSgVGd
 quark/~NgS
 quarrel/~NSgVGd>Z
 quarreler/Ng
@@ -47053,7 +47066,7 @@ spruceness/Ng
 sprung/~VJU
 spry/J>Y^
 spryness/Nmg
-spud/NOSgV
+spud/NSgV
 spudger/NgS
 spume/NSgVdG
 spumoni/Ng
