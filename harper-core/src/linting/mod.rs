@@ -203,6 +203,7 @@ mod means_a_lot_to;
 mod merge_linters;
 mod merge_words;
 mod missing_indefinite_article;
+mod missing_of_after_a_bit;
 mod missing_preposition;
 mod missing_space;
 mod missing_to;
