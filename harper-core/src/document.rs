@@ -327,7 +327,6 @@ impl Document {
         }
 
         self.tokens
-            .as_slice()
             .split(|t| !(is_np_member(t) || t.kind.is_whitespace()))
             .filter_map(|s| {
                 let s = trim(s);
