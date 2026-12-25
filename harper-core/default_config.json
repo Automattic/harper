@@ -4613,6 +4613,13 @@
 						},
 						{
 							"Bool": {
+								"name": "AtRecordSpeed",
+								"state": true,
+								"label": "At Record Speed"
+							}
+						},
+						{
+							"Bool": {
 								"name": "AtTheBestOfTimes",
 								"state": true,
 								"label": "At The Best Of Times"
