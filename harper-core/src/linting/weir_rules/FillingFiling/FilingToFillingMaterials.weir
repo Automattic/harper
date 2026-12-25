@@ -1,0 +1,39 @@
+# In dentistry and upholstery, the material used to fill a tooth or cushion is
+# `filling material`, not `filing material`. The dental/root/canal/composite/
+# feather context is required so records-management phrases such as
+# "alternative filing materials" stay untouched.
+expr materialLead [dental, root, canal, composite, feather]
+expr materialHead [material, materials]
+expr main <(@materialLead filing @materialHead), filing>
+
+let message "Did you mean `filling`?"
+let description "Flags `filing material(s)` as `filling material(s)` in dental and upholstery contexts such as root canal treatment or feather padding."
+let kind "Typo"
+let becomes "filling"
+let strategy "MatchCase"
+
+# True positives
+
+test "The dental filing material hardened quickly." "The dental filling material hardened quickly."
+test "The dental filing materials are in the tray." "The dental filling materials are in the tray."
+test "The dentist used a root filing material." "The dentist used a root filling material."
+test "A canal filing material was applied." "A canal filling material was applied."
+test "The composite filing material matches the tooth." "The composite filling material matches the tooth."
+test "The upholsterer chose a feather filing material." "The upholsterer chose a feather filling material."
+test "These feather filing materials are soft." "These feather filling materials are soft."
+test "The canal filing materials cured overnight." "The canal filling materials cured overnight."
+test "Dental Filing Material" "Dental Filling Material"
+test "ROOT FILING MATERIALS WERE ORDERED." "ROOT FILLING MATERIALS WERE ORDERED."
+
+# Guardrails and false positives
+
+allows "Please send the alternative filing materials."
+allows "The filing materials under section 12 are confidential."
+allows "The filing materials were stored in the archive."
+allows "The filling materials were stored in the dental office."
+allows "The upholsterer used feather filling material."
+allows "The dental filling material hardened quickly."
+allows "The tooth filing was smooth."
+allows "The cavity filing was repaired."
+allows "The dental filing cabinet is locked."
+allows "Filling Materials Act"
