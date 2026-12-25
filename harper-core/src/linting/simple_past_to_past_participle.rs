@@ -1,5 +1,6 @@
 use crate::{
     Token, TokenKind,
+    char_string::CharStringExt,
     expr::{All, Expr, FirstMatchOf, SequenceExpr},
     irregular_verbs::IrregularVerbs,
     linting::{ExprLinter, Lint, LintKind, Suggestion, expr_linter::Chunk},
@@ -71,21 +72,30 @@ impl ExprLinter for SimplePastToPastParticiple {
 
         let verb_tok = &toks[2];
 
-        let simple_past = verb_tok.get_str(src);
+        let simple_past = verb_tok.get_ch(src);
 
-        if let Some(past_participle) = IrregularVerbs::curated()
-            .get_past_participle_for_preterite(&simple_past)
-            .filter(|pp| !pp.eq_ignore_ascii_case(&simple_past))
+        let irreg = IrregularVerbs::curated();
+        let past_participles = irreg.get_past_participles_for_preterite(simple_past);
+
+        if !past_participles.is_empty() && !past_participles.iter().any(|pp| simple_past.eq_ch(pp))
         {
-            let suggestions = vec![Suggestion::replace_with_match_case(
-                past_participle.chars().collect(),
-                verb_tok.get_ch(src),
-            )];
+            let suggestions = past_participles
+                .iter()
+                .map(|pp| Suggestion::replace_with_match_case(pp.to_vec(), simple_past))
+                .collect();
 
-            let message = format!(
-                "Use the past participle `{}` instead of `{}` when using compound tenses or passive voice.",
-                past_participle, simple_past
-            );
+            let message = if past_participles.len() == 1 {
+                format!(
+                    "Use the past participle `{}` instead of `{}` when using compound tenses or passive voice.",
+                    past_participles[0].iter().collect::<String>(),
+                    simple_past.iter().collect::<String>()
+                )
+            } else {
+                format!(
+                    "Use a past participle instead of `{}` when using compound tenses or passive voice.",
+                    simple_past.iter().collect::<String>()
+                )
+            };
 
             Some(Lint {
                 span: verb_tok.span,

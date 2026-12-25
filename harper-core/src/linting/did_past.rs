@@ -56,7 +56,6 @@ impl<D: Dictionary> ExprLinter for DidPast<D> {
     fn match_to_lint(&self, toks: &[Token], src: &[char]) -> Option<Lint> {
         let vspan = toks.last()?.span;
         let vchars = vspan.get_content(src);
-        let vstr = vspan.get_content_string(src);
 
         let mut suggs = vec![];
 
@@ -88,8 +87,8 @@ impl<D: Dictionary> ExprLinter for DidPast<D> {
 
         // Look up irregular verbs
 
-        if let Some(lemma) = IrregularVerbs::curated().get_lemma_for_preterite(&vstr) {
-            suggs.push(lemma.chars().collect());
+        for lemma in IrregularVerbs::curated().get_lemmas_for_preterite(vchars) {
+            suggs.push(lemma.to_vec());
         }
 
         if !suggs.is_empty() {

@@ -87,16 +87,28 @@ impl<D: Dictionary> ExprLinter for WillNonLemma<D> {
 
         let mut suggestions = vec![];
 
-        if verb_tok.kind.is_verb_simple_past_form()
-            && let Some(lemma) = IrregularVerbs::curated().get_lemma_for_preterite(&verb_str)
-            && self
-                .dict
-                .get_word_metadata_str(lemma)
-                .is_some_and(|m| m.is_verb_lemma())
-        {
-            suggestions.push(suggest(&format!("will {}", lemma)));
-            suggestions.push(suggest(&verb_str));
+        if verb_tok.kind.is_verb_simple_past_form() {
+            let irreg = IrregularVerbs::curated();
+            let lemmas = irreg.get_lemmas_for_preterite(verb_tok.get_ch(src));
+            let mut matched = false;
+            for lemma in lemmas {
+                if self
+                    .dict
+                    .get_word_metadata(lemma)
+                    .is_some_and(|m| m.is_verb_lemma())
+                {
+                    suggestions.push(suggest(&format!(
+                        "will {}",
+                        lemma.iter().collect::<String>()
+                    )));
+                    matched = true;
+                }
+            }
+            if matched {
+                suggestions.push(suggest(&verb_str));
+            }
         }
+
         if verb_tok.kind.is_verb_third_person_singular_present_form() {
             let candidate = &verb_str[..verb_str.len() - 1];
             if self
