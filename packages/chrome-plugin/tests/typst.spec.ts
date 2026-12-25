@@ -80,3 +80,48 @@ test('Typst CodeMirror handles multiline suggestions distinctly', async ({ page 
 	expect((editorText.match(/a test/g) ?? []).length).toBe(1);
 	await assertHighlightCount(page, initialHighlightCount - 1);
 });
+
+test('Typst CodeMirror keeps linting when scrolled into the middle of a tall document', async ({
+	page,
+}) => {
+	test.slow();
+	const editor = await openEditor(page);
+
+	// Constrain the editor to a fixed-height scrollable container so `.cm-scroller` scrolls
+	// while `.cm-content` extends past both the top and bottom of the viewport.
+	await page.addStyleTag({
+		content:
+			'#editor { height: 240px; } #editor .cm-editor { height: 100%; } #editor .cm-line { line-height: 40px; }',
+	});
+
+	await replaceEditorContent(
+		editor,
+		`${'\n'.repeat(35)}This is correct.\nThis is an test${'\n'.repeat(35)}`,
+	);
+
+	const scroller = page.locator('.cm-editor .cm-scroller').first();
+	await scroller.evaluate((el) => {
+		el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+	});
+
+	await expect(editor).toContainText('This is an test');
+	// Move the caret into the visible middle so CodeMirror does not keep the off-screen
+	// end-of-document line mounted and unmount it when clicking the highlight.
+	await editor.locator('.cm-line', { hasText: 'This is correct.' }).click();
+
+	const { top, bottom, innerHeight } = await editor.evaluate((el) => {
+		const rect = el.getBoundingClientRect();
+		return { top: rect.top, bottom: rect.bottom, innerHeight: window.innerHeight };
+	});
+	expect(top).toBeLessThan(0);
+	expect(bottom).toBeGreaterThan(innerHeight);
+
+	await assertHighlightCount(page, 1);
+	await waitForHighlightsToSettle(page);
+
+	expect(await clickHarperHighlight(page, 'an')).toBe(true);
+	await page.getByTitle('Click to replace "an" with "a"').click();
+
+	await expect(editor).toContainText('This is a test');
+	await assertHighlightCount(page, 0);
+});
