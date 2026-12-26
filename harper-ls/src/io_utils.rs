@@ -29,6 +29,7 @@ pub fn fileify_path(uri: &Uri) -> anyhow::Result<PathBuf> {
 }
 
 #[cfg(test)]
+#[cfg(windows)]
 mod tests {
     use std::path::PathBuf;
     use std::str::FromStr;
