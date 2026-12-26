@@ -1,0 +1,35 @@
+expr main <(![
+    look, looks, looked, looking,
+    stare, stared, glance, glanced, gaze, gazed, peer, peered,
+    point, pointed, poke, poked, tap, tapped, touch, touched,
+    nip, nipped, bite, bit, nibble, nibbled, peck, pecked,
+    scratch, scratched, pick, picked, pull, pulled, tug, tugged,
+    brush, brushed, lick, licked, cut, prick, pricked
+] at [
+    my, our, your,
+    his, her, its, their,
+    (one's), (one’s), ones,
+    (it's), (it’s)
+] fingertip![-, ( NOUN)]), fingertip>
+
+let message "Did you mean the plural idiom `fingertips`?"
+let description "Corrects `at your fingertip` to the idiomatic plural `at your fingertips`."
+let kind "Usage"
+let becomes "fingertips"
+
+test "so you get an earth-wide scope db at your fingertip." "so you get an earth-wide scope db at your fingertips."
+test "Have all your data at your fingertip." "Have all your data at your fingertips."
+test "The whole world is at her fingertip." "The whole world is at her fingertips."
+test "Get Google Cloud APIs at our fingertip." "Get Google Cloud APIs at our fingertips."
+allows "She looked at her fingertip."
+allows "He nipped at his fingertip."
+test "All human knowledge is at one's fingertip." "All human knowledge is at one's fingertips."
+test "Even with all the information at our fingertip, I still don't know." "Even with all the information at our fingertips, I still don't know."
+test "All human knowledge is at one’s fingertip." "All human knowledge is at one’s fingertips."
+test "And at ones fingertip for refactoring." "And at ones fingertips for refactoring."
+test "The CPU has at it's fingertip the values." "The CPU has at it's fingertips the values."
+test "The CPU has at it’s fingertip the values." "The CPU has at it’s fingertips the values."
+test "Keep it at your fingertip and ready." "Keep it at your fingertips and ready."
+allows "Everything is at your fingertip controls."
+allows "She rested it at his fingertip joints."
+allows "She peered at her fingertip."
