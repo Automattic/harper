@@ -3687,6 +3687,13 @@
 						},
 						{
 							"Bool": {
+								"name": "BarePastParticiple",
+								"state": true,
+								"label": "Bare Past Participle"
+							}
+						},
+						{
+							"Bool": {
 								"name": "BeAgree",
 								"state": true,
 								"label": "Be Agree"
