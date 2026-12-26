@@ -294,6 +294,7 @@ mod regionalisms;
 mod regular_irregulars;
 mod repeated_words;
 mod respond;
+mod result_speak_for_self;
 mod right_click;
 mod rise_the_ranks;
 mod rogue_rouge;
