@@ -32,6 +32,9 @@ type FrameworkActions = {
 
 /** Events on an input (any kind) that can trigger a re-render. */
 const INPUT_EVENTS = ['focus', 'keyup', 'keydown', 'paste', 'change', 'scroll', 'input'];
+/** How often events dispatched by scripts may trigger an update. */
+const UNTRUSTED_UPDATE_INTERVAL_MS = 250;
+
 /** Events on the window that can trigger a re-render. */
 const PAGE_EVENTS = [
 	'resize',
@@ -63,7 +66,8 @@ export default class LintFramework {
 	private lastLintBoxes: IgnorableLintBox[] = [];
 
 	/** The function to be called to re-render the highlights. This is a variable because it is used to register/deregister event listeners. */
-	private updateEventCallback: () => void;
+	private updateEventCallback: (event?: unknown) => void;
+	private untrustedUpdateTimer: number | null = null;
 
 	/** Function used to fetch lints for a given text/domain. */
 	private lintProvider: (
@@ -96,7 +100,20 @@ export default class LintFramework {
 		this.scrollableAncestors = new Set();
 		this.lastLints = [];
 
-		this.updateEventCallback = () => {
+		this.updateEventCallback = (event?: unknown) => {
+			// Events dispatched by scripts (a password manager filling a form, for example) can
+			// arrive dozens of times a second. They are a hint to look again, not typing, so they
+			// update at most once per UNTRUSTED_UPDATE_INTERVAL_MS.
+			if (event instanceof Event && !event.isTrusted) {
+				if (this.untrustedUpdateTimer == null) {
+					this.untrustedUpdateTimer = window.setTimeout(() => {
+						this.untrustedUpdateTimer = null;
+						this.update();
+					}, UNTRUSTED_UPDATE_INTERVAL_MS);
+				}
+				return;
+			}
+
 			this.lastInputAt = Date.now();
 			this.update();
 		};

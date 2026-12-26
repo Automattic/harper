@@ -131,7 +131,10 @@ export default class Highlights {
 			const renderBox = this.renderBoxes.get(source)!;
 
 			const host = renderBox.getShadowHost();
-			host.id = 'harper-highlight-host';
+			// Setting an unchanged id still records a DOM mutation.
+			if (host.id !== 'harper-highlight-host') {
+				host.id = 'harper-highlight-host';
+			}
 			const isGoogleDocs = isGoogleDocsSource(source);
 
 			if (applyGoogleDocsRenderHostStyle(host, source)) {
