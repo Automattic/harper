@@ -25,11 +25,23 @@ const fw = new LintFramework(
 		openOptions: () => ProtocolClient.openOptions(),
 		addToUserDictionary: (words) => ProtocolClient.addToUserDictionary(words),
 		reportError: (lint: UnpackedLint, ruleId: string) =>
-			ProtocolClient.openReportError(
-				padWithContext(lint.source, lint.span.start, lint.span.end, 15),
-				ruleId,
-				'',
-			),
+			ProtocolClient.openReportError(lintContext(lint), ruleId, ''),
+		feedback:
+			__SUGGESTION_FEEDBACK__ && __SUGGESTION_FEEDBACK__.starRatingOdds > 0
+				? {
+						starRatingOdds: __SUGGESTION_FEEDBACK__.starRatingOdds,
+						contextForLint: __SUGGESTION_FEEDBACK__.includeContext ? lintContext : undefined,
+						submit: ProtocolClient.submitSuggestionFeedback,
+					}
+				: undefined,
+		submitSuggestionAction: __SUGGESTION_FEEDBACK__?.suggestionActionsEnabled
+			? (ruleId, action, lint) =>
+					ProtocolClient.submitSuggestionAction(
+						ruleId,
+						action,
+						__SUGGESTION_FEEDBACK__?.includeContext ? lintContext(lint) : undefined,
+					)
+			: undefined,
 		setRuleEnabled: async (ruleId, enabled) => {
 			await ProtocolClient.setRuleEnabled(ruleId, enabled);
 			fw.update();
@@ -44,11 +56,12 @@ ProtocolClient.getOpenSuggestionsOnHover()
 
 const syncGoogleDocsBridge = createGoogleDocsBridgeSync(fw);
 
-function padWithContext(source: string, start: number, end: number, contextLength: number): string {
+/** Use the flagged text and up to 15 characters on each side, as in manual lint reports. */
+function lintContext({ source, span: { start, end } }: UnpackedLint): string {
 	const normalizedStart = Math.max(0, Math.min(start, source.length));
 	const normalizedEnd = Math.max(normalizedStart, Math.min(end, source.length));
-	const contextStart = Math.max(0, normalizedStart - contextLength);
-	const contextEnd = Math.min(source.length, normalizedEnd + contextLength);
+	const contextStart = Math.max(0, normalizedStart - 15);
+	const contextEnd = Math.min(source.length, normalizedEnd + 15);
 
 	return source.slice(contextStart, contextEnd);
 }

@@ -167,6 +167,15 @@ $effect(() => {
         <Link href="https://github.com/Automattic/harper" target="_blank" rel="noopener" class="text-primary">GitHub</Link>
         <Link href="https://discord.com/invite/JBqcAaKrzQ" target="_blank" rel="noopener" class="text-primary">Discord</Link>
         <Link href="https://writewithharper.com" target="_blank" rel="noopener" class="text-primary">Discover</Link>
+        {#if popupState.page === 'main'}
+            <button
+                type="button"
+                class="cursor-pointer text-primary hover:underline"
+                onclick={() => {
+                    popupState = { page: 'report-error', example: '', rule_id: '', feedback: '' };
+                }}
+            >Report a lint</button>
+        {/if}
         <Link on:click={openSettings}>Settings</Link>
     </footer>
 </div>
