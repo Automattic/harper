@@ -27,3 +27,60 @@ pub fn fileify_path(uri: &Uri) -> anyhow::Result<PathBuf> {
 
     Ok(rewritten.into())
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+    use std::str::FromStr;
+
+    use super::fileify_path;
+    use tower_lsp_server::lsp_types::Uri;
+
+    #[test]
+    #[cfg(windows)]
+    fn drive_letter_uri_is_joined_under_base() {
+        let uri = Uri::from_str("file:///C:/this/is/my/file/path.ext").unwrap();
+        let fileified = fileify_path(&uri).unwrap();
+
+        assert_eq!(fileified.to_string_lossy(), "C%%this%is%my%file%path.ext%");
+        assert!(
+            PathBuf::from(r"C:\ignored_lints")
+                .join(&fileified)
+                .to_string_lossy()
+                .starts_with(r"C:\ignored_lints\"),
+            "drive prefix must not discard the base path"
+        );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn percent_encoded_drive_letter_uri_is_joined_under_base() {
+        let uri = Uri::from_str("file:///C%3A/this/is/my/file/path.ext").unwrap();
+        let fileified = fileify_path(&uri).unwrap();
+
+        assert_eq!(fileified.to_string_lossy(), "C%%this%is%my%file%path.ext%");
+        assert!(
+            PathBuf::from(r"C:\ignored_lints")
+                .join(&fileified)
+                .to_string_lossy()
+                .starts_with(r"C:\ignored_lints\"),
+            "drive prefix must not discard the base path"
+        );
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn lowercase_drive_letter_uri_is_joined_under_base() {
+        let uri = Uri::from_str("file:///c:/this/is/my/file/path.ext").unwrap();
+        let fileified = fileify_path(&uri).unwrap();
+
+        assert_eq!(fileified.to_string_lossy(), "c%%this%is%my%file%path.ext%");
+        assert!(
+            PathBuf::from(r"C:\ignored_lints")
+                .join(&fileified)
+                .to_string_lossy()
+                .starts_with(r"C:\ignored_lints\"),
+            "drive prefix must not discard the base path"
+        );
+    }
+}
