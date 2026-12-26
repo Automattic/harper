@@ -70,6 +70,7 @@ ForceStable = false
 
 [language-server.harper-ls.config.harper-ls.markdown]
 IgnoreLinkTitle = false
+RegexMask = ""
 ```
 
 > **Note**

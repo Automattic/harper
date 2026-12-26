@@ -58,7 +58,7 @@ Additionally, you can also configure things like which linters to use or how you
                                       :Matcher t
                                       :CorrectNumberSuffix t)
                             :codeActions (:ForceStable :json-false)
-                            :markdown (:IgnoreLinkTitle :json-false)
+                            :markdown (:IgnoreLinkTitle :json-false :RegexMask "")
                             :diagnosticSeverity "hint"
                             :isolateEnglish :json-false
                             :dialect "American"

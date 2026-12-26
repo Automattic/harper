@@ -46,7 +46,8 @@ require('lspconfig').harper_ls.setup {
         ForceStable = false
       },
       markdown = {
-        IgnoreLinkTitle = false
+        IgnoreLinkTitle = false,
+        RegexMask = ""
       },
       diagnosticSeverity = "hint",
       isolateEnglish = false,
