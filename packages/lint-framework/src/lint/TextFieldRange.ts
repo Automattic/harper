@@ -74,6 +74,8 @@ export default class TextFieldRange {
 			'letterSpacing',
 			'lineHeight',
 			'textTransform',
+			'textAlign',
+			'direction',
 			'paddingTop',
 			'paddingRight',
 			'paddingBottom',
@@ -101,6 +103,9 @@ export default class TextFieldRange {
 
 		Object.assign(mirror.style, {
 			boxSizing: 'border-box',
+			// The border widths above only take effect with a border style. The mirror is hidden, so
+			// the color does not matter.
+			borderStyle: 'solid',
 			whiteSpace: field.tagName.toLowerCase() === 'textarea' ? 'pre-wrap' : 'pre',
 			wordWrap: 'break-word',
 			visibility: 'hidden',
@@ -122,10 +127,14 @@ export default class TextFieldRange {
 		return arena;
 	}
 
+	/**
+	 * Positions the mirror over the field and returns the factors by which the field is scaled on
+	 * screen.
+	 */
 	private static positionMirror(
 		mirror: HTMLDivElement,
 		field: HTMLTextAreaElement | HTMLInputElement,
-	) {
+	): { scaleX: number; scaleY: number } {
 		const fieldRect = field.getBoundingClientRect();
 		const scrollTop = window.scrollY || document.documentElement.scrollTop;
 		const scrollLeft = window.scrollX || document.documentElement.scrollLeft;
@@ -147,17 +156,19 @@ export default class TextFieldRange {
 			transform: scaled ? `scale(${scaleX}, ${scaleY})` : '',
 			transformOrigin: scaled ? '0 0' : '',
 		});
+
+		return { scaleX, scaleY };
 	}
 
 	/**
-	 * Updates the mirror's text node with the current value of the field.
+	 * Updates the mirror's text node, scroll and position from the field and returns its scale.
 	 */
-	private syncMirror(): void {
+	private syncMirror(): { scaleX: number; scaleY: number } {
 		// Ensure text, scroll, and position reflect the current field
 		this.arena.text.nodeValue = this.field.value;
 		this.arena.mirror.scrollTop = this.field.scrollTop;
 		this.arena.mirror.scrollLeft = this.field.scrollLeft;
-		TextFieldRange.positionMirror(this.arena.mirror, this.field);
+		return TextFieldRange.positionMirror(this.arena.mirror, this.field);
 	}
 
 	/**
@@ -166,13 +177,21 @@ export default class TextFieldRange {
 	 * @returns {DOMRect[]} An array of DOMRect objects.
 	 */
 	getClientRects(): DOMRect[] {
-		this.syncMirror();
+		const { scaleX, scaleY } = this.syncMirror();
 
 		const range = document.createRange();
 		range.setStart(this.arena.text, this.startOffset);
 		range.setEnd(this.arena.text, this.endOffset);
 
-		let arr = Array.from(range.getClientRects());
+		// The mirror may not reach the field's scroll position: the `overflow: clip` of an `<input>`
+		// does not scroll at all. Shift the text by whatever scrolling is left.
+		const { mirror } = this.arena;
+		const dx = (this.field.scrollLeft - mirror.scrollLeft) * scaleX;
+		const dy = (this.field.scrollTop - mirror.scrollTop) * scaleY;
+
+		let arr = Array.from(range.getClientRects()).map(
+			(rect) => new DOMRect(rect.x - dx, rect.y - dy, rect.width, rect.height),
+		);
 
 		const fieldBox = domRectToBox(this.field.getBoundingClientRect());
 
