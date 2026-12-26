@@ -102,6 +102,10 @@ enum Args {
         /// Suppress parallel processing of files (for issue #4513).
         #[arg(long)]
         no_parallel: bool,
+        /// Skip the parts of each input that match this regular expression, such as regions a
+        /// tool generates between two marker comments.
+        #[arg(long, value_name = "REGEX")]
+        regex_mask: Option<String>,
     },
     /// Parse a provided document and print the detected symbols.
     Parse {
@@ -314,6 +318,7 @@ fn main() -> anyhow::Result<()> {
             format,
             quiet,
             no_parallel,
+            regex_mask,
         } => {
             let dialect = parse_dialect(&dialect_str)
                 .map_err(|e| anyhow!("Invalid dialect '{}': {}", dialect_str, e))?;
@@ -333,6 +338,7 @@ fn main() -> anyhow::Result<()> {
                     format,
                     quiet,
                     no_parallel,
+                    regex_mask,
                 },
                 user_dict_path,
                 // TODO workspace_dict_path?
