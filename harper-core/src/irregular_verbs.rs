@@ -142,4 +142,53 @@ mod tests {
             None
         );
     }
+
+    #[test]
+    fn preterites_are_not_only_lemmas_in_dictionary() {
+        use crate::spell::{Dictionary, FstDictionary};
+
+        let dict = FstDictionary::curated();
+        let verbs = IrregularVerbs::curated();
+        let unmarked: Vec<&str> = verbs
+            .verbs
+            .iter()
+            .map(|(_, preterite, _)| preterite.as_str())
+            .filter(|preterite| {
+                dict.get_word_metadata_str(preterite)
+                    .is_some_and(|metadata| {
+                        metadata.is_verb_lemma() && !metadata.is_verb_simple_past_form()
+                    })
+            })
+            .collect();
+
+        assert!(
+            unmarked.is_empty(),
+            "Preterites marked only as lemmas in the dictionary: {unmarked:?}"
+        );
+    }
+
+    #[test]
+    fn preterites_are_past_forms_in_dictionary() {
+        use crate::spell::{Dictionary, FstDictionary};
+
+        let dict = FstDictionary::curated();
+        let verbs = IrregularVerbs::curated();
+        let missing: Vec<&str> = verbs
+            .verbs
+            .iter()
+            .map(|(_, preterite, _)| preterite.as_str())
+            .filter(|preterite| {
+                !dict
+                    .get_word_metadata_str(preterite)
+                    .is_some_and(|metadata| {
+                        metadata.is_verb_simple_past_form() || metadata.is_verb_past_form()
+                    })
+            })
+            .collect();
+
+        assert!(
+            missing.is_empty(),
+            "Preterites not known as past forms in the dictionary: {missing:?}"
+        );
+    }
 }

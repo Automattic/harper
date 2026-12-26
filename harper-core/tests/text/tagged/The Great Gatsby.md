@@ -768,8 +768,8 @@
 # NPl+   . .
 >
 #
-> “ We’ve got to beat      them     down        , ” whispered Daisy , winking ferociously toward the
-# . K     VP  P  N🅪Sg/VB/J NSg/IPl+ N🅪Sg/VB/J/P . . VP/J      NPr+  . Nᴹ/Vg/J R           J/P    D
+> “ We’ve got to beat        them     down        , ” whispered Daisy , winking ferociously toward the
+# . K     VP  P  N🅪Sg/VBPt/J NSg/IPl+ N🅪Sg/VB/J/P . . VP/J      NPr+  . Nᴹ/Vg/J R           J/P    D
 > fervent sun     .
 # J       NPr/VB+ .
 >
@@ -1026,8 +1026,8 @@
 #
 > “ I’ll show   you    how   I’ve gotten to feel     about — things . Well       , she  was  less    than an
 # . K    NSg/VB ISgPl+ NSg/C K    VPp/J  P  NSg/I/VB J/P   . NPl+   . NSg/VB/J/R . ISg+ VLPt J/R/C/P C/P  D/P
-> hour old   and  Tom     was  God     knows where   . I       woke     up         out          of the ether with an  utterly
-# NSg  NSg/J VB/C NPr/VB+ VLPt NPr/VB+ V3    NSg/R/C . ISg/#r+ NSg/VB/J NSg/VB/J/P NSg/VB/J/R/P P  D   Nᴹ/VB P    D/P R
+> hour old   and  Tom     was  God     knows where   . I       woke      up         out          of the ether with an  utterly
+# NSg  NSg/J VB/C NPr/VB+ VLPt NPr/VB+ V3    NSg/R/C . ISg/#r+ NSg/VPt/J NSg/VB/J/P NSg/VB/J/R/P P  D   Nᴹ/VB P    D/P R
 > abandoned feeling   , and  asked the nurse   right    away if    it       was  a   boy    or    a   girl    . She
 # VP/J      N🅪Sg/Vg/J . VB/C VP/J  D   NSg/VB+ NPr/VB/J VB/J NSg/C NSg/ISg+ VLPt D/P NSg/VB NPr/C D/P NSg/VB+ . ISg+
 > told me       it       was  a   girl   , and  so          I       turned my  head      away and  wept . ‘ All          right    , ’ I
@@ -1338,8 +1338,8 @@
 # VPt  N🅪Sg/VB/J/P ISg+    P    NSg/J   NSg+      . NPr/C VPt    NSg/IPl+ VB/C VP/J  VB/J . NSg/C/P ISg/D$+
 > eyes    , dimmed a   little     by many       paintless days , under   sun    and  rain     , brood    on  over
 # NPl/V3+ . VP     D/P NPr/I/J/Dq P  NSg/I/J/Dq J         NPl+ . NSg/J/P NPr/VB VB/C N🅪Sg/VB+ . NSg/VB/J J/P NSg/J/P
-> the solemn dumping  ground     .
-# D   J      Nᴹ/Vg/J+ N🅪Sg/VB/J+ .
+> the solemn dumping  ground       .
+# D   J      Nᴹ/Vg/J+ N🅪Sg/VBPt/J+ .
 >
 #
 > The valley of ashes   is  bounded on  one      side      by a    small     foul      river   , and  , when    the
@@ -1413,7 +1413,7 @@
 > spiritless man     , anæmic , and  faintly handsome . When    he       saw     us       a   damp    gleam  of
 # J          NPr/VB+ . NSg/J  . VB/C R       VB/J     . NSg/I/C NPr/ISg+ NSg/VPt NPr/IPl+ D/P Nᴹ/VB/J NSg/VB P
 > hope      sprang into his     light      blue       eyes    .
-# NPr🅪Sg/VB VB     P    ISg/D$+ N🅪Sg/VB/J+ N🅪Sg/VB/J+ NPl/V3+ .
+# NPr🅪Sg/VB VPt    P    ISg/D$+ N🅪Sg/VB/J+ N🅪Sg/VB/J+ NPl/V3+ .
 >
 #
 > “ Hello  , Wilson , old    man     , ” said Tom     , slapping him  jovially on  the shoulder .
@@ -1567,7 +1567,7 @@
 > We   backed up         to a    gray            old    man     who    bore     an  absurd resemblance to John D.
 # IPl+ VP/J   NSg/VB/J/P P  D/P+ NPr🅪Sg/VB/J/Am+ NSg/J+ NPr/VB+ NPr/I+ NSg/VBPt D/P NSg/J  NSg         P  NPr+ ?
 > Rockefeller . In        a    basket  swung from his     neck    cowered a   dozen very recent puppies
-# NPr         . NPr/J/R/P D/P+ NSg/VB+ VPp   P    ISg/D$+ NSg/VB+ VP/J    D/P NSg   J/R  NSg/J  NPl/V3
+# NPr         . NPr/J/R/P D/P+ NSg/VB+ VP    P    ISg/D$+ NSg/VB+ VP/J    D/P NSg   J/R  NSg/J  NPl/V3
 > of an  indeterminate breed   .
 # P  D/P NSg/J         NSg/VB+ .
 >
@@ -1710,8 +1710,8 @@
 #
 > I       have    been   drunk     just twice in        my  life     , and  the second    time       was  that     afternoon ;
 # ISg/#r+ NSg/VXB VLPp/B NSg/VPp/J J/R  R     NPr/J/R/P D$+ N🅪Sg/VB+ . VB/C D+  NSg/VB/J+ N🅪Sg/VB/J+ VLPt I/C/Ddem N🅪Sg+     .
-> so          everything that      happened has a   dim      , hazy  cast     over    it       , although until after
-# NSg/I/J/R/C NSg/I/VB+  I/C/Ddem+ VP/J     V3  D/P NSg/VB/J . NSg/J NSg/VB/J NSg/J/P NSg/ISg+ . C        C/P   P
+> so          everything that      happened has a   dim      , hazy  cast       over    it       , although until after
+# NSg/I/J/R/C NSg/I/VB+  I/C/Ddem+ VP/J     V3  D/P NSg/VB/J . NSg/J NSg/VBPt/J NSg/J/P NSg/ISg+ . C        C/P   P
 > eight o’clock the apartment was  full     of cheerful sun     . Sitting  on  Tom’s lap       Mrs  .
 # NSg/J R       D+  NSg+      VLPt NSg/VB/J P  J+       NPr/VB+ . NSg/Vg/J J/P NPr$  NSg/VB/J+ NPl+ .
 > Wilson called up         several people  on  the telephone ; then      there were no        cigarettes ,
@@ -2005,7 +2005,7 @@
 >
 #
 > The answer  to this    was  unexpected . It       came      from Myrtle , who    had overheard the
-# D+  NSg/VB+ P  I/Ddem+ VLPt NSg/J      . NSg/ISg+ NSg/VPt/P P    NPr    . NPr/I+ VP  VB        D
+# D+  NSg/VB+ P  I/Ddem+ VLPt NSg/J      . NSg/ISg+ NSg/VPt/P P    NPr    . NPr/I+ VP  VPt       D
 > question , and  it       was  violent  and  obscene .
 # NSg/VB+  . VB/C NSg/ISg+ VLPt NSg/VB/J VB/C VB/J    .
 >
@@ -2134,8 +2134,8 @@
 # NPr/ISg+ J/P   NSg/ISg+ . VB/C D   NPr/VB+ NSg/VPt/P P     NSg/ISg+ NSg/I/J NPr🅪Sg+ NSg/I/C NPr/ISg+ VLPt NSg/VB/J/R/P . . NPr/VB . VL3 I/C/Ddem
 > your suit    ? ’ I       said . ‘ This    is  the first I       ever heard about it       . ’ But     I       gave it       to
 # D$+  NSg/VB+ . . ISg/#r+ VP/J . . I/Ddem+ VL3 D   NSg/J ISg/#r+ J/R  VP/J  J/P   NSg/ISg+ . . NSg/C/P ISg/#r+ VPt  NSg/ISg+ P
-> him  and  then      I       lay        down        and  cried to beat      the band    all           afternoon . ”
-# ISg+ VB/C NSg/J/R/C ISg/#r+ NSg/VBPt/J N🅪Sg/VB/J/P VB/C VP/J  P  N🅪Sg/VB/J D+  NSg/VB+ NSg/I/J/C/Dq+ N🅪Sg+     . .
+> him  and  then      I       lay        down        and  cried to beat        the band    all           afternoon . ”
+# ISg+ VB/C NSg/J/R/C ISg/#r+ NSg/VBPt/J N🅪Sg/VB/J/P VB/C VP/J  P  N🅪Sg/VBPt/J D+  NSg/VB+ NSg/I/J/C/Dq+ N🅪Sg+     . .
 >
 #
 > “ She  really ought     to get    away from him  , ” resumed Catherine to me       . “ They’ve been
@@ -2322,8 +2322,8 @@
 # N🅪Sg/VB/J VB/C D   NPl/V3+ . NSg/P NSg/VB/J/R NSg/VB NPr/J/R/P D+  N🅪Sg+     ISg/#r+ VP/J    ISg/D$+ NPl/V3+
 > diving   from the tower  of his     raft    , or    taking   the sun     on  the hot      sand      of his
 # Nᴹ/Vg/J+ P    D   NSg/VB P  ISg/D$+ NSg/VB+ . NPr/C NSg/Vg/J D+  NPr/VB+ J/P D   NSg/VB/J N🅪Sg/VB/J P  ISg/D$+
-> beach   while      his     two motor     - boats  slit     the waters   of the Sound      , drawing   aquaplanes
-# NPr/VB+ NSg/VB/C/P ISg/D$+ NSg NSg/VB/J+ . NPl/V3 NSg/VB/J D   NPrPl/V3 P  D+  N🅪Sg/VB/J+ . N🅪Sg/Vg/J NPl/V3
+> beach   while      his     two motor     - boats  slit       the waters   of the Sound      , drawing   aquaplanes
+# NPr/VB+ NSg/VB/C/P ISg/D$+ NSg NSg/VB/J+ . NPl/V3 NSg/VBPt/J D   NPrPl/V3 P  D+  N🅪Sg/VB/J+ . N🅪Sg/Vg/J NPl/V3
 > over    cataracts of foam     . On  week   - ends    his     Rolls   - Royce became an  omnibus   , bearing
 # NSg/J/P NPl       P  N🅪Sg/VB+ . J/P NSg/J+ . NPl/V3+ ISg/D$+ NPl/V3+ . NPr   VPt    D/P NSg/VB/J+ . N🅪Sg/Vg/J
 > parties to and  from the city between nine in        the morning    and  long     past       midnight ,
@@ -2416,8 +2416,8 @@
 # N🅪Sg/VB+ . NPl/V3 NSg/ISg+ N🅪Sg/VB/J/P R/C/P NSg/VB+ VB/C . Nᴹ/Vg/J ISg/D$+ NPl/V3 NSg/VB/J/C/P NPr+   . NPl/V3+ NSg/VB/J/R/P
 > alone on  the canvas  platform . A    momentary hush    ; the orchestra leader  varies his
 # J     J/P D   NSg/VB+ NSg/VB+  . D/P+ J+        NSg/VB+ . D+  NSg+      NSg/JC+ NPl/V3 ISg/D$+
-> rhythm   obligingly for   her     , and  there is  a   burst  of chatter as    the erroneous news
-# N🅪Sg/VB+ R          R/C/P ISg/D$+ . VB/C R+    VL3 D/P NSg/VB P  NSg/VB+ R/C/P D   J         Nᴹ/VB+
+> rhythm   obligingly for   her     , and  there is  a   burst    of chatter as    the erroneous news
+# N🅪Sg/VB+ R          R/C/P ISg/D$+ . VB/C R+    VL3 D/P NSg/VBPt P  NSg/VB+ R/C/P D   J         Nᴹ/VB+
 > goes   around that     she  is  Gilda Gray’s  understudy from the Follies . The party     has
 # NPl/V3 J/P    I/C/Ddem ISg+ VL3 NPr   NPr$/Am NSg/VB     P    D   NPl/V3  . D+  NSg/VB/J+ V3
 > begun .
@@ -2480,8 +2480,8 @@
 # R/C/P J/R  R/C/P ISg/#r+ VP/J    ISg/#r+ VP   D/P NSg/VB+ P  NSg/VB D$+ NSg/VB+ . NSg/C/P D   NSg NPr/C NSg
 > people of whom I       asked his     whereabouts stared at    me       in        such  an  amazed way    , and
 # NPl/VB P  I+   ISg/#r+ VP/J  ISg/D$+ NSg+        VP/J   NSg/P NPr/ISg+ NPr/J/R/P NSg/I D/P VP/J   NSg/J+ . VB/C
-> denied so          vehemently any    knowledge of his     movements , that     I       slunk  off        in        the
-# VP/J   NSg/I/J/R/C R          I/R/Dq Nᴹ        P  ISg/D$+ NPl+      . I/C/Ddem ISg/#r+ NSg/VB NSg/VB/J/P NPr/J/R/P D
+> denied so          vehemently any    knowledge of his     movements , that     I       slunk   off        in        the
+# VP/J   NSg/I/J/R/C R          I/R/Dq Nᴹ        P  ISg/D$+ NPl+      . I/C/Ddem ISg/#r+ NSg/VPt NSg/VB/J/P NPr/J/R/P D
 > direction of the cocktail  table   — the only  place    in        the garden    where   a   single   man
 # N🅪Sg      P  D   NSg/VB/J+ NSg/VB+ . D   J/R/C N🅪Sg/VB+ NPr/J/R/P D   NSg/VB/J+ NSg/R/C D/P NSg/VB/J NPr/VB+
 > could linger without looking purposeless and  alone .
@@ -2568,8 +2568,8 @@
 #
 > “ I       like         to come       , ” Lucille said . “ I       never care    what   I       do  , so          I       always have    a    good
 # . ISg/#r+ NSg/VB/J/C/P P  NSg/VBPp/P . . NPr+    VP/J . . ISg/#r+ R     N🅪Sg/VB NSg/I+ ISg/#r+ VXB . NSg/I/J/R/C ISg/#r+ R      NSg/VXB D/P+ NPr/VB/J+
-> time       . When    I       was  here last     I       tore     my  gown    on  a    chair   , and  he       asked me       my  name
-# N🅪Sg/VB/J+ . NSg/I/C ISg/#r+ VLPt R    NSg/VB/J ISg/#r+ NSg/VB/J D$+ NSg/VB+ J/P D/P+ NSg/VB+ . VB/C NPr/ISg+ VP/J  NPr/ISg+ D$+ NSg/VB
+> time       . When    I       was  here last     I       tore      my  gown    on  a    chair   , and  he       asked me       my  name
+# N🅪Sg/VB/J+ . NSg/I/C ISg/#r+ VLPt R    NSg/VB/J ISg/#r+ NSg/VPt/J D$+ NSg/VB+ J/P D/P+ NSg/VB+ . VB/C NPr/ISg+ VP/J  NPr/ISg+ D$+ NSg/VB
 > and  address — inside  of a    week   I       got a    package from Croirier’s with a   new   evening
 # VB/C NSg/VB+ . NSg/J/P P  D/P+ NSg/J+ ISg/#r+ VP  D/P+ NSg/VB+ P    ?          P    D/P NSg/J N🅪Sg/Vg/J+
 > gown    in        it       . ”
@@ -2638,8 +2638,8 @@
 # NPr/J    NSg+ VB/P   D   N🅪Sg/VB+ . . R/C/P D$+ NSg       VP/J     NSg/VB/J P  ISg/D$+ ISg+ VP/J
 > forward  with enthusiasm . “ You    look   at    him  sometimes when    he       thinks nobody’s
 # NSg/VB/J P    N🅪Sg+      . . ISgPl+ NSg/VB NSg/P ISg+ R         NSg/I/C NPr/ISg+ NPl/V3 NSg$
-> looking at    him  . I’ll bet       he       killed a   man     . ”
-# Nᴹ/Vg/J NSg/P ISg+ . K    NSg/VB/P+ NPr/ISg+ VP/J   D/P NPr/VB+ . .
+> looking at    him  . I’ll bet         he       killed a   man     . ”
+# Nᴹ/Vg/J NSg/P ISg+ . K    NSg/VBPt/P+ NPr/ISg+ VP/J   D/P NPr/VB+ . .
 >
 #
 > She  narrowed her     eyes    and  shivered . Lucille shivered . We   all          turned and  looked
@@ -3001,7 +3001,7 @@
 > and  had the effect of stimulating my  curiosity . I       would have    accepted without
 # VB/C VP  D   NSg/VB P  Nᴹ/Vg/J     D$+ N🅪Sg+     . ISg/#r+ VXB   NSg/VXB VP/J     C/P
 > question the information that      Gatsby sprang from the swamps of Louisiana or    from
-# NSg/VB+  D+  Nᴹ+         I/C/Ddem+ NPr    VB     P    D   NPl/V3 P  NPr+      NPr/C P
+# NSg/VB+  D+  Nᴹ+         I/C/Ddem+ NPr    VPt    P    D   NPl/V3 P  NPr+      NPr/C P
 > the lower     East   Side     of New   York . That      was  comprehensible . But     young     men
 # D   NSg/VB/JC NPr/J+ NSg/VB/J P  NSg/J NPr+ . I/C/Ddem+ VLPt J              . NSg/C/P NPr/VB/J+ NPl+
 > didn’t — at    least    in        my  provincial inexperience I       believed they didn’t — drift
@@ -3221,7 +3221,7 @@
 >
 #
 > “ It       was  . . . simply amazing , ” she  repeated abstractedly . “ But     I       swore I
-# . NSg/ISg+ VLPt . . . R      Nᴹ/Vg/J . . ISg+ VP/J     R            . . NSg/C/P ISg/#r+ VB    ISg/#r+
+# . NSg/ISg+ VLPt . . . R      Nᴹ/Vg/J . . ISg+ VP/J     R            . . NSg/C/P ISg/#r+ VPt   ISg/#r+
 > wouldn’t tell   it       and  here I       am        tantalizing you    . ” She  yawned gracefully in        my
 # VXB      NPr/VB NSg/ISg+ VB/C R    ISg/#r+ NPr/VLB/J Nᴹ/Vg/J     ISgPl+ . . ISg+ VP/J   R          NPr/J/R/P D$+
 > face    . “ Please come       and  see    me       . . . . Phone   book    . . . . Under   the name   of Mrs  .
@@ -3365,13 +3365,13 @@
 > The shock   that      followed this    declaration found  voice    in        a   sustained “ Ah       - h     - h      ! ” as
 # D+  N🅪Sg/J+ I/C/Ddem+ VP/J     I/Ddem+ NSg+        NSg/VP N🅪Sg/VB+ NPr/J/R/P D/P VP/J      . NSg/I/VB . NSg/J . NSg/J+ . . R/C/P
 > the door   of the coupé swung slowly open     . The crowd   — it       was  now       a   crowd   — stepped
-# D   NSg/VB P  D   ?     VPp   R      NSg/VB/J . D+  NSg/VB+ . NSg/ISg+ VLPt NSg/J/R/C D/P NSg/VB+ . J
+# D   NSg/VB P  D   ?     VP    R      NSg/VB/J . D+  NSg/VB+ . NSg/ISg+ VLPt NSg/J/R/C D/P NSg/VB+ . J
 > back     involuntarily , and  when    the door    had opened wide  there was  a   ghostly pause   .
 # NSg/VB/J R             . VB/C NSg/I/C D   NSg/VB+ VP  VP/J   NSg/J R+    VLPt D/P J/R     NSg/VB+ .
 > Then      , very gradually , part      by part      , a   pale     , dangling individual stepped out          of
 # NSg/J/R/C . J/R  R         . NSg/VB/J+ P  NSg/VB/J+ . D/P NSg/VB/J . Nᴹ/Vg/J  NSg/J      J       NSg/VB/J/R/P P
-> the wreck   , pawing  tentatively at    the ground     with a   large uncertain dancing shoe    .
-# D+  NSg/VB+ . Nᴹ/Vg/J R           NSg/P D+  N🅪Sg/VB/J+ P    D/P NSg/J I/J       Nᴹ/Vg/J NSg/VB+ .
+> the wreck   , pawing  tentatively at    the ground       with a   large uncertain dancing shoe    .
+# D+  NSg/VB+ . Nᴹ/Vg/J R           NSg/P D+  N🅪Sg/VBPt/J+ P    D/P NSg/J I/J       Nᴹ/Vg/J NSg/VB+ .
 >
 #
 > Blinded by the glare    of the headlights and  confused by the incessant groaning of
@@ -3802,8 +3802,8 @@
 #
 > At    nine o’clock , one     morning    late  in        July , Gatsby’s gorgeous car  lurched up         the
 # NSg/P NSg  R       . NSg/I/J N🅪Sg/Vg/J+ NSg/J NPr/J/R/P NPr+ . NPr$     J+       NSg+ VP/J    NSg/VB/J/P D
-> rocky drive   to my  door    and  gave out          a   burst  of melody from its     three - noted horn    .
-# NPr/J N🅪Sg/VB P  D$+ NSg/VB+ VB/C VPt  NSg/VB/J/R/P D/P NSg/VB P  NPr🅪Sg P    ISg/D$+ NSg   . VP/J  NPr/VB+ .
+> rocky drive   to my  door    and  gave out          a   burst    of melody from its     three - noted horn    .
+# NPr/J N🅪Sg/VB P  D$+ NSg/VB+ VB/C VPt  NSg/VB/J/R/P D/P NSg/VBPt P  NPr🅪Sg P    ISg/D$+ NSg   . VP/J  NPr/VB+ .
 > It       was  the first time      he       had called on  me       , though I       had gone    to two of his
 # NSg/ISg+ VLPt D   NSg/J N🅪Sg/VB/J NPr/ISg+ VP  VP/J   J/P NPr/ISg+ . C      ISg/#r+ VP  VPp/J/P P  NSg P  ISg/D$+
 > parties , mounted in        his     hydroplane , and  , at    his     urgent invitation , made frequent
@@ -4104,8 +4104,8 @@
 # P    +       N🅪Sg/VBP NSg/VB/J/C/P NPl/V3+ IPl+ VP/J      N🅪Sg/VB/J+ J/P     N🅪Sg/J/P+ NPr     . J/R/C
 > half      , for   as    we   twisted among the pillars of the elevated I       heard the familiar
 # N🅪Sg/J/P+ . R/C/P R/C/P IPl+ VP/J    P     D   NPl/V3  P  D   VP/J     ISg/#r+ VP/J  D   NSg/J
-> “ jug     - jug     - spat   ! ” of a    motorcycle , and  a    frantic policeman rode    alongside .
-# . NSg/VB+ . NSg/VB+ . NSg/VB . . P  D/P+ NSg/VB+    . VB/C D/P+ NSg/J+  NSg+      NSg/VPt P         .
+> “ jug     - jug     - spat    ! ” of a    motorcycle , and  a    frantic policeman rode    alongside .
+# . NSg/VB+ . NSg/VB+ . NSg/VPt . . P  D/P+ NSg/VB+    . VB/C D/P+ NSg/J+  NSg+      NSg/VPt P         .
 >
 #
 > “ All          right    , old    sport   , ” called Gatsby . We   slowed down        . Taking   a   white       card     from
@@ -4578,8 +4578,8 @@
 # . ISg/#r+ VLPt Nᴹ/Vg/J P     P    NSg/I/J N🅪Sg/VB+ P  I/D     . N🅪Sg/J/P+ J/P D   NPl       VB/C N🅪Sg/J/P+
 > on  the lawns  . I       was  happier on  the lawns  because I       had on  shoes   from England
 # J/P D   NPl/V3 . ISg/#r+ VLPt NSg/JC  J/P D   NPl/V3 C/P     ISg/#r+ VP  J/P NPl/V3+ P    NPr
-> with rubber    nobs   on  the soles   that      bit     into the soft  ground     . I       had on  a   new
-# P    NSg/VB/J+ NPl/V3 J/P D   NPl/V3+ I/C/Ddem+ NSg/VPt P    D   NSg/J N🅪Sg/VB/J+ . ISg/#r+ VP  J/P D/P NSg/J
+> with rubber    nobs   on  the soles   that      bit     into the soft  ground       . I       had on  a   new
+# P    NSg/VB/J+ NPl/V3 J/P D   NPl/V3+ I/C/Ddem+ NSg/VPt P    D   NSg/J N🅪Sg/VBPt/J+ . ISg/#r+ VP  J/P D/P NSg/J
 > plaid    skirt  also that      blew      a   little     in        the wind     , and  whenever this   happened the
 # NSg/VB/J NSg/VB R/C  I/C/Ddem+ NSg/VPt/J D/P NPr/I/J/Dq NPr/J/R/P D   N🅪Sg/VB+ . VB/C C        I/Ddem VP/J     D
 > red    , white       , and  blue      banners in        front    of all          the houses  stretched out          stiff    and
@@ -4776,8 +4776,8 @@
 # NSg/VB/J/R . J/P   NSg+ NPrPl+ J/P . ISg+ VP/J  D+  NSg/VB+ NPr    R/C/P D   NSg/J N🅪Sg/VB/J+ NPr/J/R/P
 > years . It       was  when    I       asked you    — do  you    remember ? — if    you    knew Gatsby in        West      Egg      .
 # NPl+  . NSg/ISg+ VLPt NSg/I/C ISg/#r+ VP/J  ISgPl+ . VXB ISgPl+ NSg/VB   . . NSg/C ISgPl+ VPt  NPr    NPr/J/R/P NPr/VB/J+ N🅪Sg/VB+ .
-> After you    had gone    home      she  came      into my  room     and  woke     me       up         , and  said : “ What
-# P     ISgPl+ VP  VPp/J/P NSg/VB/J+ ISg+ NSg/VPt/P P    D$+ N🅪Sg/VB+ VB/C NSg/VB/J NPr/ISg+ NSg/VB/J/P . VB/C VP/J . . NSg/I+
+> After you    had gone    home      she  came      into my  room     and  woke      me       up         , and  said : “ What
+# P     ISgPl+ VP  VPp/J/P NSg/VB/J+ ISg+ NSg/VPt/P P    D$+ N🅪Sg/VB+ VB/C NSg/VPt/J NPr/ISg+ NSg/VB/J/P . VB/C VP/J . . NSg/I+
 > Gatsby ? ” and  when    I       described him  — I       was  half     asleep — she  said in        the strangest
 # NPr    . . VB/C NSg/I/C ISg/#r+ VP/J      ISg+ . ISg/#r+ VLPt N🅪Sg/J/P J      . ISg+ VP/J NPr/J/R/P D   JS
 > voice    that      it       must    be       the man     she  used to know . It       wasn’t until then      that     I
@@ -4907,9 +4907,9 @@
 > Suddenly I       wasn’t thinking of Daisy and  Gatsby any    more         , but     of this   clean    ,
 # R        ISg/#r+ VPt    Nᴹ/Vg/J  P  NPr+  VB/C NPr    I/R/Dq NPr/I/J/R/Dq . NSg/C/P P  I/Ddem NSg/VB/J .
 > hard     , limited  person  , who    dealt in        universal scepticism , and  who    leaned back
-# N🅪Sg/J/R . NSg/VP/J NSg/VB+ . NPr/I+ VB    NPr/J/R/P NSg/J     Nᴹ/Au/Br   . VB/C NPr/I+ VP/J   NSg/VB/J
-> jauntily just within  the circle of my  arm       . A    phrase  began to beat      in        my  ears
-# R        J/R  NSg/J/P D   NSg/VB P  D$+ NSg/VB/J+ . D/P+ NSg/VB+ VPt   P  N🅪Sg/VB/J NPr/J/R/P D$+ NPl/V3+
+# N🅪Sg/J/R . NSg/VP/J NSg/VB+ . NPr/I+ VPt   NPr/J/R/P NSg/J     Nᴹ/Au/Br   . VB/C NPr/I+ VP/J   NSg/VB/J
+> jauntily just within  the circle of my  arm       . A    phrase  began to beat        in        my  ears
+# R        J/R  NSg/J/P D   NSg/VB P  D$+ NSg/VB/J+ . D/P+ NSg/VB+ VPt   P  N🅪Sg/VBPt/J NPr/J/R/P D$+ NPl/V3+
 > with a   sort   of heady excitement : ‘ ‘ There are only  the pursued , the pursuing , the
 # P    D/P NSg/VB P  J+    NSg+       . . . R+    VLB J/R/C D+  VP/J+   . D+  Nᴹ/Vg/J+ . D
 > busy     and  the tired . ”
@@ -5499,13 +5499,13 @@
 >
 #
 > After half      an   hour , the sun     shone again , and  the grocer’s automobile rounded
-# P     N🅪Sg/J/P+ D/P+ NSg+ . D+  NPr/VB+ VB    R     . VB/C D   NSg$     NSg/VB/J   VP/J
+# P     N🅪Sg/J/P+ D/P+ NSg+ . D+  NPr/VB+ VPt   R     . VB/C D   NSg$     NSg/VB/J   VP/J
 > Gatsby’s drive   with the raw      material   for   his     servants ’ dinner   — I       felt      sure he
 # NPr$     N🅪Sg/VB P    D   NSg/VB/J N🅪Sg/VB/J+ R/C/P ISg/D$+ NPl/V3+  . N🅪Sg/VB+ . ISg/#r+ N🅪Sg/VP/J J    NPr/ISg+
 > wouldn’t eat a   spoonful . A    maid began opening   the upper windows  of his     house   ,
 # VXB      VB  D/P NSg      . D/P+ NSg+ VPt   N🅪Sg/Vg/J D   NSg/J NPrPl/V3 P  ISg/D$+ NPr/VB+ .
 > appeared momentarily in        each , and  , leaning from the large central bay       , spat
-# VP/J     R           NPr/J/R/P Dq   . VB/C . Nᴹ/Vg/J P    D   NSg/J NPr/J   NSg/VB/J+ . NSg/VB
+# VP/J     R           NPr/J/R/P Dq   . VB/C . Nᴹ/Vg/J P    D   NSg/J NPr/J   NSg/VB/J+ . NSg/VPt
 > meditatively into the garden    . It       was  time      I       went back     . While      the rain     continued
 # R            P    D   NSg/VB/J+ . NSg/ISg+ VLPt N🅪Sg/VB/J ISg/#r+ VPt  NSg/VB/J . NSg/VB/C/P D+  N🅪Sg/VB+ VP/J
 > it       had seemed like         the murmur of their voices  , rising    and  swelling a   little     now
@@ -6071,7 +6071,7 @@
 > them     as    his     parents at    all          . The truth    was  that     Jay  Gatsby of West      Egg      , Long
 # NSg/IPl+ R/C/P ISg/D$+ NPl/V3+ NSg/P NSg/I/J/C/Dq . D+  N🅪Sg/VB+ VLPt I/C/Ddem NPr+ NPr    P  NPr/VB/J+ N🅪Sg/VB+ . NPr/VB/J+
 > Island  , sprang from his     Platonic conception of himself . He       was  a   son    of God     — a
-# NSg/VB+ . VB     P    ISg/D$+ NSg/J    N🅪Sg       P  ISg+    . NPr/ISg+ VLPt D/P NPr/VB P  NPr/VB+ . D/P+
+# NSg/VB+ . VPt    P    ISg/D$+ NSg/J    N🅪Sg       P  ISg+    . NPr/ISg+ VLPt D/P NPr/VB P  NPr/VB+ . D/P+
 > phrase  which , if    it       means  anything  , means  just that      — and  he       must    be       about His
 # NSg/VB+ I/C+  . NSg/C NSg/ISg+ NPl/V3 NSg/I/VB+ . NPl/V3 J/R  I/C/Ddem+ . VB/C NPr/ISg+ NSg/VXB NSg/VLXB J/P   ISg/D$+
 > Father’s business , the service of a   vast  , vulgar , and  meretricious beauty     . So          he
@@ -6103,7 +6103,7 @@
 > fantastic conceits haunted him  in        his     bed        at    night    . A   universe of ineffable
 # NSg/J     NPl/V3   VP/J    ISg+ NPr/J/R/P ISg/D$+ NSg/VBP/J+ NSg/P N🅪Sg/VB+ . D/P NPr      P  J
 > gaudiness spun itself out          in        his     brain      while      the clock   ticked on  the wash    - stand
-# Nᴹ        VB   ISg+   NSg/VB/J/R/P NPr/J/R/P ISg/D$+ NPr🅪Sg/VB+ NSg/VB/C/P D   NSg/VB+ VP/J   J/P D   NPr/VB+ . NSg/VB
+# Nᴹ        VPt  ISg+   NSg/VB/J/R/P NPr/J/R/P ISg/D$+ NPr🅪Sg/VB+ NSg/VB/C/P D   NSg/VB+ VP/J   J/P D   NPr/VB+ . NSg/VB
 > and  the moon    soaked with wet      light      his     tangled clothes upon the floor   . Each
 # VB/C D   NPr/VB+ VP/J   P    NSg/VP/J N🅪Sg/VB/J+ ISg/D$+ VP/J    NPl/V3+ P    D   NSg/VB+ . Dq+
 > night    he       added to the pattern  of his     fancies until drowsiness closed down        upon
@@ -6656,12 +6656,12 @@
 #
 > “ She’s much         obliged , I’m sure , ” said another friend    , without gratitude , “ but     you
 # . K     NSg/I/J/R/Dq VP/J    . K   J    . . VP/J I/D     NPr/VB/J+ . C/P     N🅪Sg+     . . NSg/C/P ISgPl+
-> got her     dress  all          wet      when    you    stuck    her     head      in        the pool    . ”
-# VP  ISg/D$+ NSg/VB NSg/I/J/C/Dq NSg/VP/J NSg/I/C ISgPl+ NSg/VB/J ISg/D$+ NPr/VB/J+ NPr/J/R/P D   NSg/VB+ . .
+> got her     dress  all          wet      when    you    stuck     her     head      in        the pool    . ”
+# VP  ISg/D$+ NSg/VB NSg/I/J/C/Dq NSg/VP/J NSg/I/C ISgPl+ NSg/VPt/J ISg/D$+ NPr/VB/J+ NPr/J/R/P D   NSg/VB+ . .
 >
 #
-> “ Anything  I       hate    is  to get    my  head      stuck    in        a    pool    , ” mumbled Miss   Baedeker .
-# . NSg/I/VB+ ISg/#r+ N🅪Sg/VB VL3 P  NSg/VB D$+ NPr/VB/J+ NSg/VB/J NPr/J/R/P D/P+ NSg/VB+ . . VP/J    NSg/VB NPr      .
+> “ Anything  I       hate    is  to get    my  head      stuck     in        a    pool    , ” mumbled Miss   Baedeker .
+# . NSg/I/VB+ ISg/#r+ N🅪Sg/VB VL3 P  NSg/VB D$+ NPr/VB/J+ NSg/VPt/J NPr/J/R/P D/P+ NSg/VB+ . . VP/J    NSg/VB NPr      .
 > “ They almost drowned me       once  over    in        New    Jersey . ”
 # . IPl+ R      VP/J    NPr/ISg+ NSg/C NSg/J/P NPr/J/R/P NSg/J+ NPr+   . .
 >
@@ -6954,8 +6954,8 @@
 # N🅪Sg/VB/J/P D   NSg/J        N🅪Sg/VB P  N🅪Sg/VB+ .
 >
 #
-> His     heart    beat      faster and  faster as    Daisy’s white        face    came      up         to his     own      . He
-# ISg/D$+ N🅪Sg/VB+ N🅪Sg/VB/J NSg/JC VB/C NSg/JC R/C/P NPr$    NPr🅪Sg/VB/J+ NSg/VB+ NSg/VPt/P NSg/VB/J/P P  ISg/D$+ NSg/VB/J . NPr/ISg+
+> His     heart    beat        faster and  faster as    Daisy’s white        face    came      up         to his     own      . He
+# ISg/D$+ N🅪Sg/VB+ N🅪Sg/VBPt/J NSg/JC VB/C NSg/JC R/C/P NPr$    NPr🅪Sg/VB/J+ NSg/VB+ NSg/VPt/P NSg/VB/J/P P  ISg/D$+ NSg/VB/J . NPr/ISg+
 > knew that     when    he       kissed this    girl    , and  forever wed    his     unutterable visions to
 # VPt  I/C/Ddem NSg/I/C NPr/ISg+ VP/J   I/Ddem+ NSg/VB+ . VB/C NSg/J   NSg/VB ISg/D$+ NSg/J       NPl/V3+ P
 > her     perishable breath     , his     mind    would never romp   again like         the mind   of God     . So
@@ -7227,7 +7227,7 @@
 >
 #
 > Tom     flung open      the door    , blocked out          its     space    for   a   moment with his     thick     body    ,
-# NPr/VB+ VB    NSg/VB/J+ D+  NSg/VB+ . VP/J    NSg/VB/J/R/P ISg/D$+ N🅪Sg/VB+ R/C/P D/P NSg+   P    ISg/D$+ NSg/VB/J+ NSg/VB+ .
+# NPr/VB+ VPt   NSg/VB/J+ D+  NSg/VB+ . VP/J    NSg/VB/J/R/P ISg/D$+ N🅪Sg/VB+ R/C/P D/P NSg+   P    ISg/D$+ NSg/VB/J+ NSg/VB+ .
 > and  hurried into the room     .
 # VB/C VP/J    P    D+  N🅪Sg/VB+ .
 >
@@ -8138,8 +8138,8 @@
 # D+  N🅪Sg/VB/J+ VP  VP/J N🅪Sg/VB/J/P R/C/P D+  N🅪Sg+    VPt   VB/C NSg/J/R/C D/P+ NPr/VB/J+ NSg/VB+ VP/J    NPr/J/R/P NSg/P
 > the window  , followed by intermittent cries  of “ Yea   — ea — ea ! ” and  finally by a
 # D+  NSg/VB+ . VP/J     P  NSg/J        NPl/V3 P  . NSg/C . ?  . ?  . . VB/C R       P  D/P
-> burst  of jazz    as    the dancing began .
-# NSg/VB P  NSg/VB+ R/C/P D   Nᴹ/Vg/J VPt   .
+> burst    of jazz    as    the dancing began .
+# NSg/VBPt P  NSg/VB+ R/C/P D   Nᴹ/Vg/J VPt   .
 >
 #
 > “ We're getting old   , ” said Daisy . “ lf we   were young    we’d rise   and  dance    . ”
@@ -8190,8 +8190,8 @@
 # . NSg/J+ N🅪Sg/VB+ . IPl+ VXPt   NSg/VXB I/R/Dq NSg+      . . . .
 >
 #
-> Gatsby’s foot    beat      a   short      , restless tattoo and  Tom     eyed him  suddenly .
-# NPr$     NSg/VB+ N🅪Sg/VB/J D/P NPr/VB/J/P . J        NSg/VB VB/C NPr/VB+ VP/J ISg+ R        .
+> Gatsby’s foot    beat        a   short      , restless tattoo and  Tom     eyed him  suddenly .
+# NPr$     NSg/VB+ N🅪Sg/VBPt/J D/P NPr/VB/J/P . J        NSg/VB VB/C NPr/VB+ VP/J ISg+ R        .
 >
 #
 > “ By the way    , Mr   . Gatsby , I       understand you’re an  Oxford man     . ”
@@ -8355,7 +8355,7 @@
 >
 #
 > Gatsby sprang to his     feet , vivid with excitement .
-# NPr    VB     P  ISg/D$+ NPl+ . NSg/J P    NSg+       .
+# NPr    VPt    P  ISg/D$+ NPl+ . NSg/J P    NSg+       .
 >
 #
 > “ She  never loved you    , do  you    hear ? ” he       cried . “ She  only  married  you    because I
@@ -8832,8 +8832,8 @@
 # NPr/ISg+ VP/J  NPl+ . NPr$     N🅪Sg/VB+ . J    VB/C Nᴹ/Vg/J  . N🅪Sg/VB/J/P . NPl+   NPr/J/R/P D   NSg/VB+ .
 >
 #
-> “ Beat      me       ! ” he       heard her     cry    . “ Throw  me       down        and  beat      me       , you    dirty little
-# . N🅪Sg/VB/J NPr/ISg+ . . NPr/ISg+ VP/J  ISg/D$+ NSg/VB . . NSg/VB NPr/ISg+ N🅪Sg/VB/J/P VB/C N🅪Sg/VB/J NPr/ISg+ . ISgPl+ VB/J  NPr/I/J/Dq
+> “ Beat        me       ! ” he       heard her     cry    . “ Throw  me       down        and  beat        me       , you    dirty little
+# . N🅪Sg/VBPt/J NPr/ISg+ . . NPr/ISg+ VP/J  ISg/D$+ NSg/VB . . NSg/VB NPr/ISg+ N🅪Sg/VB/J/P VB/C N🅪Sg/VBPt/J NPr/ISg+ . ISgPl+ VB/J  NPr/I/J/Dq
 > coward   ! ”
 # NPr/VB/J . .
 >
@@ -9942,8 +9942,8 @@
 # NSg/VB/J/P NPr/J/R/P D+  NSg+ . ISg/#r+ VP/J  R/C/P D/P NSg/VB/C/P+ P  NSg/VB D   NPl        J/P D/P J
 > amount of stock      , then      I       fell      asleep in        my  swivel  - chair   . Just before noon    the
 # NSg/VB P  N🅪Sg/VB/J+ . NSg/J/R/C ISg/#r+ NSg/VPt/J J      NPr/J/R/P D$+ NSg/VB+ . NSg/VB+ . J/R  C/P    NSg/VB+ D+
-> phone   woke     me       , and  I       started up         with sweat    breaking out          on  my  forehead . It       was
-# NSg/VB+ NSg/VB/J NPr/ISg+ . VB/C ISg/#r+ VP/J    NSg/VB/J/P P    N🅪Sg/VB+ Nᴹ/Vg/J  NSg/VB/J/R/P J/P D$+ NSg+     . NSg/ISg+ VLPt
+> phone   woke      me       , and  I       started up         with sweat    breaking out          on  my  forehead . It       was
+# NSg/VB+ NSg/VPt/J NPr/ISg+ . VB/C ISg/#r+ VP/J    NSg/VB/J/P P    N🅪Sg/VB+ Nᴹ/Vg/J  NSg/VB/J/R/P J/P D$+ NSg+     . NSg/ISg+ VLPt
 > Jordan Baker ; she  often called me       up         at    this    hour because the uncertainty of her
 # NPr+   NPr+  . ISg+ R     VP/J   NPr/ISg+ NSg/VB/J/P NSg/P I/Ddem+ NSg+ C/P     D   NSg         P  ISg/D$+
 > own      movements between hotels and  clubs  and  private   houses  made her     hard     to find
@@ -10483,7 +10483,7 @@
 > She  showed a   surprising amount of character about it       too — looked at    the coroner
 # ISg+ VP/J   D/P Nᴹ/Vg/J    NSg/VB P  N🅪Sg/VB+  J/P   NSg/ISg+ R   . VP/J   NSg/P D+  NSg+
 > with determined eyes    under   that      corrected brow   of hers , and  swore that     her
-# P    VP/J       NPl/V3+ NSg/J/P I/C/Ddem+ VP/J      NSg/VB P  ISg+ . VB/C VB    I/C/Ddem ISg/D$+
+# P    VP/J       NPl/V3+ NSg/J/P I/C/Ddem+ VP/J      NSg/VB P  ISg+ . VB/C VPt   I/C/Ddem ISg/D$+
 > sister  had never seen    Gatsby , that     her     sister  was  completely happy    with her
 # NSg/VB+ VP  R     NSg/VPp NPr    . I/C/Ddem ISg/D$+ NSg/VB+ VLPt R          NSg/VB/J P    ISg/D$+
 > husband , that     her     sister  had been   into no       mischief whatever . She  convinced
@@ -11084,8 +11084,8 @@
 # . NSg/I/C D/P+ NPr/VB+ NPl/V3 VP/J   ISg/#r+ R     NSg/VB/J/C/P P  NSg/VB VP/J  NSg/VB/J/P NPr/J/R/P NSg/ISg+ NPr/J/R/P I/R/Dq+ NSg/J+ . ISg/#r+ NSg/VB
 > out          . When    I       was  a   young    man    it       was  different — if    a   friend   of mine      died , no        matter
 # NSg/VB/J/R/P . NSg/I/C ISg/#r+ VLPt D/P NPr/VB/J NPr/VB NSg/ISg+ VLPt NSg/J     . NSg/C D/P NPr/VB/J P  NSg/I/VB+ VP/J . NSg/Dq/P+ N🅪Sg/VB+
-> how   , I       stuck    with them     to the end     . You    may     think  that’s sentimental , but     I       mean
-# NSg/C . ISg/#r+ NSg/VB/J P    NSg/IPl+ P  D+  NSg/VB+ . ISgPl+ NPr/VXB NSg/VB K      J           . NSg/C/P ISg/#r+ NSg/VB/J
+> how   , I       stuck     with them     to the end     . You    may     think  that’s sentimental , but     I       mean
+# NSg/C . ISg/#r+ NSg/VPt/J P    NSg/IPl+ P  D+  NSg/VB+ . ISgPl+ NPr/VXB NSg/VB K      J           . NSg/C/P ISg/#r+ NSg/VB/J
 > it       — to the bitter   end     . ”
 # NSg/ISg+ . P  D   NSg/VB/J NSg/VB+ . .
 >
@@ -11220,8 +11220,8 @@
 # . NPr/VB+ VLPt NSg/VP/J P  NSg/VB R     . NPr/ISg+ R      VP  I/J/R/Dq NPl/V3   NSg/VB/J/C/P I/Ddem+ NPr/C
 > something . Do  you    notice what   he’s got about improving his     mind    ? He       was  always
 # NSg/I/J+  . VXB ISgPl+ NSg/VB NSg/I+ NPr$ VP  J/P   Nᴹ/Vg/J   ISg/D$+ NSg/VB+ . NPr/ISg+ VLPt R
-> great for   that      . He       told me       I       et   like         a   hog    once  , and  I       beat      him  for   it       . ”
-# NSg/J R/C/P I/C/Ddem+ . NPr/ISg+ VP   NPr/ISg+ ISg/#r+ NSg+ NSg/VB/J/C/P D/P NSg/VB NSg/C . VB/C ISg/#r+ N🅪Sg/VB/J ISg+ R/C/P NSg/ISg+ . .
+> great for   that      . He       told me       I       et   like         a   hog    once  , and  I       beat        him  for   it       . ”
+# NSg/J R/C/P I/C/Ddem+ . NPr/ISg+ VP   NPr/ISg+ ISg/#r+ NSg+ NSg/VB/J/C/P D/P NSg/VB NSg/C . VB/C ISg/#r+ N🅪Sg/VBPt/J ISg+ R/C/P NSg/ISg+ . .
 >
 #
 > He       was  reluctant to close    the book    , reading     each item    aloud and  then      looking
@@ -11258,8 +11258,8 @@
 # NPr/C NSg  NPl/V3+  VB/C D   NSg     P    NPr/VB/J+ N🅪Sg/VB+ . NPr/J/R/P NPr$     NSg/VB+ NSg/VB+ . NSg/I/J/C/Dq
 > wet      to the skin     . As    we   started through the gate    into the cemetery I       heard a    car
 # NSg/VP/J P  D   N🅪Sg/VB+ . R/C/P IPl+ VP/J    J/P     D+  NSg/VB+ P    D+  NSg+     ISg/#r+ VP/J  D/P+ NSg+
-> stop   and  then      the sound     of some      one      splashing after us       over    the soggy ground     . I
-# NSg/VB VB/C NSg/J/R/C D   N🅪Sg/VB/J P  I/J/R/Dq+ NSg/I/J+ Nᴹ/Vg/J   P     NPr/IPl+ NSg/J/P D   J     N🅪Sg/VB/J+ . ISg/#r+
+> stop   and  then      the sound     of some      one      splashing after us       over    the soggy ground       . I
+# NSg/VB VB/C NSg/J/R/C D   N🅪Sg/VB/J P  I/J/R/Dq+ NSg/I/J+ Nᴹ/Vg/J   P     NPr/IPl+ NSg/J/P D   J     N🅪Sg/VBPt/J+ . ISg/#r+
 > looked around . It       was  the man    with owl     - eyed  glasses whom I       had found  marvelling
 # VP/J   J/P    . NSg/ISg+ VLPt D   NPr/VB P    NSg/VB+ . VP/J+ NPl/V3+ I+   ISg/#r+ VP  NSg/VP NSg/Vg/Comm
 > over    Gatsby’s books   in        the library one      night    three months before .
@@ -11568,8 +11568,8 @@
 # ISg/#r+ NSg/VPt/J NPl/V3+ P    ISg+ . NSg/ISg+ VP/J   NSg/J NSg/R/C P  . R/C/P ISg/#r+ N🅪Sg/VP/J R        R/C/P C      ISg/#r+
 > were talking to a    child   . Then      he       went into the jewelry   store   to buy    a    pearl
 # VLPt Nᴹ/Vg/J P  D/P+ NSg/VB+ . NSg/J/R/C NPr/ISg+ VPt  P    D+  Nᴹ/VB/Am+ NSg/VB+ P  NSg/VB D/P+ NPr/VB+
-> necklace — or    perhaps only  a   pair   of cuff   buttons — rid of my  provincial
-# NSg/VB+  . NPr/C NSg/R   J/R/C D/P NSg/VB P  NSg/VB NPl/V3+ . VB  P  D$+ NSg/J
+> necklace — or    perhaps only  a   pair   of cuff   buttons — rid  of my  provincial
+# NSg/VB+  . NPr/C NSg/R   J/R/C D/P NSg/VB P  NSg/VB NPl/V3+ . VBPt P  D$+ NSg/J
 > squeamishness forever .
 # NSg           NSg/J   .
 >
@@ -11658,5 +11658,5 @@
 # NSg/JC . N🅪Sg/VB+ NSg/VB/J/R/P D$+ NPl/V3+ VB/JC   . . . . VB/C NSg/I/J+ NSg/VB/J+ N🅪Sg/Vg/J+ . . .
 >
 #
-> So          we   beat      on  , boats   against the current , borne back     ceaselessly into the past       .
-# NSg/I/J/R/C IPl+ N🅪Sg/VB/J J/P . NPl/V3+ C/P     D   NSg/J   . VB/J  NSg/VB/J R           P    D   NSg/VB/J/P .
+> So          we   beat        on  , boats   against the current , borne back     ceaselessly into the past       .
+# NSg/I/J/R/C IPl+ N🅪Sg/VBPt/J J/P . NPl/V3+ C/P     D   NSg/J   . VB/J  NSg/VB/J R           P    D   NSg/VB/J/P .
