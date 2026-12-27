@@ -15,6 +15,7 @@ mod after_later;
 mod ajar;
 mod akimbo;
 mod akin_to;
+mod alienate;
 mod all_hell_break_loose;
 mod all_intents_and_purposes;
 mod all_thats_are;

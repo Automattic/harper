@@ -35,4 +35,4 @@ When you make changes to the plugin code, it will be rebuild and you will be abl
 > The Harper WordPress plugin only works on the Gutenberg editor.
 > You will need to draft or edit a post to see the option to open the sidebar.
 
-![Open the Harper Sidebar](/images/harper_wp_sidebar_button.png)
+![Open the Harper Sidebar](../images/harper_wp_sidebar_button.png)

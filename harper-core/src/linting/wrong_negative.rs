@@ -14,7 +14,7 @@ fn looks_negative_but_oov(token: &Token, source: &[char]) -> bool {
             .starts_with_any_ignore_ascii_case_str(NEGATIVE_PREFIXES)
         && !token
             .get_ch(source)
-            .eq_any_ignore_ascii_case_str(&["una", "defo", "deque", "deus"])
+            .eq_any_ignore_ascii_case_str(&["una", "uni", "defo", "deque", "deus"])
 }
 
 pub struct WrongNegative<D: Dictionary + 'static> {
@@ -194,6 +194,22 @@ mod tests {
     fn dont_flag_una_or_deque() {
         assert_no_lints(
             "The choice between deque and una depends on the language and context you are using.",
+            WrongNegative::new(FstDictionary::curated()),
+        );
+    }
+
+    #[test]
+    fn dont_flag_deprecations() {
+        assert_no_lints(
+            "The release notes list all deprecations in this version.",
+            WrongNegative::new(FstDictionary::curated()),
+        );
+    }
+
+    #[test]
+    fn dont_flag_uni_issue_5296() {
+        assert_no_lints(
+            "We met at uni and stayed friends after graduating.",
             WrongNegative::new(FstDictionary::curated()),
         );
     }

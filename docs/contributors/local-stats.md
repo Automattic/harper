@@ -33,5 +33,3 @@ The `stats.txt` file is formatted into lines (so it is easy to open in append-mo
 
 In `harper-ls` it is written to the Harper `data` directory. (On Linux `~/.local/share/harper-ls/stats.txt`, on macOS `~/Library/Application Support/harper-ls/stats.txt`, on Windows `%FOLDERID_LocalAppData%/harper-ls/stats.txt`)
 In `harper.js` it is available through methods of objects that implement the [`Linter`](/docs/harperjs/ref/harper.js.linter.html) interface.
-
-A simple dashboard to view a summary of these statistics is available [on our website](/stats).

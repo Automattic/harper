@@ -285,7 +285,7 @@ First make sure you have [the extension installed from the marketplace](https://
 Then, configure the path of the `harper-ls` binary the Visual Studio Code extension uses in the settings page.
 Set it to `<harper repo>/target/release/harper-ls`.
 
-![How to change the `harper-ls` path](/images/vscode_harper_path.webp)
+![How to change the `harper-ls` path](../images/vscode_harper_path.webp)
 
 Every time you want to test a change, you'll have to recompile `harper-ls` and reload Visual Studio Code with the `Developer: Reload Window` command in the command palette.
 
