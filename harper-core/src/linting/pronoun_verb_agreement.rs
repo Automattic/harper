@@ -1,6 +1,6 @@
 use crate::{
     CharStringExt, Lint, Token, TokenKind,
-    expr::{Expr, FirstMatchOf, SequenceExpr},
+    expr::{Expr, FirstMatchOf, OwnedExprExt, SequenceExpr},
     linting::{ExprLinter, LintKind, Suggestion, expr_linter::Chunk},
     spell::Dictionary,
 };
@@ -30,24 +30,6 @@ static DITRANSITIVE: &[&str] = &[
     "give", "gave", "given", "gives", "giving", "lose", "lost", "loses", "losing",
 ];
 
-fn is_appositive_plural_noun(pron_tok: &Token, noun_tok: &Token, after: &[Token]) -> bool {
-    let [ws_tok, next_tok, rest @ ..] = after else {
-        return false;
-    };
-
-    (pron_tok.kind.is_first_person_plural_pronoun() || pron_tok.kind.is_second_person_pronoun())
-        && noun_tok.kind.is_plural_noun()
-        && !noun_tok.kind.is_auxiliary_verb()
-        && ws_tok.kind.is_whitespace()
-        && (next_tok.kind.is_auxiliary_verb()
-            || next_tok.kind.is_verb_simple_past_form()
-            || (next_tok.kind.is_verb_lemma()
-                && !next_tok.kind.is_verb_third_person_singular_present_form()
-                && !next_tok.kind.is_preposition())
-            || (next_tok.kind.is_verb_past_form()
-                && rest.first().is_some_and(|t| t.kind.is_whitespace())))
-}
-
 pub struct PronounVerbAgreement<D> {
     expr: FirstMatchOf,
     dict: D,
@@ -76,6 +58,35 @@ impl<D: Dictionary> PronounVerbAgreement<D> {
         // boxes, does, drops, flies, gets, goes, likes, site, wakes
         // .then_kind_where(|k| k.is_verb_third_person_singular_present_form() && !k.is_plural_noun());
 
+        // "We kids didn't know": "kids" is a plural noun that renames the pronoun, not its verb.
+        // The real verb comes right after it.
+        let pron_with_appositive_plural_noun = SequenceExpr::default()
+            .then_kind_either(
+                TokenKind::is_first_person_plural_pronoun,
+                TokenKind::is_second_person_pronoun,
+            )
+            .t_ws()
+            .then_kind_is_but_is_not(TokenKind::is_plural_noun, TokenKind::is_auxiliary_verb)
+            .t_ws()
+            .then_any_of(vec![
+                Box::new(SequenceExpr::default().then_kind_either(
+                    TokenKind::is_auxiliary_verb,
+                    TokenKind::is_verb_simple_past_form,
+                )),
+                Box::new(SequenceExpr::default().then_kind_is_but_isnt_any_of(
+                    TokenKind::is_verb_lemma,
+                    &[
+                        TokenKind::is_verb_third_person_singular_present_form,
+                        TokenKind::is_preposition,
+                    ] as &[_],
+                )),
+                Box::new(
+                    SequenceExpr::default()
+                        .then_kind_where(TokenKind::is_verb_past_form)
+                        .t_ws(),
+                ),
+            ]);
+
         let third_person_sing_pres_pron = |t: &Token, _: &[char]| {
             t.kind.is_subject_pronoun()
                 && !t.kind.is_object_pronoun()
@@ -98,7 +109,10 @@ impl<D: Dictionary> PronounVerbAgreement<D> {
         Self {
             expr: FirstMatchOf::new(vec![
                 // One Expr for the "I walks" type:
-                Box::new(non_3p_sing_pres_pron_with_3p_sing_pres_verb),
+                Box::new(
+                    non_3p_sing_pres_pron_with_3p_sing_pres_verb
+                        .but_not(pron_with_appositive_plural_noun),
+                ) as Box<dyn Expr>,
                 // Two Expr's for the "he walk" type:
                 Box::new(
                     SequenceExpr::with(third_person_sing_pres_pron)
@@ -205,12 +219,6 @@ impl<D: Dictionary> ExprLinter for PronounVerbAgreement<D> {
         }
 
         let verb_tok = toks.last()?;
-
-        if let Some((_, after)) = ctx
-            && is_appositive_plural_noun(pron_tok, verb_tok, after)
-        {
-            return None;
-        }
 
         if let Some((before, _)) = ctx
             && let [.., prev_word_tok, ws_tok] = before
