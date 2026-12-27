@@ -68,7 +68,7 @@ impl<D: Dictionary> PronounVerbAgreement<D> {
             .t_ws()
             .then_kind_is_but_is_not(TokenKind::is_plural_noun, TokenKind::is_auxiliary_verb)
             .t_ws()
-            .then_any_of(vec![
+            .then_any_of([
                 Box::new(SequenceExpr::default().then_kind_either(
                     TokenKind::is_auxiliary_verb,
                     TokenKind::is_verb_simple_past_form,
