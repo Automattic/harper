@@ -178,6 +178,11 @@ export default class WorkerLinter implements Linter {
 		return this.rpc('contextHash', [source, lint]);
 	}
 
+	/** {@inheritDoc Linter.contextHashes} */
+	contextHashes(source: string, lints: readonly Lint[]): Promise<bigint[]> {
+		return this.rpc('contextHashes', [source, lints]);
+	}
+
 	clearIgnoredLints(): Promise<void> {
 		return this.rpc('clearIgnoredLints', []);
 	}

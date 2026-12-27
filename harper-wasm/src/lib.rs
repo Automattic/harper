@@ -54,7 +54,7 @@ make_serialize_fns_for!(Lint);
 make_serialize_fns_for!(Span);
 
 #[wasm_bindgen]
-#[derive(Serialize, Deserialize, Debug, Copy, Clone)]
+#[derive(Serialize, Deserialize, Debug, Copy, Clone, PartialEq, Eq, Hash)]
 pub enum Language {
     Plain,
     Markdown,
@@ -302,16 +302,32 @@ impl Linter {
 
     /// Compute the context hash of a given lint.
     pub fn context_hash(&self, source_text: String, lint: &Lint) -> u64 {
-        let source: Vec<_> = source_text.chars().collect();
+        let document = self.parse_context_document(source_text.chars().collect(), lint.language);
+        LintContext::from_lint(&lint.inner, &document).default_hash()
+    }
 
-        let document = Document::new_from_chars(
-            source.into(),
-            &lint.language.create_parser(),
-            &self.dictionary,
-        );
+    /// Compute context hashes in input order, reusing the parsed document for each language.
+    /// This binding takes ownership of the lints.
+    pub fn context_hashes(&self, source_text: &str, lints: Vec<Lint>) -> Vec<u64> {
+        if lints.is_empty() {
+            return Vec::new();
+        }
 
-        let ctx = LintContext::from_lint(&lint.inner, &document);
-        ctx.default_hash()
+        let source: Lrc<[char]> = source_text.chars().collect();
+        let mut documents = HashMap::new();
+        lints
+            .into_iter()
+            .map(|lint| {
+                let document = documents
+                    .entry(lint.language)
+                    .or_insert_with(|| self.parse_context_document(source.clone(), lint.language));
+                LintContext::from_lint(&lint.inner, document).default_hash()
+            })
+            .collect()
+    }
+
+    fn parse_context_document(&self, source: Lrc<[char]>, language: Language) -> Document {
+        Document::new_from_chars(source, &language.create_parser(), &self.dictionary)
     }
 
     fn create_lint_parser(
@@ -641,6 +657,12 @@ pub struct Lint {
 
 #[wasm_bindgen]
 impl Lint {
+    /// Make an independent copy of this lint.
+    #[wasm_bindgen(js_name = clone)]
+    pub fn clone_lint(&self) -> Lint {
+        self.clone()
+    }
+
     pub(crate) fn new(
         inner: harper_core::linting::Lint,
         span: Span,

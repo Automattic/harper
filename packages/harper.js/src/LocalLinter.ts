@@ -186,6 +186,14 @@ export default class LocalLinter implements Linter {
 		return inner.context_hash(source, lint);
 	}
 
+	/** {@inheritDoc Linter.contextHashes} */
+	async contextHashes(source: string, lints: readonly Lint[]): Promise<bigint[]> {
+		const inner = await this.inner;
+		// The WASM binding takes ownership of every lint passed to it.
+		const copies = lints.map((lint) => lint.clone());
+		return Array.from(inner.context_hashes(source, copies));
+	}
+
 	async clearIgnoredLints(): Promise<void> {
 		const inner = await this.inner;
 		inner.clear_ignored_lints();
