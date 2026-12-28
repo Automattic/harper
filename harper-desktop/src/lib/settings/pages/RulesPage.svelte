@@ -241,7 +241,11 @@ async function saveLintConfig(nextLintConfig: LintConfig, nextRules: Record<stri
 	}
 }
 
-function setLintConfigRuleValue(config: LintConfig, ruleId: string, value: RuleOverride): RuleOverride {
+function setLintConfigRuleValue(
+	config: LintConfig,
+	ruleId: string,
+	value: RuleOverride,
+): RuleOverride {
 	if (ruleId === titleCaseRule) {
 		let mode = getTitleCaseMode(defaultLintConfig);
 		if (value === 'off') mode = 'off';
@@ -287,14 +291,16 @@ function getFilteredRuleGroups(ruleGroups: RuleGroup[], query: string): MatchedR
 function isRuleEnabled(rule: RuleItem, config: LintConfig | null, defaults: LintConfig | null) {
 	return rule.id === titleCaseRule
 		? getTitleCaseMode(config, defaults) !== 'off'
-		: config?.[rule.id] ?? defaults?.[rule.id] ?? false;
+		: (config?.[rule.id] ?? defaults?.[rule.id] ?? false);
 }
 
 function allKnownRuleIds() {
 	return new Set([
 		...Object.keys(defaultLintConfig ?? {}),
 		...Object.keys(lintConfig ?? {}),
-		...displayedRules.flatMap(({ id }) => (id === titleCaseRule ? [id, capitalizeNamesRule] : [id])),
+		...displayedRules.flatMap(({ id }) =>
+			id === titleCaseRule ? [id, capitalizeNamesRule] : [id],
+		),
 	]);
 }
 
