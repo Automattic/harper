@@ -5,7 +5,6 @@ use crate::Token;
 use crate::char_ext::CharExt;
 use crate::char_string::CharStringExt;
 
-use super::merge_linters::merge_linters;
 use over_theyre_to_there::OverTheyreToThere;
 use typographic_theyre_to_their::TypographicTheyreToTheir;
 

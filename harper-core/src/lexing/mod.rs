@@ -355,7 +355,6 @@ fn lex_catch() -> FoundToken {
 #[cfg(test)]
 mod tests {
     use crate::Punctuation;
-    use crate::char_string::char_string;
     use crate::lexing::lex_plural_digit;
 
     use super::lex_english_token;

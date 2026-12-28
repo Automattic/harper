@@ -4,7 +4,7 @@ use crate::CharStringExt;
 /// This is a conservative fallback, not a ban on articles: `selected` and the
 /// contextual count selectors in `phrase` take precedence. Modifying a mass noun
 /// does not establish a count sense ("tiny plankton", "absolute certainty").
-pub(super) fn allows_mass_reading(head: &[char]) -> bool {
+pub fn allows_mass_reading(head: &[char]) -> bool {
     head.eq_any_ignore_ascii_case_str(&[
         // Materials, substances, and aggregate organisms.
         "plankton",
@@ -223,7 +223,7 @@ pub(super) fn allows_mass_reading(head: &[char]) -> bool {
 /// Writing a review produces a countable text; requiring review names a process.
 /// Keep selectors local to each sense instead of treating every modified mass
 /// noun, or every object of a transitive verb, as countable.
-pub(super) fn selected(head: &[char], governor: &[char], modifier: &[char]) -> bool {
+pub fn selected(head: &[char], governor: &[char], modifier: &[char]) -> bool {
     let text = head.eq_any_ignore_ascii_case_str(&[
         "assessment",
         "review",

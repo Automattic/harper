@@ -1,9 +1,9 @@
 use super::super::{ExprLinter, Lint, LintKind};
+use crate::Token;
 use crate::expr::Expr;
 use crate::expr::SequenceExpr;
 use crate::linting::Suggestion;
 use crate::linting::expr_linter::Chunk;
-use crate::{Token, char_string::char_string};
 
 pub struct ToHope {
     expr: Box<dyn Expr>,

@@ -11,7 +11,7 @@ use multi_input::MultiInput;
 
 /// The general trait implemented by all input types.
 #[enum_dispatch]
-pub(crate) trait InputTrait {
+pub trait InputTrait {
     /// Gets a human-readable identifier for the input. For example, this can be a filename, or
     /// simply the string `"<input>"`.
     fn get_identifier(&self) -> Cow<'_, str>;
@@ -21,7 +21,7 @@ pub(crate) trait InputTrait {
 /// a directory, or text passed via the command line directly.
 #[enum_dispatch(InputTrait)]
 #[derive(Clone, EnumTryAs)]
-pub(crate) enum AnyInput {
+pub enum AnyInput {
     /// An input of a single source. For instance, a specific file, or input from standard input.
     Single(SingleInput),
     /// An input of multiple sources. For instance, a path to a directory.

@@ -1,5 +1,4 @@
 use crate::Token;
-use crate::char_string::char_string;
 use crate::expr::{All, Expr, LongestMatchOf, OwnedExprExt, SequenceExpr, UnlessStep};
 use crate::patterns::DerivedFrom;
 use crate::patterns::WordSet;

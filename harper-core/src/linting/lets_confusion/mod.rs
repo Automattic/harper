@@ -1,7 +1,6 @@
 mod let_us_redundancy;
 mod no_contraction_with_verb;
 
-use super::merge_linters::merge_linters;
 use let_us_redundancy::LetUsRedundancy;
 use no_contraction_with_verb::NoContractionWithVerb;
 

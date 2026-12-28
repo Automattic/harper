@@ -1,5 +1,3 @@
-use super::merge_linters::merge_linters;
-
 mod avoid_contraction;
 mod should_contract;
 

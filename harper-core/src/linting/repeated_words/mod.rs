@@ -2,7 +2,6 @@ mod go_the_the;
 mod repeated_words_general;
 mod the_the_to_that_the;
 
-use super::merge_linters::merge_linters;
 use go_the_the::GoTheThe;
 use repeated_words_general::RepeatedWordsGeneral;
 use the_the_to_that_the::TheTheToThatThe;

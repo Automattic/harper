@@ -2,11 +2,11 @@ mod compound_noun_after_det_adj;
 mod compound_noun_after_possessive;
 mod compound_noun_before_aux_verb;
 
-use super::{Lint, LintKind, Suggestion, merge_linters::merge_linters};
+use super::{Lint, LintKind, Suggestion};
 use crate::{CharStringExt, DictWordMetadata, Token};
 
 // Helper function to check if a token is a content word (not a function word)
-pub(crate) fn is_content_word(tok: &Token, src: &[char]) -> bool {
+fn is_content_word(tok: &Token, src: &[char]) -> bool {
     let Some(Some(meta)) = tok.kind.as_word() else {
         return false;
     };
@@ -20,10 +20,7 @@ pub(crate) fn is_content_word(tok: &Token, src: &[char]) -> bool {
                 .eq_any_ignore_ascii_case_str(&["bar", "through"]))
 }
 
-pub(crate) fn predicate(
-    closed: Option<&DictWordMetadata>,
-    open: Option<&DictWordMetadata>,
-) -> bool {
+fn predicate(closed: Option<&DictWordMetadata>, open: Option<&DictWordMetadata>) -> bool {
     open.is_none() && closed.is_some_and(|m| m.is_noun() && !m.is_proper_noun())
 }
 

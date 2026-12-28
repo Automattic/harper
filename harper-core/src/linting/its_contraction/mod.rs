@@ -1,5 +1,3 @@
-use super::merge_linters::merge_linters;
-
 mod general;
 mod proper_noun;
 

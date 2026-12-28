@@ -9,7 +9,7 @@ use crate::{
 /// A complete nominal phrase, including an optional determiner or possessive.
 /// Indices are inclusive. `first` excludes the determiner and opening quote and
 /// supplies the pronunciation used when choosing an article.
-pub(super) struct ArticlePhrase<'a> {
+pub struct ArticlePhrase<'a> {
     pub first: &'a Token,
     pub head: &'a Token,
     pub start: usize,
@@ -19,7 +19,7 @@ pub(super) struct ArticlePhrase<'a> {
 
 /// Returns the governor immediately before a space-separated phrase.
 /// Punctuation is not treated as an implicit grammatical connection.
-pub(super) fn previous<'a>(tokens: &'a [Token], phrase: &ArticlePhrase<'_>) -> Option<&'a Token> {
+pub fn previous<'a>(tokens: &'a [Token], phrase: &ArticlePhrase<'_>) -> Option<&'a Token> {
     let index = phrase.start.checked_sub(2)?;
     tokens
         .get(phrase.start - 1)
@@ -30,7 +30,7 @@ pub(super) fn previous<'a>(tokens: &'a [Token], phrase: &ArticlePhrase<'_>) -> O
 /// Runs a context-specific check over complete noun phrases. Determiners and
 /// gerund complements protect their interiors even when no lint is emitted.
 /// The callback owns grammatical-context decisions, not phrase scanning.
-pub(super) fn lint_phrases(
+pub fn lint_phrases(
     document: &Document,
     dialect: Dialect,
     accepts: impl Fn(&[Token], &ArticlePhrase<'_>, &[char]) -> bool,
@@ -96,7 +96,7 @@ pub(super) fn lint_phrases(
 
 /// Builds a dialect-aware insertion, preserving quotes and source spacing.
 /// An initial subject instead needs a replacement to transfer capitalization.
-pub(super) fn suggest_article(
+pub fn suggest_article(
     tokens: &[Token],
     phrase: &ArticlePhrase<'_>,
     source: &[char],
@@ -188,7 +188,7 @@ fn is_head(
 /// Reads a complete nominal phrase, preserving determiner and possessive scope
 /// across coordinated modifiers, adverbs, and participles. Coordination is only
 /// joined before a nominal head, never across a new clause or a noun list.
-pub(super) fn phrase<'a>(tokens: &'a [Token], start: usize) -> Option<ArticlePhrase<'a>> {
+pub fn phrase<'a>(tokens: &'a [Token], start: usize) -> Option<ArticlePhrase<'a>> {
     let mut cursor = start;
     let determined =
         tokens.get(cursor)?.kind.is_determiner() || tokens[cursor].kind.is_possessive_nominal();

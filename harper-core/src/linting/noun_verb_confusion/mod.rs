@@ -1,12 +1,10 @@
-use super::merge_linters::merge_linters;
-
 mod effect_affect;
 mod noun_instead_of_verb;
 mod verb_instead_of_noun;
 
 // Common noun-verb pairs that are often confused
 // See also [`NounInsteadOfVerb``]
-pub(crate) const NOUN_VERB_PAIRS: &[(&str, &str)] = &[
+const NOUN_VERB_PAIRS: &[(&str, &str)] = &[
     ("advice", "advise"),
     ("belief", "believe"),
     ("breath", "breathe"),

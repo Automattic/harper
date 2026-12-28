@@ -1,5 +1,3 @@
-use super::merge_linters::merge_linters;
-
 mod to_hop;
 mod to_hope;
 use to_hop::ToHop;

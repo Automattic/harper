@@ -66,13 +66,13 @@ struct IntegrationView {
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) type PlatformBroker = mac_broker::MacBroker;
+type PlatformBroker = mac_broker::MacBroker;
 
 #[cfg(target_os = "windows")]
-pub(crate) type PlatformBroker = windows_broker::WindowsBroker;
+type PlatformBroker = windows_broker::WindowsBroker;
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub(crate) type PlatformBroker = os_broker::NoopBroker;
+type PlatformBroker = os_broker::NoopBroker;
 
 /// Creates the process-local platform broker.
 ///

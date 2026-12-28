@@ -1,7 +1,7 @@
 use crate::TokenKind;
 use crate::expr::Expr;
 use crate::expr::SequenceExpr;
-use crate::{CharString, CharStringExt, Token, char_string::char_string};
+use crate::{CharString, CharStringExt, Token};
 
 use super::{ExprLinter, Lint, LintKind, Suggestion};
 use crate::linting::expr_linter::Chunk;
