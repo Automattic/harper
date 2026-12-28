@@ -3,21 +3,22 @@ import { Button, CloseIcon, IconButton, SearchField, SearchIcon, Select } from '
 import type { LintConfig, StructuredLintConfig, StructuredLintSetting } from 'harper.js';
 import { onMount } from 'svelte';
 import { Client } from '$lib/client';
+import {
+	choiceValue,
+	effectiveChoice,
+	type RuleOverride,
+	setChoice,
+	setChoiceOverride,
+} from './ruleChoices';
 
-type RuleOverride = 'default' | 'on' | 'off';
-type RuleItem = { id: string; name: string; desc: string };
+type RuleItem = {
+	id: string;
+	name: string;
+	desc: string;
+	choices?: { value: string; label: string }[];
+};
 type RuleGroup = { id: string; title: string; desc: string; rules: RuleItem[] };
 type MatchedRuleGroup = RuleGroup & { matchedRules: RuleItem[] };
-
-const titleCaseRule = 'UseTitleCase';
-const capitalizeNamesRule = 'UseTitleCaseCapitalizingNames';
-type TitleCaseMode = 'off' | typeof titleCaseRule | typeof capitalizeNamesRule;
-
-const titleCaseOptions: { value: TitleCaseMode; label: string }[] = [
-	{ value: 'off', label: 'Off' },
-	{ value: titleCaseRule, label: 'Preserve name casing' },
-	{ value: capitalizeNamesRule, label: 'Capitalize names' },
-];
 
 const defaultRuleOptions: { value: RuleOverride; label: string }[] = [
 	{ value: 'default', label: 'Default' },
@@ -25,10 +26,9 @@ const defaultRuleOptions: { value: RuleOverride; label: string }[] = [
 	{ value: 'off', label: 'Disabled' },
 ];
 
-let lintConfig: LintConfig | null = null;
-let defaultLintConfig: LintConfig | null = null;
+let lintConfig: LintConfig = {};
+let defaultLintConfig: LintConfig = {};
 let structuredLintConfig: StructuredLintConfig | null = null;
-let rules: Record<string, RuleOverride> = {};
 let rulesSearch = '';
 let expandedGroups: Record<string, boolean> = {};
 let isLintConfigLoading = true;
@@ -38,11 +38,12 @@ let lintConfigError = '';
 $: rulesQuery = rulesSearch.trim().toLowerCase();
 $: ruleGroups = structuredLintConfig ? ruleGroupsFromStructuredConfig(structuredLintConfig) : [];
 $: displayedRules = ruleGroups.flatMap((group) => group.rules);
-$: titleCaseMode = getTitleCaseMode(lintConfig, defaultLintConfig);
 $: enabledRuleCount = displayedRules.filter((rule) =>
 	isRuleEnabled(rule, lintConfig, defaultLintConfig),
 ).length;
-$: customizedRuleCount = Object.values(rules).filter((value) => value !== 'default').length;
+$: customizedRuleCount = displayedRules.filter(
+	(rule) => ruleValue(rule, lintConfig, defaultLintConfig) !== 'default',
+).length;
 $: filteredRuleGroups = getFilteredRuleGroups(ruleGroups, rulesQuery);
 
 onMount(() => {
@@ -75,57 +76,14 @@ async function loadLintConfig() {
 	lintConfig = fetchedLintConfig;
 	defaultLintConfig = fetchedDefaultLintConfig;
 	structuredLintConfig = fetchedStructuredLintConfig;
-	rules = rulesFromLintConfig(fetchedLintConfig, fetchedDefaultLintConfig);
 	isLintConfigLoading = false;
 }
 
-function rulesFromLintConfig(
-	config: LintConfig,
-	defaultConfig: LintConfig,
-): Record<string, RuleOverride> {
-	const overrides = Object.fromEntries(
-		Object.entries(config)
-			.filter(([ruleId]) => ruleId !== capitalizeNamesRule)
-			.map(([ruleId, value]) => [
-				ruleId,
-				value === defaultConfig[ruleId] ? 'default' : lintValueToRuleOverride(value),
-			]),
-	);
-	overrides[titleCaseRule] = getTitleCaseOverride(config, defaultConfig);
-	return overrides;
-}
-
-function getTitleCaseMode(
-	config: LintConfig | null,
-	defaults: LintConfig | null = null,
-): TitleCaseMode {
-	if (config?.[titleCaseRule] ?? defaults?.[titleCaseRule]) return titleCaseRule;
-	if (config?.[capitalizeNamesRule] ?? defaults?.[capitalizeNamesRule]) return capitalizeNamesRule;
-	return 'off';
-}
-
-function getTitleCaseOverride(config: LintConfig, defaults: LintConfig | null): RuleOverride {
-	const mode = getTitleCaseMode(config, defaults);
-	if (mode === getTitleCaseMode(defaults)) return 'default';
-	return mode === 'off' ? 'off' : 'on';
-}
-
-function writeTitleCaseMode(config: LintConfig, mode: TitleCaseMode) {
-	config[titleCaseRule] = mode === titleCaseRule;
-	config[capitalizeNamesRule] = mode === capitalizeNamesRule;
-}
-
-function lintValueToRuleOverride(value: boolean | null | undefined): RuleOverride {
-	if (value === true) return 'on';
-	if (value === false) return 'off';
-	return 'default';
-}
-
-function ruleOverrideToLintValue(ruleId: string, value: RuleOverride): boolean {
-	if (value === 'on') return true;
-	if (value === 'off') return false;
-
-	return defaultLintConfig?.[ruleId] ?? false;
+function ruleValue(rule: RuleItem, config: LintConfig, defaults: LintConfig): string {
+	if (rule.choices) return choiceValue(ruleIds(rule), config, defaults);
+	const value = config[rule.id];
+	if (value == null || value === defaults[rule.id]) return 'default';
+	return value ? 'on' : 'off';
 }
 
 function ruleLabelFromKey(key: string) {
@@ -187,46 +145,41 @@ function groupsFromSetting(
 
 function rulesFromSetting(setting: StructuredLintSetting): RuleItem[] {
 	if ('Bool' in setting) {
-		return ruleFromKey(
-			setting.Bool.name,
-			setting.Bool.label,
-			'Harper rule from the curated rule catalog.',
-		);
-	}
-
-	if ('OneOfMany' in setting) {
-		return setting.OneOfMany.names.flatMap((name, index) =>
-			ruleFromKey(
-				name,
-				setting.OneOfMany.labels?.[index],
-				'Harper rule option from the curated rule catalog.',
-			),
-		);
-	}
-
-	return [];
-}
-
-function ruleFromKey(id: string, label: string | null | undefined, desc: string): RuleItem[] {
-	if (id === capitalizeNamesRule) return [];
-	if (id === titleCaseRule) {
 		return [
 			{
-				id,
-				name: 'Use Title Case',
-				desc: 'Use title case in headings. Choose whether to capitalize lowercase names at the start of a heading.',
+				id: setting.Bool.name,
+				name: setting.Bool.label ?? ruleLabelFromKey(setting.Bool.name),
+				desc: 'Harper rule from the curated rule catalog.',
 			},
 		];
 	}
-	return [{ id, name: label ?? ruleLabelFromKey(id), desc }];
+
+	if ('OneOfMany' in setting) {
+		const { names, labels } = setting.OneOfMany;
+		if (names.length === 0) return [];
+		return [
+			{
+				id: names[0],
+				name: ruleLabelFromKey(names[0]),
+				desc: 'Choose one option or turn this rule off.',
+				choices: names.map((name, index) => ({
+					value: name,
+					label: labels?.[index] ?? ruleLabelFromKey(name),
+				})),
+			},
+		];
+	}
+	return [];
 }
 
-async function saveLintConfig(nextLintConfig: LintConfig, nextRules: Record<string, RuleOverride>) {
+function ruleIds(rule: RuleItem): string[] {
+	return rule.choices?.map(({ value }) => value) ?? [rule.id];
+}
+
+async function saveLintConfig(nextLintConfig: LintConfig) {
 	const previousLintConfig = lintConfig;
-	const previousRules = rules;
 
 	lintConfig = nextLintConfig;
-	rules = nextRules;
 	isLintConfigSaving = true;
 	lintConfigError = '';
 
@@ -234,31 +187,16 @@ async function saveLintConfig(nextLintConfig: LintConfig, nextRules: Record<stri
 		await Client.setLintConfig(nextLintConfig);
 	} catch (error) {
 		lintConfig = previousLintConfig;
-		rules = previousRules;
 		lintConfigError = `Unable to save lint config: ${error}`;
 	} finally {
 		isLintConfigSaving = false;
 	}
 }
 
-function setLintConfigRuleValue(
-	config: LintConfig,
-	ruleId: string,
-	value: RuleOverride,
-): RuleOverride {
-	if (ruleId === titleCaseRule) {
-		let mode = getTitleCaseMode(defaultLintConfig);
-		if (value === 'off') mode = 'off';
-		if (value === 'on') {
-			const currentMode = getTitleCaseMode(config, defaultLintConfig);
-			mode = [currentMode, mode].find((choice) => choice !== 'off') ?? titleCaseRule;
-		}
-		writeTitleCaseMode(config, mode);
-		return getTitleCaseOverride(config, defaultLintConfig);
-	}
-
-	config[ruleId] = ruleOverrideToLintValue(ruleId, value);
-	return value;
+function setRuleOverride(config: LintConfig, rule: RuleItem, value: RuleOverride) {
+	if (rule.choices) setChoiceOverride(config, ruleIds(rule), value, defaultLintConfig);
+	else
+		config[rule.id] = value === 'default' ? (defaultLintConfig[rule.id] ?? false) : value === 'on';
 }
 
 function getFilteredRuleGroups(ruleGroups: RuleGroup[], query: string): MatchedRuleGroup[] {
@@ -272,7 +210,9 @@ function getFilteredRuleGroups(ruleGroups: RuleGroup[], query: string): MatchedR
 				group.title.toLowerCase().includes(query) || group.desc.toLowerCase().includes(query);
 			const matchedRules = group.rules.filter(
 				(rule) =>
-					rule.name.toLowerCase().includes(query) || rule.desc.toLowerCase().includes(query),
+					rule.name.toLowerCase().includes(query) ||
+					rule.desc.toLowerCase().includes(query) ||
+					rule.choices?.some(({ label }) => label.toLowerCase().includes(query)),
 			);
 
 			if (groupMatches) {
@@ -288,108 +228,66 @@ function getFilteredRuleGroups(ruleGroups: RuleGroup[], query: string): MatchedR
 		.filter((group): group is MatchedRuleGroup => group !== null);
 }
 
-function isRuleEnabled(rule: RuleItem, config: LintConfig | null, defaults: LintConfig | null) {
-	return rule.id === titleCaseRule
-		? getTitleCaseMode(config, defaults) !== 'off'
-		: (config?.[rule.id] ?? defaults?.[rule.id] ?? false);
+function isRuleEnabled(rule: RuleItem, config: LintConfig, defaults: LintConfig) {
+	return effectiveChoice(ruleIds(rule), config, defaults) !== undefined;
 }
 
 function allKnownRuleIds() {
 	return new Set([
-		...Object.keys(defaultLintConfig ?? {}),
-		...Object.keys(lintConfig ?? {}),
-		...displayedRules.flatMap(({ id }) =>
-			id === titleCaseRule ? [id, capitalizeNamesRule] : [id],
-		),
+		...Object.keys(defaultLintConfig),
+		...Object.keys(lintConfig),
+		...displayedRules.flatMap(ruleIds),
 	]);
 }
 
-async function setTitleCaseMode(mode: TitleCaseMode) {
-	if (!lintConfig) return;
-
+async function selectRuleValue(rule: RuleItem, value: string) {
 	const nextLintConfig = { ...lintConfig };
-	writeTitleCaseMode(nextLintConfig, mode);
-	await saveLintConfig(nextLintConfig, {
-		...rules,
-		[titleCaseRule]: getTitleCaseOverride(nextLintConfig, defaultLintConfig),
-	});
-}
-
-async function setRuleOverride(ruleId: string, value: RuleOverride) {
-	const nextRules = { ...rules };
-
-	nextRules[ruleId] = value;
-
-	if (!lintConfig) {
-		rules = nextRules;
-		return;
-	}
-
-	const nextLintConfig = { ...lintConfig };
-	setLintConfigRuleValue(nextLintConfig, ruleId, value);
-	await saveLintConfig(nextLintConfig, nextRules);
+	if (rule.choices) setChoice(nextLintConfig, ruleIds(rule), value, defaultLintConfig);
+	else setRuleOverride(nextLintConfig, rule, value as RuleOverride);
+	await saveLintConfig(nextLintConfig);
 }
 
 async function setGroupOverride(group: RuleGroup, value: RuleOverride) {
-	const nextRules = { ...rules };
-	const nextLintConfig = lintConfig ? { ...lintConfig } : null;
+	const nextLintConfig = { ...lintConfig };
 
 	for (const rule of group.rules) {
-		nextRules[rule.id] = nextLintConfig
-			? setLintConfigRuleValue(nextLintConfig, rule.id, value)
-			: value;
+		setRuleOverride(nextLintConfig, rule, value);
 	}
 
-	if (!nextLintConfig) {
-		rules = nextRules;
-		return;
-	}
-
-	await saveLintConfig(nextLintConfig, nextRules);
+	await saveLintConfig(nextLintConfig);
 }
 
 function getGroupState(
 	group: RuleGroup,
-	overrides: Record<string, RuleOverride>,
+	config: LintConfig,
+	defaults: LintConfig,
 ): RuleOverride | 'mixed' {
-	const values = group.rules.map((rule) => overrides[rule.id] ?? 'default');
+	const values = group.rules.map((rule) => {
+		const value = ruleValue(rule, config, defaults);
+		return value === 'default' || value === 'off' ? value : 'on';
+	});
 	const first = values[0];
 	return values.every((value) => value === first) ? first : 'mixed';
 }
 
 async function resetRules() {
-	if (!lintConfig) {
-		rules = {};
-		return;
-	}
-
 	const nextLintConfig = { ...lintConfig };
 
 	for (const rule of displayedRules) {
-		setLintConfigRuleValue(nextLintConfig, rule.id, 'default');
+		setRuleOverride(nextLintConfig, rule, 'default');
 	}
 
-	await saveLintConfig(
-		nextLintConfig,
-		rulesFromLintConfig(nextLintConfig, defaultLintConfig ?? {}),
-	);
+	await saveLintConfig(nextLintConfig);
 }
 
 async function disableRules() {
-	const nextLintConfig = { ...(lintConfig ?? defaultLintConfig ?? {}) };
+	const nextLintConfig = { ...lintConfig };
 
 	for (const ruleId of allKnownRuleIds()) {
 		nextLintConfig[ruleId] = false;
 	}
 
-	const nextRules = rulesFromLintConfig(nextLintConfig, defaultLintConfig ?? {});
-
-	if (!lintConfig) {
-		rules = nextRules;
-		return;
-	}
-
-	await saveLintConfig(nextLintConfig, nextRules);
+	await saveLintConfig(nextLintConfig);
 }
 
 function toggleGroup(groupId: string) {
@@ -440,7 +338,7 @@ function toggleGroup(groupId: string) {
         <div class="rule-groups">
           {#each filteredRuleGroups as group}
             {@const expanded = rulesQuery || expandedGroups[group.id]}
-            {@const groupState = getGroupState(group, rules)}
+            {@const groupState = getGroupState(group, lintConfig, defaultLintConfig)}
             <article class="rule-group">
               <Button unstyled class="group-head" type="button" on:click={() => toggleGroup(group.id)}>
                 <svg class:expanded class="chevron" viewBox="0 0 16 16" aria-hidden="true">
@@ -475,7 +373,7 @@ function toggleGroup(groupId: string) {
               {#if expanded}
                 <div class="rules-list">
                   {#each group.matchedRules as rule}
-                    {@const override = rules[rule.id] ?? "default"}
+                    {@const override = ruleValue(rule, lintConfig, defaultLintConfig)}
                     <div class:customized={override !== "default"} class="rule-row">
                       <div class="grow">
                         <strong>{rule.name}</strong>
@@ -489,12 +387,11 @@ function toggleGroup(groupId: string) {
                         class="select compact"
                         aria-label={rule.name}
                         disabled={isLintConfigLoading || isLintConfigSaving}
-                        value={rule.id === titleCaseRule ? titleCaseMode : override}
-                        items={rule.id === titleCaseRule ? titleCaseOptions : defaultRuleOptions}
+                        value={override}
+                        items={rule.choices ? [{ value: "default", label: "Default" }, { value: "off", label: "Off" }, ...rule.choices] : defaultRuleOptions}
                         on:change={(event) => {
                           const value = (event.detail.currentTarget as HTMLSelectElement).value;
-                          if (rule.id === titleCaseRule) void setTitleCaseMode(value as TitleCaseMode);
-                          else void setRuleOverride(rule.id, value as RuleOverride);
+                          void selectRuleValue(rule, value);
                         }}
                       />
                     </div>

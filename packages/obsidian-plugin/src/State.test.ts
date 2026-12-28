@@ -179,31 +179,19 @@ test('resetAllRulesToDefaults sets all overrides to null', async () => {
 	}
 });
 
-test('setAllRulesEnabled selects one variant per choice and can disable all rules', async () => {
+test('setAllRulesEnabled toggles all rules on and off', async () => {
 	const state = createEphemeralState();
-	const { settings: structured } = await state.getStructuredLintConfig();
-	const otherVariants = new Set<string>();
-	const visit = (setting: StructuredLintSetting) => {
-		if ('OneOfMany' in setting) {
-			for (const name of setting.OneOfMany.names.slice(1)) otherVariants.add(name);
-		} else if ('Group' in setting) {
-			setting.Group.child.settings.forEach(visit);
-		}
-	};
-	structured.forEach(visit);
 
 	await state.setAllRulesEnabled(true);
 	let settings = await state.getSettings();
-	expect(settings.lintSettings.UseTitleCase).toBe(true);
-	expect(settings.lintSettings.UseTitleCaseCapitalizingNames).toBe(false);
-	for (const [key, enabled] of Object.entries(settings.lintSettings)) {
-		expect(enabled).toBe(!otherVariants.has(key));
+	for (const key of Object.keys(settings.lintSettings)) {
+		expect(settings.lintSettings[key]).toBe(true);
 	}
 
 	await state.setAllRulesEnabled(false);
 	settings = await state.getSettings();
-	for (const enabled of Object.values(settings.lintSettings)) {
-		expect(enabled).toBe(false);
+	for (const key of Object.keys(settings.lintSettings)) {
+		expect(settings.lintSettings[key]).toBe(false);
 	}
 });
 

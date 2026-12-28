@@ -3,7 +3,7 @@ use crate::{
     Document, TokenStringExt, spell::Dictionary, title_case::try_make_title_case_with_names,
 };
 
-use super::{FlatConfig, Lint, LintKind, Linter, Suggestion};
+use super::{Lint, LintKind, Linter, Suggestion};
 
 pub const CAPITALIZE_NAMES: &str = "UseTitleCaseCapitalizingNames";
 
@@ -21,19 +21,6 @@ impl<D: Dictionary + 'static> UseTitleCase<D> {
         }
     }
 
-    /// Resolve the two stored flags to one style. Prefer the default style if both flags are on.
-    pub fn configure(&mut self, config: &FlatConfig) -> bool {
-        let preserve = config.is_rule_enabled("UseTitleCase");
-        let capitalize = config.is_rule_enabled(CAPITALIZE_NAMES);
-        self.names = if preserve {
-            NameAtSentenceStart::AsSpelled
-        } else {
-            NameAtSentenceStart::Capitalized
-        };
-        preserve || capitalize
-    }
-
-    #[cfg(test)]
     /// A name such as `npm` or `iPhone` takes a capital at the start of a heading.
     pub fn new_capitalizing_names(dict: D) -> Self {
         Self {
