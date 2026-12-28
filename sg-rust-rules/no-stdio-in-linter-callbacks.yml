@@ -1,0 +1,17 @@
+id: no-stdio-in-linter-callbacks
+language: Rust
+files:
+  - harper-core/src/linting/**/*.rs
+rule:
+  kind: macro_invocation
+  has:
+    field: macro
+    regex: '^(std::)?e?print(ln)?$'
+  inside:
+    stopBy: end
+    kind: function_item
+    has:
+      field: name
+      regex: '^(lint|match_to_lint|match_to_lint_with_context)$'
+message: Remove debug output from linter callbacks.
+severity: error

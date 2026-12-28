@@ -1,0 +1,14 @@
+id: prefer-assert-no-lints
+language: Rust
+rule:
+  pattern: assert_lint_count($TEXT, $LINTER, 0)
+  not:
+    inside:
+      stopBy: end
+      kind: function_item
+      has:
+        field: name
+        pattern: assert_no_lints
+fix: assert_no_lints($TEXT, $LINTER)
+message: Use `assert_no_lints(text, linter)` instead of asserting a lint count of zero.
+severity: error
