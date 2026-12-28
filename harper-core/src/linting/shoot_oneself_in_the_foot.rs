@@ -173,10 +173,10 @@ mod tests {
 
     #[test]
     fn ignore_shoots_himself() {
-        assert_suggestion_result(
+        assert_lint_count(
             "the administrator shoots himself in the foot and then hops around",
             ShootOneselfInTheFoot::default(),
-            "the administrator shoots himself in the foot and then hops around",
+            0,
         );
     }
 

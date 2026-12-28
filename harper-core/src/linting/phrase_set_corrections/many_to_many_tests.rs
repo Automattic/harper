@@ -995,6 +995,7 @@ fn corrects_level_of_details_singular_contrived() {
     );
 }
 
+#[test]
 fn corrects_levels_of_details_plural_contrived() {
     assert_suggestion_result(
         "The game uses several level of details to save memory.",
@@ -1582,11 +1583,10 @@ fn detect_rised_the_question() {
 
 #[test]
 #[ignore = "Not actually an error after when it's 'there arose'"]
-fn dont_fag_there_arose_the_question() {
-    assert_suggestion_result(
+fn dont_flag_there_arose_the_question() {
+    assert_no_lints(
         "Hello, while I have been using modals manager there arose the question related to customizing of modal header.",
         test_linter(),
-        "Hello, while I have been using modals manager there arose the question related to customizing of modal header.",
     );
 }
 

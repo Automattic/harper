@@ -987,6 +987,7 @@ fn corrects_params() {
 
 // ExpandPointer
 
+#[test]
 fn correct_ptr() {
     assert_suggestion_result(
         "How else would you construct a slice from a ptr and a length?",
@@ -995,6 +996,7 @@ fn correct_ptr() {
     );
 }
 
+#[test]
 fn correct_ptrs() {
     assert_suggestion_result(
         "FixedBufferAllocator.free not freeing ptrs",
@@ -2023,6 +2025,7 @@ fn fix_seam_to_be() {
 }
 
 //-seams to be-
+#[test]
 fn fix_seams_to_be() {
     assert_suggestion_result(
         "Problem: Docker image is seriously broken and everything seams to be related to trivial things like creating directory or dumping key",

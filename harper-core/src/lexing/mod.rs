@@ -402,6 +402,7 @@ mod tests {
         ));
     }
 
+    #[test]
     #[ignore = "Negative numbers are not yet supported"]
     fn lexes_negative_1() {
         let source: Vec<_> = "-1".chars().collect();
@@ -414,6 +415,7 @@ mod tests {
         ));
     }
 
+    #[test]
     #[ignore = "Positive numbers with a leading + are not supported"]
     fn lexes_positive_1() {
         let source: Vec<_> = "+1".chars().collect();

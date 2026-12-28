@@ -311,12 +311,8 @@ mod tests {
     }
 
     #[test]
-    fn fix_should_intent_be() {
-        assert_suggestion_result(
-            "Should intent be on the blocklist?",
-            test_linter(),
-            "Should intent be on the blocklist?",
-        );
+    fn allows_intent_as_a_noun() {
+        assert_no_lints("Should intent be on the blocklist?", test_linter());
     }
 
     #[test]

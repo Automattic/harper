@@ -153,10 +153,10 @@ mod tests {
 
     #[test]
     fn leaves_correct_phrase_untouched() {
-        assert_suggestion_result(
+        assert_lint_count(
             "They will not be allowed to park here during events.",
             BeAllowed::default(),
-            "They will not be allowed to park here during events.",
+            0,
         );
     }
 

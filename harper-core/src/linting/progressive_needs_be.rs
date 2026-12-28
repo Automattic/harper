@@ -782,6 +782,7 @@ mod tests {
     }
 
     // Non-match and allowed-form checks
+    #[test]
     fn no_match_punctuation_contracted() {
         assert_lint_count("I've, working today.", test_linter(), 0);
     }

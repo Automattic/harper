@@ -778,6 +778,7 @@ pub mod tests {
 
     /// Recursively searches all suggestion combinations using depth-first search.
     /// Returns true if any path reaches the expected result, false otherwise.
+    #[track_caller]
     fn search_for_suggestion(
         doc_type: DocumentType,
         text: &str,
@@ -797,11 +798,10 @@ pub mod tests {
 
         // Check if we've reached the expected result
         if text == needle {
-            // When tests are made via cut & paste it's easy to miss editing some of the corrections
-            // and the test will silently pass
-            if depth == 0 {
-                eprintln!("⚠️  Input and expected are both '{needle}' - is the test correct?");
-            }
+            assert!(
+                depth > 0,
+                "A suggestion must change the input. Use assert_no_lints for unchanged text: {text:?}"
+            );
             return true;
         } else if cfg!(debug_assertions) {
             eprintln!(" 🔎 Checking... \"{text}\"");
@@ -832,6 +832,12 @@ pub mod tests {
         }
 
         false
+    }
+
+    #[test]
+    #[should_panic(expected = "A suggestion must change the input")]
+    fn rejects_unchanged_suggestion_targets() {
+        assert_suggestion_result("bad", TestLinter::new(&[(&["bad"], &["good"])]), "bad");
     }
 
     #[test]
