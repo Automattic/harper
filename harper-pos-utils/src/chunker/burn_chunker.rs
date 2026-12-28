@@ -137,6 +137,12 @@ impl<B: Backend> BurnChunker<B> {
         let recorder = NamedMpkBytesRecorder::<FullPrecisionSettings>::new();
 
         let owned_data = model_bytes.as_ref().to_vec();
+        #[cfg(target_endian = "big")]
+        let owned_data = {
+            let mut owned_data = owned_data;
+            swap_mpk_f32_bytes(&mut owned_data).expect("Invalid MessagePack model data");
+            owned_data
+        };
         let record = recorder.load(owned_data, &device).unwrap();
 
         let model = NpModel::new(vocab.len(), embed_dim, dropout, &device);
@@ -388,6 +394,117 @@ impl BurnChunkerCpu {
     }
 }
 
+/// Burn's MessagePack recorder stores raw [`TensorData`] bytes in the writer's endianness.
+///
+/// Swap 4-byte `F32` chunks before `burn` decodes them to avoid signaling-NaN canonicalization.
+#[cfg(any(target_endian = "big", test))]
+fn swap_mpk_f32_bytes(data: &mut [u8]) -> Result<(), &'static str> {
+    enum Val {
+        Str(std::ops::Range<usize>),
+        Bytes(std::ops::Range<usize>),
+    }
+
+    fn take(
+        data: &[u8],
+        pos: &mut usize,
+        n: usize,
+    ) -> Result<std::ops::Range<usize>, &'static str> {
+        let end = pos
+            .checked_add(n)
+            .filter(|&e| e <= data.len())
+            .ok_or("truncated msgpack")?;
+        Ok(std::mem::replace(pos, end)..end)
+    }
+
+    fn len_be(data: &[u8], pos: &mut usize, w: usize) -> Result<usize, &'static str> {
+        let mut buf = [0u8; 4];
+        buf[4 - w..].copy_from_slice(&data[take(data, pos, w)?]);
+        Ok(u32::from_be_bytes(buf) as usize)
+    }
+
+    fn walk_array(
+        data: &mut [u8],
+        pos: &mut usize,
+        len: usize,
+    ) -> Result<Option<Val>, &'static str> {
+        for _ in 0..len {
+            walk(data, pos)?;
+        }
+        Ok(None)
+    }
+
+    fn walk_map(data: &mut [u8], pos: &mut usize, len: usize) -> Result<Option<Val>, &'static str> {
+        let (mut bytes, mut is_f32) = (None, false);
+        for _ in 0..len {
+            let (k, v) = (walk(data, pos)?, walk(data, pos)?);
+            if let Some(Val::Str(kr)) = k {
+                match (&data[kr], v) {
+                    (b"bytes", Some(Val::Bytes(r))) => bytes = Some(r),
+                    (b"dtype", Some(Val::Str(r))) => is_f32 = &data[r] == b"F32",
+                    _ => {}
+                }
+            }
+        }
+        if is_f32 && let Some(r) = bytes {
+            if r.len() % 4 != 0 {
+                return Err("F32 tensor byte length is not a multiple of 4");
+            }
+            for chunk in data[r].as_chunks_mut::<4>().0 {
+                chunk.reverse();
+            }
+        }
+        Ok(None)
+    }
+
+    fn walk(data: &mut [u8], pos: &mut usize) -> Result<Option<Val>, &'static str> {
+        let tag = *data.get(*pos).ok_or("truncated msgpack")?;
+        *pos += 1;
+        match tag {
+            0x00..=0x7f | 0xc0 | 0xc2 | 0xc3 | 0xe0..=0xff => Ok(None),
+            0x80..=0x8f => walk_map(data, pos, (tag & 0x0f) as usize),
+            0x90..=0x9f => walk_array(data, pos, (tag & 0x0f) as usize),
+            0xa0..=0xbf => Ok(Some(Val::Str(take(data, pos, (tag & 0x1f) as usize)?))),
+            0xc4..=0xc6 => {
+                let n = len_be(data, pos, 1 << (tag - 0xc4))?;
+                Ok(Some(Val::Bytes(take(data, pos, n)?)))
+            }
+            0xc7..=0xc9 => {
+                let n = len_be(data, pos, 1 << (tag - 0xc7))?;
+                take(
+                    data,
+                    pos,
+                    n.checked_add(1).ok_or("msgpack length overflow")?,
+                )?;
+                Ok(None)
+            }
+            0xca | 0xce | 0xd2 => take(data, pos, 4).map(|_| None),
+            0xcb | 0xcf | 0xd3 => take(data, pos, 8).map(|_| None),
+            0xcc | 0xd0 => take(data, pos, 1).map(|_| None),
+            0xcd | 0xd1 => take(data, pos, 2).map(|_| None),
+            0xd4..=0xd8 => take(data, pos, 1 + (1 << (tag - 0xd4))).map(|_| None),
+            0xd9..=0xdb => {
+                let n = len_be(data, pos, 1 << (tag - 0xd9))?;
+                Ok(Some(Val::Str(take(data, pos, n)?)))
+            }
+            0xdc | 0xdd => {
+                let n = len_be(data, pos, 2 << (tag - 0xdc))?;
+                walk_array(data, pos, n)
+            }
+            0xde | 0xdf => {
+                let n = len_be(data, pos, 2 << (tag - 0xde))?;
+                walk_map(data, pos, n)
+            }
+            0xc1 => Err("invalid msgpack tag"),
+        }
+    }
+
+    let mut pos = 0;
+    walk(data, &mut pos)?;
+    (pos == data.len())
+        .then_some(())
+        .ok_or("trailing msgpack bytes")
+}
+
 impl<B: Backend> Chunker for BurnChunker<B> {
     fn chunk_sentence(&self, sentence: &[String], tags: &[Option<UPOS>]) -> Vec<bool> {
         // Solves a divide-by-zero error in the linear layer.
@@ -398,5 +515,26 @@ impl<B: Backend> Chunker for BurnChunker<B> {
         let (word_tens, tag_tens) = self.to_tensors(sentence, tags);
         let prob = self.model.forward(word_tens, tag_tens, false);
         prob.to_data().iter().map(|p: f32| p > 0.5).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::swap_mpk_f32_bytes;
+
+    #[test]
+    fn swaps_only_f32_tensor_bytes() {
+        let mut buf = b"\x84\xa5bytes\xc4\x08\x01\x02\x03\x04\x05\x06\x07\x08\xa5shape\x91\x02\xa5dtype\xa3F32\xa5other\x82\xa5bytes\xc4\x04\x01\x02\x03\x04\xa5dtype\xa2U8".to_vec();
+        let original = buf.clone();
+
+        swap_mpk_f32_bytes(&mut buf).unwrap();
+        assert_eq!(&buf[9..17], &[4, 3, 2, 1, 8, 7, 6, 5]);
+        assert_eq!(&buf[buf.len() - 13..buf.len() - 9], &[1, 2, 3, 4]);
+
+        swap_mpk_f32_bytes(&mut buf).unwrap();
+        assert_eq!(buf, original);
+
+        let mut bad = b"\x82\xa5dtype\xa3F32\xa5bytes\xc4\x03\x01\x02\x03".to_vec();
+        assert!(swap_mpk_f32_bytes(&mut bad).is_err());
     }
 }
