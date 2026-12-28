@@ -5,6 +5,7 @@ import { startCase } from 'lodash-es';
 import type { ButtonComponent } from 'obsidian';
 import { type App, Notice, PluginSettingTab, Setting } from 'obsidian';
 import type HarperPlugin from './index.js';
+import { collectRuleSelections, getRuleSelectionsState, setRuleSelections } from './ruleSelections';
 import type State from './State.js';
 import type { Settings } from './State.js';
 import { linesToString, stringToLines } from './textUtils';
@@ -354,7 +355,7 @@ export class HarperSettingTab extends PluginSettingTab {
 					continue;
 				}
 
-				const groupRules = this.collectRuleNames(setting.Group.child.settings);
+				const groupRules = collectRuleSelections(setting.Group.child.settings);
 				const isExpanded = queryLower !== '' || this.expandedGroups.has(groupKey);
 
 				this.renderGroupSetting(
@@ -393,36 +394,16 @@ export class HarperSettingTab extends PluginSettingTab {
 		return rendered;
 	}
 
-	private collectRuleNames(settings: StructuredLintSetting[]): string[] {
-		const out: string[] = [];
-
-		for (const setting of settings) {
-			if ('Bool' in setting) {
-				out.push(setting.Bool.name);
-				continue;
-			}
-
-			if ('OneOfMany' in setting) {
-				out.push(...setting.OneOfMany.names);
-				continue;
-			}
-
-			out.push(...this.collectRuleNames(setting.Group.child.settings));
-		}
-
-		return out;
-	}
-
 	private renderGroupSetting(
 		label: string,
 		description: string,
 		groupKey: string,
-		ruleNames: string[],
+		ruleSelections: string[][],
 		containerEl: HTMLElement,
 		childEl: HTMLElement,
 		isExpanded: boolean,
 	) {
-		const state = this.getGroupState(ruleNames);
+		const state = getRuleSelectionsState(this.settings?.lintSettings ?? {}, ruleSelections);
 		const defaultLabel = state === 'mixed' ? 'Default (mixed)' : 'Default';
 
 		new Setting(containerEl)
@@ -461,9 +442,11 @@ export class HarperSettingTab extends PluginSettingTab {
 							return;
 						}
 
-						for (const ruleName of ruleNames) {
-							settings.lintSettings[ruleName] = value === 'default' ? null : value === 'enable';
-						}
+						setRuleSelections(
+							settings.lintSettings,
+							ruleSelections,
+							value === 'default' ? null : value === 'enable',
+						);
 
 						await this.state?.initializeFromSettings(settings);
 						this.settings = await this.state?.getSettings();
@@ -489,29 +472,6 @@ export class HarperSettingTab extends PluginSettingTab {
 
 	private setDropdownHoverText(dropdown: { selectEl?: HTMLSelectElement }, text: string) {
 		dropdown.selectEl?.setAttribute('title', text);
-	}
-
-	private getGroupState(ruleNames: string[]): 'default' | 'enable' | 'disable' | 'mixed' {
-		const settings = this.settings;
-		if (!settings) {
-			return 'default';
-		}
-
-		const values = ruleNames.map((ruleName) => settings.lintSettings[ruleName] ?? null);
-
-		if (values.every((value) => value === null)) {
-			return 'default';
-		}
-
-		if (values.every((value) => value === true)) {
-			return 'enable';
-		}
-
-		if (values.every((value) => value === false)) {
-			return 'disable';
-		}
-
-		return 'mixed';
 	}
 
 	private shouldRenderRule(
@@ -608,14 +568,19 @@ export class HarperSettingTab extends PluginSettingTab {
 			return;
 		}
 
-		const currentName =
-			setting.names.find((name) => effectiveConfig[name]) ?? setting.name ?? setting.names[0];
+		const overrides = this.settings.lintSettings;
+		const currentName = setting.names.every((name) => (overrides[name] ?? null) === null)
+			? 'default'
+			: (setting.names.find((name) => overrides[name] === true) ??
+				setting.names.find((name) => effectiveConfig[name]) ??
+				'disable');
 		const label =
 			setting.labels?.join(' / ') ?? setting.names.map((name) => startCase(name)).join(' / ');
 
 		new Setting(containerEl).setName(label).addDropdown((dropdown) => {
 			this.setDropdownHoverText(dropdown, `Choose an option for ${label}.`);
 
+			dropdown.addOption('default', 'Default').addOption('disable', 'Off');
 			for (const [index, name] of setting.names.entries()) {
 				dropdown.addOption(name, setting.labels?.[index] ?? startCase(name));
 			}
@@ -627,7 +592,7 @@ export class HarperSettingTab extends PluginSettingTab {
 				// The structured config only organizes rules for display.
 				// Persist changes through the flat lint config keyed by rule name.
 				for (const name of setting.names) {
-					settings.lintSettings[name] = name === selected;
+					settings.lintSettings[name] = selected === 'default' ? null : name === selected;
 				}
 
 				await this.state?.initializeFromSettings(settings);
@@ -639,5 +604,5 @@ export class HarperSettingTab extends PluginSettingTab {
 	}
 }
 
-// Note: dropdowns present only On/Off. When using defaults (unset),
+// Note: individual boolean rule dropdowns present only On/Off. When using defaults (unset),
 // the matching option label includes "(default)".

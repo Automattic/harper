@@ -11,6 +11,7 @@ import logo from '/logo.png';
 import ProtocolClient from '../ProtocolClient';
 import type { DomainStatus, Hotkey, Modifier, WeirpackMeta } from '../protocol';
 import { ActivationKey } from '../protocol';
+import { collectRuleSelections, setRuleSelections } from './ruleSelections';
 import StructuredRuleSettings from './StructuredRuleSettings.svelte';
 
 let loaded = $state(false);
@@ -210,6 +211,9 @@ function updateAllRules(enabled: boolean): void {
 	for (const key of keys) {
 		nextConfig[key] = enabled;
 	}
+	if (enabled) {
+		setRuleSelections(nextConfig, collectRuleSelections(structuredLintConfig.settings), true);
+	}
 	lintConfig = nextConfig;
 }
 
@@ -219,32 +223,12 @@ function toggleAllRules(): void {
 	statusMessage = enable ? 'All rules enabled.' : 'All rules disabled.';
 }
 
-function collectStructuredRuleNames(settings: StructuredLintSetting[]): string[] {
-	const out: string[] = [];
-
-	for (const setting of settings) {
-		if ('Bool' in setting) {
-			out.push(setting.Bool.name);
-			continue;
-		}
-
-		if ('OneOfMany' in setting) {
-			out.push(...setting.OneOfMany.names);
-			continue;
-		}
-
-		out.push(...collectStructuredRuleNames(setting.Group.child.settings));
-	}
-
-	return out;
-}
-
 function buildDisplaySettings(
 	structured: StructuredLintConfig,
 	flat: LintConfig,
 ): StructuredLintSetting[] {
 	const settings = [...(structured.settings ?? [])];
-	const knownRules = new Set(collectStructuredRuleNames(settings));
+	const knownRules = new Set(collectRuleSelections(settings).flat());
 	const extraRuleNames = Object.keys(flat)
 		.filter((name) => !knownRules.has(name))
 		.sort();

@@ -5,7 +5,7 @@ use crate::Token;
 use crate::TokenKind;
 
 use crate::Punctuation;
-use crate::capitalization::{NameAtSentenceStart, Spellings};
+use crate::capitalization::{NameAtSentenceStart, Spellings, is_heading_word};
 use crate::spell::Dictionary;
 use crate::{CharStringExt, Document, TokenStringExt, parsers::Parser};
 
@@ -113,7 +113,7 @@ pub fn try_make_title_case_with_names(
 
     while let Some(word_idx) = word_likes.next() {
         let word = &toks[word_idx];
-        let is_alphabetic_word = word.get_ch(source).iter().any(|c| c.is_alphabetic());
+        let is_alphabetic_word = is_heading_word(word, source);
 
         // Time expressions like "9:05am" or "5pm" should be left as-is.
         // Both "AM"/"PM" and "am"/"pm" are valid, so we skip title-casing.
