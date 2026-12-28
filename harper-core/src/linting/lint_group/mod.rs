@@ -637,7 +637,11 @@ impl LintGroup {
     pub fn all_descriptions(&self) -> HashMap<&str, &str> {
         self.linters
             .iter()
-            .map(|(key, value)| (key.as_str(), value.description()))
+            .flat_map(|(key, value)| {
+                std::iter::once(key.as_str())
+                    .chain(value.setting_keys().iter().copied())
+                    .map(move |name| (name, value.description()))
+            })
             .chain(
                 self.chunk_expr_linters
                     .iter()
@@ -655,7 +659,11 @@ impl LintGroup {
     pub fn all_descriptions_html(&self) -> HashMap<&str, String> {
         self.linters
             .iter()
-            .map(|(key, value)| (key.as_str(), value.description_html()))
+            .flat_map(|(key, value)| {
+                std::iter::once(key.as_str())
+                    .chain(value.setting_keys().iter().copied())
+                    .map(move |name| (name, value.description_html()))
+            })
             .chain(
                 self.chunk_expr_linters
                     .iter()
@@ -1608,6 +1616,24 @@ mod tests {
         let group =
             LintGroup::new_curated(Arc::new(MutableDictionary::default()), Dialect::American);
         group.all_descriptions_html();
+    }
+
+    #[test]
+    fn every_setting_has_a_description() {
+        let group =
+            LintGroup::new_curated(Arc::new(MutableDictionary::default()), Dialect::American);
+        let descriptions = group.all_descriptions();
+        let descriptions_html = group.all_descriptions_html();
+
+        for key in group.iter_setting_keys() {
+            assert!(descriptions.contains_key(key), "{key}");
+            assert!(descriptions_html.contains_key(key), "{key}");
+        }
+
+        assert_eq!(
+            descriptions["UseTitleCaseCapitalizingNames"],
+            descriptions["UseTitleCase"]
+        );
     }
 
     #[test]
