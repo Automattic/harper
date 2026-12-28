@@ -21,6 +21,7 @@ For Nix users, we provide a [Nix development shell](#Nix-development-shell) to s
 - `pnpm`
 - `node`
 - `grep`
+- [`jq`](https://jqlang.org/)
 - [`wasm-pack`](https://drager.github.io/wasm-pack/installer/)
 - `zip`
 - [`cargo-hack`](https://github.com/taiki-e/cargo-hack?tab=readme-ov-file#installation)
