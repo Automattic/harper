@@ -479,6 +479,7 @@ check-rust: audit-dictionary
   set -eo pipefail
 
   cargo fmt -- --check
+  ast-grep scan --config sgconfig.yml --globs '*.rs'
   cargo clippy -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
 
   cargo hack check --each-feature
@@ -491,6 +492,7 @@ check-js: build-harperjs build-lint-framework build-components build-harper-edit
   #!/usr/bin/env bash
   set -eo pipefail
 
+  ast-grep scan --config sgconfig.yml --globs '*.js' --globs '*.jsx' --globs '*.mjs' --globs '*.cjs' --globs '!**/node_modules/**'
   pnpm install
   pnpm check
 

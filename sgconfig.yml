@@ -1,0 +1,3 @@
+ruleDirs:
+  - sg-rust-rules
+  - sg-js-rules
