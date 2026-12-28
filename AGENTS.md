@@ -291,7 +291,7 @@ Before finishing your turn, run `just format` or `cargo fmt` if you have made an
 Try to write in a functional style. Minimize adding state whenever it is possible while also respecting the user's query. If additional state is necessary, please centralize it to increase visibility.
 
 
-## On Simplifying Diffs
+## On Simple Diffs
 
 When writing code for any purpose, it is best to keep the final diff as simple as possible.
 Characteristics of simple diffs include:
@@ -299,4 +299,4 @@ Characteristics of simple diffs include:
 - Fewer individual 'hunks' of changes. That is, continuous blocks of text that might interact with each other. Each additional hunk may attend to all other hunks, so the complexity grows quadratically as more hunks are added to the diff.
 - Clearly labeled functions and structs.
 - No unnecessary changes outside of what is strictly required to complete the task.
-- No unnecessary or verbose comments.
+- Never include comments ever, for any reason. Your code should speak for itself.
