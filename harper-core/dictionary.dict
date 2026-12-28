@@ -11044,6 +11044,8 @@ XL/NgJ
 XML/O
 XMPP/ONV            # chat protocol
 XS/NJ
+XSL/O
+XSLT/O
 XXL/NJ
 Xamarin/g
 Xanadu/ONg
@@ -12043,6 +12045,7 @@ ahead/~R
 ahem/V
 ahistoric/J
 ahistorical/J
+ahold/R
 ahoy/VN
 aid/~NwSgVdG
 aide/~NSg
@@ -14246,6 +14249,7 @@ basis/~Ng
 bask/~VGdSN
 basket/~NSgV
 basketball/~NwgSV
+basketful/NgS
 basketry/Nmg
 basketwork/Nmg
 basmati/Ng
@@ -20862,7 +20866,7 @@ decriminalisation/Nmg!_₹
 decriminalization/Nmg
 decry/VGdS
 decrypt/VGdS
-decryption/Nmg
+decryption/NwgS
 dedicate/~VbGdSJNr
 dedication/~NwSg
 dedicator/NSg
@@ -21198,7 +21202,7 @@ deprave/VGdS
 depravity/NSg
 deprecate/VGdSn
 deprecating/VJY
-deprecation/Ng
+deprecation/NwgS
 deprecatory/J
 depreciate/VdSGn
 depreciation/~Ng
@@ -26220,8 +26224,8 @@ frontierswoman/N0
 frontierswomen/N9
 frontispiece/NgSV
 frontline/NSg
-frontman/N0g
-frontmen/N9
+frontman/N0g♂
+frontmen/N9♂
 frontside/J
 frontward/JS
 frosh/NgV
@@ -27354,6 +27358,7 @@ graham/~NS
 grail/~NgS
 grain/~NwSgVdi
 graininess/Nmg
+graining/Nmg
 grainy/J^>p
 gram/~NOSgVK
 grammar/~NwgSV
@@ -34227,8 +34232,8 @@ merchandiser/Ng
 merchandising/~NgV
 merchant/~NgSVB
 merchantability/Ng
-merchantman/Ng
-merchantmen/9
+merchantman/N0g♂
+merchantmen/N9♂
 merciful/~JYU
 merciless/JYp
 mercilessness/Ng
@@ -34930,6 +34935,8 @@ mitten/NgV
 mitzvah/~N
 mix/~VGd>SNgZB
 mix-up/NgS
+mix up/V/
+mixup/NgS           # closed compound noun is in AHD but no other professionally edited dictionary
 mixed/~VjJU
 mixer/~Ng
 mixture/~NwSg
@@ -38778,6 +38785,7 @@ peat/~Ng
 peaty/J^>
 pebble/~NgSVGd
 pebbly/J
+pec/NSg†
 pecan/~NSg
 peccadillo/N0g
 peccadilloes/N9
@@ -40341,10 +40349,10 @@ postindustrial/J
 posting/~VNwg
 postings/~N9
 postlude/NSgV
-postman/~Ng
+postman/~N0g♂
 postmark/NSgVdG
 postmaster/~NgS
-postmen/9
+postmen/N9♂
 postmenopausal/J
 postmeridian/J
 postmistress/NgS
@@ -44714,8 +44722,8 @@ select/~JVSGdevB
 selection/~NwSg
 selective/~JY
 selectivity/Ng
-selectman/Ng
-selectmen/9
+selectman/N0g♂
+selectmen/N9♂
 selectness/Ng
 selector/~NgS
 selenium/Nmg
@@ -46005,6 +46013,7 @@ slipway/NSg
 slit/~NgSVJ
 slither/VGdSJNg
 slithery/J
+slitted/JVj
 slitter/N
 slitting/V6N
 sliver/NSgVGd
@@ -47147,9 +47156,9 @@ stabilization/~Nmge
 stabilize/~VdSGer
 stabilizer/NgS
 stable/~NSgVd>GJ^
-stableman/Ng
+stableman/N0g♂
 stablemate/NS
-stablemen/9
+stablemen/9♂
 stably/NRyU
 staccato/NgSJ
 stack/~NSgVdGB
@@ -47833,8 +47842,8 @@ stunned/~JVj
 stunner/NS
 stunning/~JYV6N
 stunt/~NSgVGd
-stuntman/~N
-stuntmen/9
+stuntman/~N0♂
+stuntmen/N9♂
 stupa/~NgS
 stupefaction/Nmg
 stupefy/VdSG
@@ -49576,6 +49585,7 @@ thirtieth/JN0g
 thirtieths/N9
 thirty/~NSgH
 this/~IDM
+this'll/k
 thistle/~NgS
 thistledown/Ng
 thither/J
@@ -49792,10 +49802,12 @@ timbrel/NSgV
 time/~NwgSVGdYZz
 time-consuming/JY
 time frame/NgS
+time-frame/NgS
 time-honored/J<
 time-honoured/J!@_₹
 time-share/NgSVdG
 time zone/NgS!₹
+timeframe/NgS
 timekeeper/NgS
 timekeeping/NgV
 timeless/~JYpN
@@ -51574,6 +51586,7 @@ unmistakably/Ry
 unmoral/J
 unmount/VdSG
 unmovable/J
+unmoving/J
 unmusical/J
 unmute/VSGd
 unnecessary/~J

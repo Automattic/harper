@@ -1,0 +1,9 @@
+expr main <(doubled[-, ( )]checked), doubled>
+
+let message "Only `checked` should be in the past tense, not both words."
+let description "Corrects `doubled checked` to `double checked`."
+let kind "Grammar"
+let becomes "double"
+
+test "I've doubled checked and NSFetchedResultsControllerDelegate callbacks are called only once." "I've double checked and NSFetchedResultsControllerDelegate callbacks are called only once."
+test "If you get a bad device token error and you have doubled-checked the token is correct, it is possible that..." "If you get a bad device token error and you have double-checked the token is correct, it is possible that..."

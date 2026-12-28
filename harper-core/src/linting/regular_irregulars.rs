@@ -365,6 +365,16 @@ mod tests {
         }
 
         #[test]
+        fn dont_flag_slitted_adjective() {
+            use crate::linting::tests::assert_no_lints;
+
+            assert_no_lints(
+                "Peridot takes notes through slitted eyes.",
+                RegularIrregulars::new(FstDictionary::curated()),
+            );
+        }
+
+        #[test]
         fn fix_gatekepped() {
             use crate::Dialect;
             use crate::spell::FstDictionary;
