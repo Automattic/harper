@@ -316,7 +316,7 @@ mod tests {
 
         let runtime_rule_names =
             LintGroup::new_curated(MutableDictionary::new().into(), Dialect::American)
-                .iter_keys()
+                .iter_setting_keys()
                 .map(str::to_owned)
                 .collect::<BTreeSet<_>>();
 

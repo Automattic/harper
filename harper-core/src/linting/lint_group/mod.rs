@@ -376,17 +376,15 @@ use super::gonna_gotta_wanna;
 use super::initialisms;
 use super::phrase_set_corrections;
 use super::proper_noun_capitalization_linters;
+use super::sentence_capital_suggestions::SentenceCapitalSuggestions;
+use super::use_title_case::CAPITALIZE_NAMES;
 use super::weir_rules;
 
 use crate::{
-    capitalization::{
-        NameAtSentenceStart, SentenceStart, sentence_start_at, starts_heading,
-        with_sentence_capital,
-    },
     linting::{
         dashes::Dashes,
         expr_linter::{Chunk, Sentence, run_on_chunk},
-        {ExprLinter, HtmlDescriptionLinter, Lint, Linter, Suggestion},
+        {ExprLinter, HtmlDescriptionLinter, Lint, Linter},
     },
     spell::Dictionary,
     {Dialect, Document, Span, TokenStringExt},
@@ -397,12 +395,49 @@ pub use structured_config::{
     HumanReadableSetting, HumanReadableStructuredConfig, StructuredConfig,
 };
 
+type LintsByRule = BTreeMap<String, Vec<Lint>>;
+type SuggestionPass = Box<dyn Fn(&mut LintsByRule, &Document, &FlatConfig) + Send + Sync>;
+
+trait RegisteredLinter: Linter {
+    fn configure(&mut self, key: &str, config: &FlatConfig) -> bool;
+    fn setting_keys(&self) -> &'static [&'static str];
+}
+
+struct Registration<L> {
+    linter: L,
+    configure: Option<fn(&mut L, &FlatConfig) -> bool>,
+    setting_keys: &'static [&'static str],
+}
+
+impl<L: Linter> Linter for Registration<L> {
+    fn lint(&mut self, document: &Document) -> Vec<Lint> {
+        self.linter.lint(document)
+    }
+
+    fn description(&self) -> &str {
+        self.linter.description()
+    }
+}
+
+impl<L: Linter> RegisteredLinter for Registration<L> {
+    fn configure(&mut self, key: &str, config: &FlatConfig) -> bool {
+        match self.configure {
+            Some(configure) => configure(&mut self.linter, config),
+            None => config.is_rule_enabled(key),
+        }
+    }
+
+    fn setting_keys(&self) -> &'static [&'static str] {
+        self.setting_keys
+    }
+}
+
 /// A struct for collecting the output of a number of individual [Linter]s.
 /// Each child can be toggled via the public, mutable `Self::config` object.
 pub struct LintGroup {
     pub config: FlatConfig,
     /// We use a binary map here so the ordering is stable.
-    linters: BTreeMap<String, Box<dyn Linter>>,
+    linters: BTreeMap<String, Box<dyn RegisteredLinter>>,
     /// We use a binary map here so the ordering is stable.
     chunk_expr_linters: BTreeMap<String, Box<dyn ExprLinter<Unit = Chunk>>>,
     /// We use a binary map here so the ordering is stable.
@@ -417,8 +452,7 @@ pub struct LintGroup {
     sentence_expr_cache: LruCache<(u64, u64), BTreeMap<String, Vec<Lint>>>,
     hasher_builder: RandomState,
     clashing_linter_names: Option<Vec<String>>,
-    /// Tells a name that owns its lowercase first letter from an ordinary word.
-    dictionary: Option<Arc<dyn Dictionary>>,
+    suggestion_pass: Option<SuggestionPass>,
 }
 
 impl LintGroup {
@@ -434,7 +468,7 @@ impl LintGroup {
             sentence_expr_cache: LruCache::new(NonZero::new(1000).unwrap()),
             hasher_builder: RandomState::default(),
             clashing_linter_names: None,
-            dictionary: None,
+            suggestion_pass: None,
         }
     }
 
@@ -448,6 +482,21 @@ impl LintGroup {
     /// Add a [`Linter`] to the group, returning whether the operation was successful.
     /// If it returns `false`, it is because a linter with that key already existed in the group.
     pub fn add(&mut self, name: impl AsRef<str>, linter: impl Linter + 'static) -> bool {
+        self.add_registration(
+            name,
+            Registration {
+                linter,
+                configure: None,
+                setting_keys: &[],
+            },
+        )
+    }
+
+    fn add_registration(
+        &mut self,
+        name: impl AsRef<str>,
+        linter: impl RegisteredLinter + 'static,
+    ) -> bool {
         if self.contains_key(&name) {
             if self.clashing_linter_names.is_none() {
                 self.clashing_linter_names = Some(vec![name.as_ref().to_string()]);
@@ -547,6 +596,9 @@ impl LintGroup {
         }
         self.sentence_expr_linters
             .extend(other.sentence_expr_linters);
+        if self.suggestion_pass.is_none() {
+            self.suggestion_pass = other.suggestion_pass;
+        }
     }
 
     pub fn iter_keys(&self) -> impl Iterator<Item = &str> {
@@ -557,10 +609,21 @@ impl LintGroup {
             .map(|v| v.as_str())
     }
 
+    fn iter_setting_keys(&self) -> impl Iterator<Item = &str> {
+        self.iter_keys().chain(
+            self.linters
+                .values()
+                .flat_map(|rule| rule.setting_keys().iter().copied()),
+        )
+    }
+
     /// Set all contained rules to a specific value.
     /// Passing `None` will unset that rule, allowing it to assume its default state.
     pub fn set_all_rules_to(&mut self, enabled: Option<bool>) {
-        let keys = self.iter_keys().map(|v| v.to_string()).collect::<Vec<_>>();
+        let keys = self
+            .iter_setting_keys()
+            .map(|v| v.to_string())
+            .collect::<Vec<_>>();
 
         for key in keys {
             match enabled {
@@ -1000,10 +1063,13 @@ impl LintGroup {
         insert_struct_rule!(UnclosedQuotes);
         insert_expr_rule!(UpdatePlaceNames);
         insert_struct_rule!(UseEllipsisCharacter);
-        insert_struct_rule_with_dict!(UseTitleCase);
-        out.add(
-            "UseTitleCaseCapitalizingNames",
-            UseTitleCase::new_capitalizing_names(dictionary.clone()),
+        out.add_registration(
+            "UseTitleCase",
+            Registration {
+                linter: UseTitleCase::new(dictionary.clone()),
+                configure: Some(UseTitleCase::configure),
+                setting_keys: &[CAPITALIZE_NAMES],
+            },
         );
         insert_expr_rule!(VerbToAdjective);
         insert_expr_rule!(VeryLess);
@@ -1084,7 +1150,10 @@ impl LintGroup {
         // Uses Sentence rather than Chunk
         out.add("WrongApostrophe", WrongApostrophe::default());
 
-        out.dictionary = Some(dictionary);
+        let sentence_capitals = SentenceCapitalSuggestions::new(dictionary);
+        out.suggestion_pass = Some(Box::new(move |results, document, config| {
+            sentence_capitals.apply(results, document, config);
+        }));
 
         out.with_lint_config(StructuredConfig::curated().to_flat_config().unwrap())
     }
@@ -1104,7 +1173,7 @@ impl LintGroup {
 
         // Normal linters
         for (key, linter) in &mut self.linters {
-            if self.config.is_rule_enabled(key) {
+            if linter.configure(key, &self.config) {
                 results.insert(key.to_owned(), linter.lint(document));
             }
         }
@@ -1190,69 +1259,11 @@ impl LintGroup {
             }
         }
 
-        if let Some(dictionary) = &self.dictionary {
-            keep_sentence_capitals(&mut results, document, dictionary.as_ref(), &self.config);
+        if let Some(pass) = &self.suggestion_pass {
+            pass(&mut results, document, &self.config);
         }
 
         results
-    }
-}
-
-/// No rule takes away the capital that starts a sentence. Where a suggestion would, it gets
-/// the capital, and a suggestion that then changes nothing is dropped.
-fn keep_sentence_capitals(
-    results: &mut BTreeMap<String, Vec<Lint>>,
-    document: &Document,
-    dictionary: &dyn Dictionary,
-    config: &FlatConfig,
-) {
-    let names = if config.is_rule_enabled("OrthographicConsistencySentenceCapitalization") {
-        NameAtSentenceStart::Capitalized
-    } else {
-        NameAtSentenceStart::AsSpelled
-    };
-    let tokens = document.get_tokens();
-
-    let keep = |lint: &mut Lint| {
-        let replaced = document.get_span_content(&lint.span);
-
-        if lint.suggestions.is_empty() || !replaced.first().is_some_and(|c| c.is_uppercase()) {
-            return true;
-        }
-
-        let Ok(index) = tokens.binary_search_by_key(&lint.span.start, |tok| tok.span.start) else {
-            return true;
-        };
-
-        if !tokens[index].kind.is_word() || starts_heading(tokens, index) {
-            return true;
-        }
-
-        let sentence_start = sentence_start_at(tokens, index);
-        if sentence_start == SentenceStart::No {
-            return true;
-        }
-
-        for suggestion in &mut lint.suggestions {
-            if let Suggestion::ReplaceWith(replacement) = suggestion
-                && let Some(capitalized) = with_sentence_capital(replacement, dictionary, names)
-                // Where a sentence only may start, the writer's capital stands, and nothing
-                // else about the suggestion changes.
-                && (sentence_start == SentenceStart::Yes || capitalized.as_slice() == replaced)
-            {
-                *replacement = capitalized;
-            }
-        }
-
-        lint.suggestions.retain(
-            |s| !matches!(s, Suggestion::ReplaceWith(replacement) if replacement.as_slice() == replaced),
-        );
-
-        !lint.suggestions.is_empty()
-    };
-
-    for lints in results.values_mut() {
-        lints.retain_mut(keep);
     }
 }
 

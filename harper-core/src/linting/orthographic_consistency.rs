@@ -52,7 +52,7 @@ pub fn wrong_capitals<D: Dictionary + ?Sized>(
     }
 
     // The title case rule decides how a name that starts a heading is written.
-    let names = if starts_heading(tokens, index) {
+    let names = if starts_heading(tokens, source, index) {
         NameAtSentenceStart::Either
     } else {
         names

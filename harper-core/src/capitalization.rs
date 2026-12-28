@@ -89,13 +89,21 @@ pub fn sentence_start_at(tokens: &[Token], index: usize) -> SentenceStart {
     }
 }
 
-/// Whether the word `tokens[index]` is the first thing in a heading. How a heading starts is
-/// the title case rule's to decide.
-pub fn starts_heading(tokens: &[Token], index: usize) -> bool {
+/// Whether a token counts as an alphabetic word for heading capitalization.
+pub fn is_heading_word(token: &Token, source: &[char]) -> bool {
+    token.kind.is_word_like() && token.get_ch(source).iter().any(|c| c.is_alphabetic())
+}
+
+/// Whether the word `tokens[index]` is the first alphabetic word in a heading.
+pub fn starts_heading(tokens: &[Token], source: &[char], index: usize) -> bool {
     tokens[..index]
         .iter()
         .rev()
-        .find(|tok| !tok.kind.is_space())
+        .find(|tok| {
+            matches!(tok.kind, TokenKind::HeadingStart)
+                || tok.kind.is_paragraph_break()
+                || is_heading_word(tok, source)
+        })
         .is_some_and(|tok| matches!(tok.kind, TokenKind::HeadingStart))
 }
 
