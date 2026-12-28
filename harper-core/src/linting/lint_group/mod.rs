@@ -1361,7 +1361,7 @@ mod tests {
         assert_suggestion_result(
             "There is no extention quite like this one.",
             test_linter(),
-            "There is no extention quite like this one.",
+            "There is no extension quite like this one.",
         );
     }
 

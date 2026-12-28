@@ -269,7 +269,9 @@ fn follows_slash_separated_ing_modifiers_then_noun(tokens: &[Token], src: &[char
 #[cfg(test)]
 mod tests {
     use super::NounCountability;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{
+        assert_lint_count, assert_no_lints, assert_suggestion_count, assert_suggestion_result,
+    };
 
     #[test]
     fn corrects_a() {
@@ -329,12 +331,10 @@ mod tests {
 
     #[test]
     // "piece of traffic" sounds very weird
-    fn can_correct_each_with_traffic() {
-        assert_suggestion_result(
-            "Beside each traffic there is also a pedestrian traffic light.",
-            NounCountability::default(),
-            "Beside each traffic there is also a pedestrian traffic light.",
-        );
+    fn flags_each_traffic_without_suggesting_piece_of() {
+        let text = "Beside each traffic there is also a pedestrian traffic light.";
+        assert_lint_count(text, NounCountability::default(), 1);
+        assert_suggestion_count(text, NounCountability::default(), 0);
     }
 
     #[test]

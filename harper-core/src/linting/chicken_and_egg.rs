@@ -217,9 +217,9 @@ mod tests {
     #[test]
     fn fix_vs_in_double_quotes() {
         assert_suggestion_result(
-            "0.12upgrade and init have a \"chicken vs egg problem\"",
+            "0.12upgrade and init have a \"chicken vs. egg problem\"",
             ChickenAndEgg::default(),
-            "0.12upgrade and init have a \"chicken vs egg problem\"",
+            "0.12upgrade and init have a \"chicken and egg problem\"",
         );
     }
 
