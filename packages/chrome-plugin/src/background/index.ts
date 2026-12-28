@@ -13,6 +13,7 @@ import {
 	type AddWeirpackRequest,
 	type ClearIgnoredLintsResponse,
 	createUnitResponse,
+	type ErrorResponse,
 	type GetActivationKeyResponse,
 	type GetConfigRequest,
 	type GetConfigResponse,
@@ -76,10 +77,26 @@ chrome.runtime.onInstalled.addListener((details) => {
 });
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-	handleRequest(request, sender).then(sendResponse);
+	Promise.resolve()
+		.then(() => handleRequest(request, sender))
+		.then(
+			(response) => sendResponse(response),
+			(error: unknown) => sendResponse(serializeError(error)),
+		);
 
 	return true;
 });
+
+function serializeError(error: unknown): ErrorResponse {
+	let message: string;
+	try {
+		message = error instanceof Error ? error.message : String(error);
+	} catch {
+		message = 'Unknown error';
+	}
+
+	return { kind: 'error', message };
+}
 
 /** Read the current popup state and the tab that triggered it from storage. */
 async function getReportTabState() {
