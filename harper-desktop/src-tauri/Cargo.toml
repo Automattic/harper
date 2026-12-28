@@ -7,6 +7,11 @@ publish = false
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
+[lints.clippy]
+dbg_macro = "deny"
+needless_raw_string_hashes = "deny"
+redundant_clone = "deny"
+
 [build-dependencies]
 tauri-build = { version = "2.6.1", features = [] }
 

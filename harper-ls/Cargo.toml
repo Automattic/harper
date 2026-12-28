@@ -7,6 +7,9 @@ license = "Apache-2.0"
 readme = "README.md"
 repository = "https://github.com/automattic/harper"
 
+[lints]
+workspace = true
+
 [dependencies]
 harper-stats = { path = "../harper-stats", version = "3.0.0" }
 harper-dictionary-wordlist = { path = "../harper-dictionary-wordlist", version = "3.0.0" }

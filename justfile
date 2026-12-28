@@ -209,7 +209,7 @@ check-desktop-rust:
 
   cd "{{justfile_directory()}}/harper-desktop/src-tauri"
   cargo fmt -- --check
-  cargo clippy --all-targets -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
+  cargo clippy --all-targets -- -Dwarnings
 
 # Build Harper Desktop Linux bundles.
 build-desktop-linux: build-harperjs build-lint-framework build-components build-harper-editor
@@ -480,7 +480,7 @@ check-rust: audit-dictionary
 
   cargo fmt -- --check
   ast-grep scan --config sgconfig.yml --globs '*.rs'
-  cargo clippy -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
+  cargo clippy -- -Dwarnings
 
   cargo hack check --each-feature
   just check-desktop-rust

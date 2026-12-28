@@ -7,6 +7,9 @@ license = "Apache-2.0"
 readme = "README.md"
 repository = "https://github.com/automattic/harper"
 
+[lints]
+workspace = true
+
 [dependencies]
 blanket = "0.4.0"
 fst = "0.4.7"

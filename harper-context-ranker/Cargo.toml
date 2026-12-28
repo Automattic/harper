@@ -6,6 +6,9 @@ description = "Orders Harper's spelling suggestions by the words around a misspe
 license = "Apache-2.0"
 repository = "https://github.com/automattic/harper"
 
+[lints]
+workspace = true
+
 [dependencies]
 hashbrown = "0.16.1"
 serde = { version = "1.0.228", features = ["derive"] }
