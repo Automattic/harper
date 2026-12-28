@@ -329,8 +329,8 @@ mod tests {
         );
     }
 
-    #[test]
     // "piece of traffic" sounds very weird
+    #[test]
     fn flags_each_traffic_without_suggesting_piece_of() {
         let text = "Beside each traffic there is also a pedestrian traffic light.";
         assert_lint_count(text, NounCountability::default(), 1);

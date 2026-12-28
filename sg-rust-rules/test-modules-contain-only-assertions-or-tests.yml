@@ -2,20 +2,28 @@ id: test-modules-contain-only-assertions-or-tests
 language: Rust
 rule:
   kind: function_item
-  inside: 
-    kind: mod_item
-    has:
-      field: name
-      pattern: tests
-    stopBy: end
+  inside:
+    kind: declaration_list
+    inside:
+      kind: mod_item
+      has:
+        field: name
+        pattern: tests
+  has:
+    field: parameters
+    regex: '^\(\s*\)$'
   not:
-    follows:
-      any:
-        - pattern: '#[test]'
-        - pattern: '#[track_caller]'
-        - pattern: '#[tokio::test]'
-      stopBy:
-        not: 
-          kind: attribute_item
-message: Only functions that act as assertions or actual test functions are allowed in test modules. Comments must also appear prior to any attributes on a function.
+    any:
+      - has:
+          field: return_type
+          regex: '.+'
+      - follows:
+          any:
+            - pattern: '#[test]'
+            - pattern: '#[track_caller]'
+            - pattern: '#[tokio::test]'
+          stopBy:
+            not:
+              kind: attribute_item
+message: Add a test attribute to this function or mark it with #[track_caller] if it is an assertion helper. Put comments before the attributes.
 severity: error
