@@ -58,7 +58,7 @@ impl ExprLinter for IAmAgreement {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_i_are_simple() {
@@ -76,37 +76,33 @@ mod tests {
 
     #[test]
     fn dont_flag_you_and_i_are() {
-        assert_lint_count(
+        assert_no_lints(
             "You know, you and I are sitting on the Titanic and the iceberg is over there.",
             IAmAgreement::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_mention_and_i_are() {
-        assert_lint_count(
+        assert_no_lints(
             "Hello, @another-rex and I are attempting to package packageurl-go for Debian as we need it for a build dependency.",
             IAmAgreement::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_z_and_i_are() {
-        assert_lint_count(
+        assert_no_lints(
             "The url is copied from a manual search, and Z and I are modified.",
             IAmAgreement::default(),
-            0,
         )
     }
 
     #[test]
     fn dont_flag_name_and_i_are() {
-        assert_lint_count(
+        assert_no_lints(
             "Paper that Lena Baunaz and I are working on as part of my SNSF-funded 'Focus in diachrony'",
             IAmAgreement::default(),
-            0,
         );
     }
 

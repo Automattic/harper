@@ -46,7 +46,7 @@ impl ExprLinter for DeterminerWithoutNoun {
 #[cfg(test)]
 mod tests {
     use super::DeterminerWithoutNoun;
-    use crate::linting::tests::assert_lint_count;
+    use crate::linting::tests::{assert_lint_count, assert_no_lints};
 
     #[test]
     fn flags_determiner_followed_by_conjunction() {
@@ -65,15 +65,14 @@ mod tests {
 
     #[test]
     fn allows_correct_use_with_noun() {
-        assert_lint_count("The dog barked.", DeterminerWithoutNoun::default(), 0);
+        assert_no_lints("The dog barked.", DeterminerWithoutNoun::default());
     }
 
     #[test]
     fn allows_determiner_noun_then_conjunction() {
-        assert_lint_count(
+        assert_no_lints(
             "The dog and the cat played.",
             DeterminerWithoutNoun::default(),
-            0,
         );
     }
 }

@@ -66,7 +66,7 @@ impl ExprLinter for CompoundSubjectI {
 #[cfg(test)]
 mod tests {
     use super::CompoundSubjectI;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_my_mother_and_me() {
@@ -151,19 +151,17 @@ mod tests {
 
     #[test]
     fn ignores_between_you_and_me() {
-        assert_lint_count(
+        assert_no_lints(
             "Between you and me, this stays here.",
             CompoundSubjectI::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_comma_after_me() {
-        assert_lint_count(
+        assert_no_lints(
             "My mother and me, as usual, went to the park.",
             CompoundSubjectI::default(),
-            0,
         );
     }
 }

@@ -53,7 +53,7 @@ impl ExprLinter for SaveToSafe {
 #[cfg(test)]
 mod tests {
     use super::SaveToSafe;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fix_ignore() {
@@ -75,6 +75,6 @@ mod tests {
 
     #[test]
     fn ignore_correct() {
-        assert_lint_count("It is safe to assume nothing.", SaveToSafe::default(), 0);
+        assert_no_lints("It is safe to assume nothing.", SaveToSafe::default());
     }
 }

@@ -116,7 +116,7 @@ mod tests {
     #[test]
     fn dont_flag_repeated_laughter() {
         for source in ["ha ha", "Ha ha", "hah hah", "ha ha ha"] {
-            assert_lint_count(source, RepeatedWordsGeneral::default(), 0);
+            assert_no_lints(source, RepeatedWordsGeneral::default());
         }
     }
 

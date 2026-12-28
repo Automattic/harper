@@ -385,10 +385,9 @@ mod tests {
 
     #[test]
     fn dont_correct_many_compound() {
-        assert_lint_count(
+        assert_no_lints(
             "Additionally, many software development platforms also provide access to a community of developers.",
             NounCountability::default(),
-            0,
         );
     }
 
@@ -518,25 +517,18 @@ mod tests {
 
     #[test]
     fn dont_flag_compound_nouns() {
-        assert_lint_count(
+        assert_no_lints(
             "Fill in the blanks following the creation of each Furniture class instance.",
             NounCountability::default(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "This project is a clothing shop that let users buy and pay for they purchases.",
             NounCountability::default(),
-            0,
         );
-        assert_lint_count(
-            "Yet another software router.",
-            NounCountability::default(),
-            0,
-        );
-        assert_lint_count(
+        assert_no_lints("Yet another software router.", NounCountability::default());
+        assert_no_lints(
             "Calculate a rate for every software component.",
             NounCountability::default(),
-            0,
         );
     }
 
@@ -551,19 +543,17 @@ mod tests {
 
     #[test]
     fn dont_flag_fewer_in_compound_noun() {
-        assert_lint_count(
+        assert_no_lints(
             "Additionally, less traffic leads to fewer traffic jams, resulting in a more fluent, thus more efficient, trip.",
             NounCountability::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_mass_noun_part_of_hyphenated_compound() {
-        assert_lint_count(
+        assert_no_lints(
             "Internally, we have a hardware-in-the-loop Jenkins test suite that builds and unit tests the various processes.",
             NounCountability::default(),
-            0,
         );
     }
 

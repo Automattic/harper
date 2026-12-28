@@ -68,7 +68,7 @@ impl ExprLinter for WayTooAdjective {
 #[cfg(test)]
 mod tests {
     use super::WayTooAdjective;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_way_to_fast() {
@@ -99,10 +99,9 @@ mod tests {
 
     #[test]
     fn allows_fast_way_to_test() {
-        assert_lint_count(
+        assert_no_lints(
             "Fast way to test daily defence teams?",
             WayTooAdjective::default(),
-            0,
         );
     }
 }

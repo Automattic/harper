@@ -70,7 +70,7 @@ impl ExprLinter for OneAndTheSame {
 #[cfg(test)]
 mod tests {
     use super::OneAndTheSame;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_after_are_atomic() {
@@ -92,10 +92,9 @@ mod tests {
 
     #[test]
     fn doesnt_flag_after_other_words_atomic() {
-        assert_lint_count(
+        assert_no_lints(
             "... and another one in the same place ...",
             OneAndTheSame::default(),
-            0,
         );
     }
 
@@ -156,10 +155,9 @@ mod tests {
 
     #[test]
     fn avoids_false_positive() {
-        assert_lint_count(
+        assert_no_lints(
             "If there is no postgresql.pg_hba either there is one in the same section of patroni.yaml or pg_hba.conf is not managed by Patroni.",
             OneAndTheSame::default(),
-            0,
         );
     }
 
@@ -175,10 +173,9 @@ mod tests {
 
     #[test]
     fn doesnt_flag_ambiguous_before_noun() {
-        assert_lint_count(
+        assert_no_lints(
             "I'm guessing this is one in the same request.",
             OneAndTheSame::default(),
-            0,
         );
     }
 }

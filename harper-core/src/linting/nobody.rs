@@ -90,7 +90,7 @@ fn next_non_whitespace_word(source: &[char], offset: usize) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::Nobody;
 
@@ -105,15 +105,14 @@ mod tests {
 
     #[test]
     fn ignores_no_body_was_found() {
-        assert_lint_count("No body was found after the search.", Nobody::default(), 0);
+        assert_no_lints("No body was found after the search.", Nobody::default());
     }
 
     #[test]
     fn ignores_no_body_comma() {
-        assert_lint_count(
+        assert_no_lints(
             "No body, no signs of a struggle, no answers.",
             Nobody::default(),
-            0,
         );
     }
 }

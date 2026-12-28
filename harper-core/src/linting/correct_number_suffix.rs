@@ -44,13 +44,13 @@ impl Linter for CorrectNumberSuffix {
 #[cfg(test)]
 mod tests {
     use super::CorrectNumberSuffix;
-    use crate::linting::tests::assert_lint_count;
+    use crate::linting::tests::{assert_lint_count, assert_no_lints};
 
     #[test]
     fn passes_correct_cases() {
-        assert_lint_count("2nd", CorrectNumberSuffix, 0);
-        assert_lint_count("101st", CorrectNumberSuffix, 0);
-        assert_lint_count("1012th", CorrectNumberSuffix, 0);
+        assert_no_lints("2nd", CorrectNumberSuffix);
+        assert_no_lints("101st", CorrectNumberSuffix);
+        assert_no_lints("1012th", CorrectNumberSuffix);
     }
 
     #[test]
