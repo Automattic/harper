@@ -7,6 +7,7 @@ use smallvec::ToSmallVec;
 use crate::{CharString, CharStringExt, Dialect, DictWordMetadata};
 
 pub use self::dictionary::Dictionary;
+pub use self::dictionary::{ANNOTATIONS_STR, CURATED_DICT_STR};
 pub use self::fst_dictionary::FstDictionary;
 pub use self::merged_dictionary::MergedDictionary;
 pub use self::mutable_dictionary::MutableDictionary;
