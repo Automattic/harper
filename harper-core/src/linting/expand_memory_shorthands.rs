@@ -8,16 +8,18 @@ use crate::{
     {CharStringExt, Token},
 };
 
+const ABBREVIATIONS: [&str; 21] = [
+    "B", "kB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB", "RB", "QB", "KiB", "MiB", "GiB", "TiB",
+    "PiB", "EiB", "ZiB", "YiB", "RiB", "QiB",
+];
+
 pub struct ExpandMemoryShorthands {
     expr: SequenceExpr,
 }
 
 impl ExpandMemoryShorthands {
     pub fn new() -> Self {
-        let hotwords = Arc::new(WordSet::new([
-            "B", "kB", "MB", "GB", "TB", "PB", "EB", "ZB", "YB", "RB", "QB", "KiB", "MiB", "GiB",
-            "TiB", "PiB", "EiB", "ZiB", "YiB", "RiB", "QiB",
-        ]));
+        let hotwords = Arc::new(WordSet::new(ABBREVIATIONS));
 
         Self {
             expr: SequenceExpr::with(ImpliesQuantity).then_longest_of(vec![
@@ -129,9 +131,17 @@ impl ExprLinter for ExpandMemoryShorthands {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::{
+        Dialect, Document,
+        linting::{
+            Linter,
+            spell_check::SpellCheck,
+            tests::{assert_lint_count, assert_no_lints, assert_suggestion_result},
+        },
+        spell::FstDictionary,
+    };
 
-    use super::ExpandMemoryShorthands;
+    use super::{ABBREVIATIONS, ExpandMemoryShorthands};
 
     #[test]
     fn detects_bytes() {
@@ -260,5 +270,48 @@ mod tests {
     #[test]
     fn dont_flag_is_a_b_plus_3715() {
         assert_no_lints("Is a B+ a 3.3 GPA?", ExpandMemoryShorthands::new());
+    }
+
+    #[test]
+    fn issue_5103_tebibytes_not_flagged_by_spell_check() {
+        let input = "By using a bunch of tiny drives I can extend it to 2.5 TiB while also making sure that the entire cluster doesn't go KAPUT if up to two of them have a bad day.";
+        let expected = "By using a bunch of tiny drives I can extend it to 2.5 tebibytes while also making sure that the entire cluster doesn't go KAPUT if up to two of them have a bad day.";
+
+        assert_suggestion_result(input, ExpandMemoryShorthands::new(), expected);
+        assert_no_lints(
+            expected,
+            SpellCheck::new(FstDictionary::curated(), Dialect::American),
+        );
+    }
+
+    #[test]
+    fn all_expanded_units_pass_spell_check() {
+        let mut expander = ExpandMemoryShorthands::new();
+        let mut spell_check = SpellCheck::new(FstDictionary::curated(), Dialect::American);
+
+        for abbr in ABBREVIATIONS {
+            for qty in ["1", "2"] {
+                let input = format!("{qty} {abbr}");
+                let doc = Document::new_plain_english_curated(&input);
+                let lints = expander.lint(&doc);
+                assert_eq!(lints.len(), 1, "Expected 1 lint for `{input}`");
+
+                let lint = &lints[0];
+                let suggestion = lint
+                    .suggestions
+                    .first()
+                    .expect("Expected suggestion for memory shorthand");
+                let mut expanded_chars: Vec<char> = input.chars().collect();
+                suggestion.apply(lint.span, &mut expanded_chars);
+                let expanded: String = expanded_chars.into_iter().collect();
+
+                let expanded_doc = Document::new_plain_english_curated(&expanded);
+                let spell_lints = spell_check.lint(&expanded_doc);
+                assert!(
+                    spell_lints.is_empty(),
+                    "Expected SpellCheck to accept `{expanded}` (from `{input}`), got {spell_lints:?}"
+                );
+            }
+        }
     }
 }
