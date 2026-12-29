@@ -126,6 +126,15 @@ fn parse_single_expr(tokens: &[Token], source: &[char]) -> Result<FoundNode<AstE
 
             Ok(FoundNode::new(AstExprNode::Filter(children), close_idx + 1))
         }
+        // Zero-width negative lookahead notation
+        TokenKind::Punctuation(Punctuation::Tilde) => {
+            let res = parse_single_expr(&tokens[1..], source)?;
+
+            Ok(FoundNode::new(
+                AstExprNode::NotAhead(Box::new(res.node)),
+                res.next_idx + 1,
+            ))
+        }
 
         TokenKind::Punctuation(p) => Ok(FoundNode::new(AstExprNode::Punctuation(p), 1)),
         _ => Err(Error::UnsupportedToken(tok.get_str(source))),

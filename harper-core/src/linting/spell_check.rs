@@ -652,6 +652,13 @@ mod tests {
     }
 
     #[test]
+    fn issue_5326_allows_this_ll() {
+        assert_no_lints("I think this'll work.", test_linter());
+        assert_no_lints("This'll be fun.", test_linter());
+        assert_no_lints("This’ll be fun.", test_linter());
+    }
+
+    #[test]
     fn flag_prepone_in_non_indian_english() {
         assert_lint_count("We had to prepone the meeting", test_linter(), 1);
     }
