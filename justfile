@@ -341,10 +341,10 @@ test-chrome-plugin: build-chrome-plugin
   cd "{{justfile_directory()}}/packages/chrome-plugin"
   pnpm playwright install chromium
 
-  # For environments without displays like CI servers or containers
+  # Extension tests isolate the pointer per worker; other tests use the outer display.
   if [[ "$(uname)" == "Linux" ]]; then
-    env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 \
-    xvfb-run --auto-servernum pnpm test --project chromium 
+    env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 HARPER_TEST_ISOLATE_X11=1 \
+      xvfb-run --auto-servernum pnpm test --project chromium
   else
     pnpm test --project chromium 
   fi
