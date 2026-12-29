@@ -72,6 +72,14 @@ mod tests {
     }
 
     #[test]
+    fn no_lint_on_to_medium() {
+        assert_no_lints(
+            "Once dutch oven is hot enough, add short ribs and increase heat to medium.",
+            test_linter(),
+        );
+    }
+
+    #[test]
     fn flags_to_with_irregular_whitespace() {
         assert_lint_count("She was to\t   tired.", test_linter(), 1);
         assert_lint_count("He felt it was\nto cold.", test_linter(), 1);

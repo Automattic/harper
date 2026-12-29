@@ -1,0 +1,8 @@
+expr main <(in record [speed, speeds]), in>
+
+let message "The idiomatically correct phrase is 'at record speed'"
+let description "Corrects `in record speed` to `at record speed`"
+let kind "Usage"
+let becomes "at"
+
+test "I was knocking off thing after [music] thing in my to-do list in record speed because I was still riding that early hit of motivation from having this idea." "I was knocking off thing after [music] thing in my to-do list at record speed because I was still riding that early hit of motivation from having this idea."

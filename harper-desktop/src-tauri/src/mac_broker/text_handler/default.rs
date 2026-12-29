@@ -1,6 +1,7 @@
 use super::super::accessibility_text::cf_type_to_string;
-use super::{TextHandler, TextResult, TextTarget};
+use super::{TextHandler, TextResult, TextTarget, collect_tree_lints};
 use accessibility::attribute::AXUIElementAttributes;
+use accessibility::ui_element::AXUIElement;
 use core_foundation::{base::TCFType, string::CFString};
 use harper_core::{Span, linting::Suggestion};
 
@@ -24,5 +25,14 @@ impl TextHandler for DefaultTextHandler {
             .element
             .set_value(CFString::new(&updated).as_CFType())?;
         Ok(())
+    }
+    fn collect_lints(
+        &self,
+        pid: i32,
+        bundle_id: &str,
+        focused: &AXUIElement,
+        lint_text: &mut super::super::LintCallback<'_>,
+    ) -> Option<Vec<crate::rect::ActionableLint>> {
+        collect_tree_lints(&Self, pid, bundle_id, focused, lint_text)
     }
 }
