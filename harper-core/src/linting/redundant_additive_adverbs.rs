@@ -21,7 +21,7 @@ impl Default for RedundantAdditiveAdverbs {
         ]));
 
         let multiple_additive_adverbs = SequenceExpr::with(additive_adverb.clone())
-            .then_one_or_more(SequenceExpr::whitespace().then(additive_adverb.clone()))
+            .then_one_or_more(SequenceExpr::whitespace().then(additive_adverb))
             .then_optional(SequenceExpr::whitespace().t_aco("as"));
 
         Self {

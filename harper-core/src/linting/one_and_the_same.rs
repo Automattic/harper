@@ -22,11 +22,7 @@ impl Default for OneAndTheSame {
                         .t_ws()
                         .then(one_in_the_same.clone()),
                 ),
-                Box::new(
-                    SequenceExpr::with(one_in_the_same.clone())
-                        .t_ws()
-                        .t_aco("as"),
-                ),
+                Box::new(SequenceExpr::with(one_in_the_same).t_ws().t_aco("as")),
             ]),
         }
     }

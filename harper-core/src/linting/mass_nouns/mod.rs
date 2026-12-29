@@ -19,7 +19,7 @@ pub struct MassNouns<D> {
 impl<D: Dictionary + Clone> MassNouns<D> {
     pub fn new(dict: D) -> Self {
         Self {
-            mass_plurals: MassPlurals::new(dict.clone()),
+            mass_plurals: MassPlurals::new(dict),
             noun_countability: NounCountability::default(),
         }
     }

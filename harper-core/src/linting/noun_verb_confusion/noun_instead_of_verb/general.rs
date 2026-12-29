@@ -41,7 +41,7 @@ impl Default for GeneralNounInsteadOfVerb {
         let basic_pattern = Lrc::new(
             SequenceExpr::with(pre_context)
                 .then_whitespace()
-                .then(nouns.clone()),
+                .then(nouns),
         );
 
         let pattern_followed_by_punctuation =

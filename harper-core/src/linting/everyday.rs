@@ -50,7 +50,7 @@ impl Default for Everyday {
 
         // (Do you actually improve if you draw) everyday?
         let everyday_punctuation_after = All::new(vec![
-            Box::new(SequenceExpr::with(everyday.clone()).then_punctuation()),
+            Box::new(SequenceExpr::with(everyday).then_punctuation()),
             Box::new(SequenceExpr::anything().then_kind_where(|kind| {
                 matches!(
                     kind,
@@ -64,7 +64,7 @@ impl Default for Everyday {
         // (However, the message goes far beyond) every day things.
         let every_day_noun_after_then_punctuation = All::new(vec![
             Box::new(
-                SequenceExpr::with(every_day.clone())
+                SequenceExpr::with(every_day)
                     .t_ws()
                     .then_plural_noun()
                     .then_punctuation(),

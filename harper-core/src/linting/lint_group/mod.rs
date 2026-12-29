@@ -1053,10 +1053,7 @@ impl LintGroup {
         out.add("SpellCheck", SpellCheck::new(dictionary.clone(), dialect));
 
         // Uses Dictionary, and Sentence rather than Chunk
-        out.add(
-            "ThereIsAgreement",
-            ThereIsAgreement::new(dictionary.clone()),
-        );
+        out.add("ThereIsAgreement", ThereIsAgreement::new(dictionary));
 
         // Uses Sentence rather than Chunk
         out.add("WebScraping", WebScraping::default());

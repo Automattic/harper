@@ -111,7 +111,7 @@ impl PronounInflectionBe {
                 TokenKind::is_first_person_singular_pronoun,
                 TokenKind::is_third_person_singular_pronoun,
             )
-            .then_optional(mod_term.clone())
+            .then_optional(mod_term)
             .t_ws()
             .t_aco("were")
             .t_any()

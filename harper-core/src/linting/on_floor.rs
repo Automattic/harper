@@ -35,17 +35,13 @@ impl Default for OnFloor {
 
         let stop = Lrc::new(WordSet::new(["stop", "stopping", "stops", "stopped"]));
         let exceptions = Lrc::new(LongestMatchOf::new(vec![
-            Box::new(SequenceExpr::with(look_up_phrase.clone())),
-            Box::new(SequenceExpr::with(stop.clone())),
+            Box::new(SequenceExpr::with(look_up_phrase)),
+            Box::new(SequenceExpr::with(stop)),
         ]));
 
         let pattern = LongestMatchOf::new(vec![
             Box::new(on_the_floor.clone()) as Box<dyn Expr>,
-            Box::new(
-                SequenceExpr::with(exceptions.clone())
-                    .t_ws()
-                    .then(on_the_floor.clone()),
-            ),
+            Box::new(SequenceExpr::with(exceptions).t_ws().then(on_the_floor)),
         ]);
 
         Self { expr: pattern }
@@ -77,8 +73,7 @@ impl ExprLinter for OnFloor {
             )],
             message: format!(
                 "Corrects `{incorrect_preposition}` to `on` when talking about position inside a building",
-            )
-            .to_owned(),
+            ),
             priority: 63,
         })
     }

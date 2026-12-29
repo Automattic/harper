@@ -50,7 +50,7 @@ impl Default for ModalOf {
         );
 
         let anyword_might_of_course =
-            Lrc::new(SequenceExpr::with(anyword_might_of.clone()).then(ws_course.clone()));
+            Lrc::new(SequenceExpr::with(anyword_might_of.clone()).then(ws_course));
 
         Self {
             expr: LongestMatchOf::new(vec![

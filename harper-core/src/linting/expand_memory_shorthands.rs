@@ -22,7 +22,7 @@ impl ExpandMemoryShorthands {
         Self {
             expr: SequenceExpr::with(ImpliesQuantity).then_longest_of(vec![
                 Box::new(SequenceExpr::with(hotwords.clone())),
-                Box::new(SequenceExpr::default().t_ws_h().then(hotwords.clone())),
+                Box::new(SequenceExpr::default().t_ws_h().then(hotwords)),
             ]),
         }
     }

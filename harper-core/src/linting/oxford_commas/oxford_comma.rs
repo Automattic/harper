@@ -28,7 +28,7 @@ impl Default for OxfordComma {
             .then_whitespace()
             .then_word_set(["and", "or", "nor"])
             .then_whitespace()
-            .then(item.clone());
+            .then(item);
 
         Self { expr: pattern }
     }
