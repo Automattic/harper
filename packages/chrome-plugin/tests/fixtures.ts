@@ -1,44 +1,15 @@
 import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { test as base, expect } from '@playwright/test';
 import { withExtension } from 'playwright-webextext';
-import { withXvfb, type XvfbEnvironment } from './xvfb';
+import { test as base, expect } from './browser-fixtures';
 
 const welcomeUrl = 'https://writewithharper.com/install-browser-extension';
 
-type WorkerFixtures = {
-	pathToExtension: string;
-	x11Environment: XvfbEnvironment | undefined;
-};
-
-const test = base.extend<Record<never, never>, WorkerFixtures>({
+const test = base.extend<Record<never, never>, { pathToExtension: string }>({
 	pathToExtension: [path.join(import.meta.dirname, '../build'), { scope: 'worker' }],
-	x11Environment: [
-		async ({ browserName, headless }, use) => {
-			if (
-				process.platform === 'linux' &&
-				browserName === 'chromium' &&
-				!headless &&
-				process.env.HARPER_TEST_ISOLATE_X11 === '1'
-			) {
-				await withXvfb(use);
-			} else {
-				await use(undefined);
-			}
-		},
-		{ scope: 'worker' },
-	],
 	context: [
 		async (
-			{
-				playwright,
-				browserName,
-				contextOptions,
-				launchOptions,
-				headless,
-				pathToExtension,
-				x11Environment,
-			},
+			{ playwright, browserName, contextOptions, launchOptions, headless, pathToExtension },
 			use,
 			testInfo,
 		) => {
@@ -49,9 +20,6 @@ const test = base.extend<Record<never, never>, WorkerFixtures>({
 			const context = await browserType.launchPersistentContext(profile, {
 				...contextOptions,
 				...launchOptions,
-				...(x11Environment && {
-					env: { ...(launchOptions.env ?? process.env), ...x11Environment },
-				}),
 				// The full Chromium browser supports extensions in headless mode.
 				...(browserName === 'chromium' && headless
 					? { channel: 'chromium', executablePath: undefined }

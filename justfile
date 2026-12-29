@@ -341,13 +341,7 @@ test-chrome-plugin: build-chrome-plugin
   cd "{{justfile_directory()}}/packages/chrome-plugin"
   pnpm playwright install chromium
 
-  # Extension tests isolate the pointer per worker; other tests use the outer display.
-  if [[ "$(uname)" == "Linux" ]]; then
-    env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 HARPER_TEST_ISOLATE_X11=1 \
-      xvfb-run --auto-servernum pnpm test --project chromium
-  else
-    pnpm test --project chromium 
-  fi
+  pnpm test --project chromium
 
 
 alias test-firefox := test-firefox-plugin
@@ -360,9 +354,6 @@ test-firefox-plugin: build-firefox-plugin
   cd "{{justfile_directory()}}/packages/chrome-plugin"
   pnpm playwright install firefox
 
-  # Run Firefox headless: `pnpm test` passes `--headed`, which Chromium needs for extensions
-  # but Firefox doesn't. On a virtual display every headed window opens in the same place,
-  # and Firefox stops drawing frames for windows that are covered, which stalls the tests.
   pnpm exec playwright test --project firefox
 
 # Run VSCode plugin unit and integration tests.

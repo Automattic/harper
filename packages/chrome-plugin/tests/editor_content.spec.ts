@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './browser-fixtures';
 import { replaceEditorContent } from './testUtils';
 
 for (const kind of ['input', 'textarea', 'div', 'Draft.js']) {
