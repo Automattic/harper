@@ -2,10 +2,26 @@ import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { test as base, expect } from '@playwright/test';
 import { withExtension } from 'playwright-webextext';
+import { withXvfb } from './xvfb';
 
 const welcomeUrl = 'https://writewithharper.com/install-browser-extension';
 
 const test = base.extend<Record<never, never>, { pathToExtension: string }>({
+	launchOptions: [
+		async ({ launchOptions }, use, { project }) => {
+			const headless = project.use.headless ?? launchOptions.headless ?? true;
+			if (process.platform !== 'linux' || headless) {
+				await use(launchOptions);
+				return;
+			}
+
+			const { WAYLAND_DISPLAY: _, ...env } = launchOptions.env ?? process.env;
+			await withXvfb((display) =>
+				use({ ...launchOptions, env: { ...env, ...display, XDG_SESSION_TYPE: 'x11' } }),
+			);
+		},
+		{ scope: 'worker' },
+	],
 	pathToExtension: [path.join(import.meta.dirname, '../build'), { scope: 'worker' }],
 	context: [
 		async (
