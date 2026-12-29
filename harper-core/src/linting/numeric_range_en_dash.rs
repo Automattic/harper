@@ -231,8 +231,8 @@ mod tests {
         );
     }
 
-#[test]
-fn ignores_existing_en_dash() {
+    #[test]
+    fn ignores_existing_en_dash() {
         assert_no_lints(
             "See pages 12–14 for the full table.",
             NumericRangeEnDash::default(),
