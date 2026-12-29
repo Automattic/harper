@@ -1,10 +1,12 @@
 use crate::{
-    Token,
-    expr::{All, Expr, FirstMatchOf, SequenceExpr},
+    CharStringExt, Token,
+    expr::{All, Expr, SequenceExpr},
     irregular_verbs::IrregularVerbs,
     linting::{
         ExprLinter, Lint, LintKind, Suggestion,
-        expr_linter::{Chunk, followed_by_hyphen, followed_by_token, followed_by_word},
+        expr_linter::{
+            Chunk, followed_by_hyphen, followed_by_token, followed_by_word, preceded_by_word,
+        },
     },
     patterns::{InflectionOfBe, WordSet},
 };
@@ -145,18 +147,11 @@ impl Default for SimplePastToPastParticiple {
                     }),
                 ),
                 // negative: exceptions
-                Box::new(SequenceExpr::unless(FirstMatchOf::new(vec![
-                    Box::new(
-                        SequenceExpr::with(InflectionOfBe::default())
-                            .t_any()
-                            .t_aco("woke"),
-                    ),
-                    Box::new(
-                        SequenceExpr::aco("id")
-                            .t_any()
-                            .then_word_set(["came", "did", "went"]),
-                    ),
-                ]))),
+                Box::new(SequenceExpr::unless(
+                    SequenceExpr::aco("id")
+                        .t_any()
+                        .then_word_set(["came", "did", "went"]),
+                )),
             ]),
         }
     }
@@ -191,15 +186,18 @@ impl SimplePastToPastParticiple {
         }
 
         // "All you need to do is give it a try" uses the base form on purpose.
-        let after_do = context.is_some_and(|(before, _)| {
-            before.iter().any(|tok| {
-                tok.kind.is_word()
-                    && matches!(
-                        tok.get_str(src).to_lowercase().as_str(),
-                        "do" | "does" | "did" | "doing" | "done"
-                    )
-            })
+        let after_do = preceded_by_word(context, |tok| {
+            tok.get_ch(src)
+                .eq_any_ignore_ascii_case_str(&["do", "does", "did", "doing", "done"])
         });
+
+        if verb_tok
+            .get_ch(src)
+            .eq_any_ignore_ascii_case_str(&["fall", "spring"])
+            && preceded_by_word(context, |tok| tok.get_ch(src).eq_str("season"))
+        {
+            return None;
+        }
 
         // "The jobs were build failures" uses the base form as a noun.
         let ends_phrase = followed_by_word(context, |word| {
@@ -212,14 +210,11 @@ impl SimplePastToPastParticiple {
             || context.is_none_or(|(_, after)| after.is_empty());
 
         // "The plan is take it slow" uses the base form on purpose.
-        let after_instruction = context.is_some_and(|(before, _)| {
-            before
-                .iter()
-                .rev()
-                .find(|tok| !tok.kind.is_whitespace())
-                .is_some_and(|tok| {
-                    INSTRUCTION_NOUNS.contains(&tok.get_str(src).to_lowercase().as_str())
-                })
+        let after_instruction = preceded_by_word(context, |tok| {
+            tok.get_ch(src)
+                .eq_any_ignore_ascii_case_str(INSTRUCTION_NOUNS)
+        }) && !followed_by_word(context, |word| {
+            word.get_ch(src).eq_any_ignore_ascii_case_str(&["to", "by"])
         });
 
         if after_do || after_instruction || !ends_phrase {
@@ -253,11 +248,31 @@ impl ExprLinter for SimplePastToPastParticiple {
 
         let verb = verb_tok.get_str(src);
         let aux = toks[0].get_str(src).to_lowercase();
-        let has_adverb_or_negation = toks.len() > 3 || aux.ends_with("n't") || aux.ends_with("nt");
-
-        // "Broke" can be an adjective meaning "out of money", as in "I'm not broke".
-        if has_adverb_or_negation && verb.eq_ignore_ascii_case("broke") {
-            return None;
+        if PASSIVE_BE.contains(&aux.as_str()) || matches!(aux.as_str(), "he's" | "she's" | "it's") {
+            if verb.eq_ignore_ascii_case("woke")
+                && !followed_by_word(context, |word| {
+                    word.get_ch(src).eq_any_ignore_ascii_case_str(&["up", "by"])
+                })
+            {
+                return None;
+            }
+            if verb.eq_ignore_ascii_case("broke")
+                && (toks.len() > 3 || aux.ends_with("n't") || aux.ends_with("nt"))
+            {
+                return None;
+            }
+            if toks.len() > 3
+                && toks[toks.len() - 3].get_ch(src).eq_str("still")
+                && preceded_by_word(context, |word| {
+                    word.get_ch(src)
+                        .eq_any_ignore_ascii_case_str(&["who", "which", "that"])
+                })
+                && followed_by_word(context, |word| {
+                    word.kind.is_determiner() || word.kind.is_pronoun()
+                })
+            {
+                return None;
+            }
         }
 
         let (past_participle, message) = if let Some(pp) = Self::participle_for_simple_past(&verb) {
@@ -457,7 +472,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "'Woke' is also an adjective these days"]
     fn being_woke() {
         assert_suggestion_result(
             "and the containers will not being woke up until I execute a \"docker ps\"",
@@ -931,5 +945,80 @@ mod tests {
     #[test]
     fn dont_flag_base_form_after_thought() {
         assert_no_lints("My first thought was go home.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_fall_as_a_season() {
+        assert_no_lints("My favorite season is fall.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_spring_as_a_season() {
+        assert_no_lints("My favorite season is spring.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_still_as_a_predicate_adjective() {
+        assert_no_lints("The people who were still saw the bird.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_woke_after_negated_be() {
+        assert_no_lints("He isn't woke.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_woke_after_an_adverb() {
+        assert_no_lints("They are always woke.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_broke_after_contracted_be() {
+        assert_no_lints("He's always broke.", test_linter());
+    }
+
+    #[test]
+    fn correct_woke_in_the_perfect() {
+        assert_suggestion_result(
+            "They have already woke up.",
+            test_linter(),
+            "They have already woken up.",
+        );
+    }
+
+    #[test]
+    fn correct_still_saw_in_the_passive() {
+        assert_suggestion_result(
+            "The visitors who were still saw by the guard left.",
+            test_linter(),
+            "The visitors who were still seen by the guard left.",
+        );
+    }
+
+    #[test]
+    fn correct_have_already_broke() {
+        assert_suggestion_result(
+            "I have already broke the glass.",
+            test_linter(),
+            "I have already broken the glass.",
+        );
+    }
+
+    #[test]
+    fn correct_passive_with_plan_as_subject() {
+        assert_suggestion_result(
+            "The plan was send to the team.",
+            test_linter(),
+            "The plan was sent to the team.",
+        );
+    }
+
+    #[test]
+    fn correct_passive_after_do_in_another_clause() {
+        assert_suggestion_result(
+            "How do we know the letter was send?",
+            test_linter(),
+            "How do we know the letter was sent?",
+        );
     }
 }
