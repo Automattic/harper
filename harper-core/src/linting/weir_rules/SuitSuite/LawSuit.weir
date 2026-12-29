@@ -1,0 +1,16 @@
+expr det [a, the, this, that, their, his, her, its, our, my, your]
+expr main <(@det law suite), (law suite)>
+
+let message "Did you mean `lawsuit`?"
+let description "Corrects `law suite` to `lawsuit` after a determiner."
+let kind "WordChoice"
+let becomes "lawsuit"
+let strategy "MatchCase"
+
+test "She threatened to bring a law suite against the landlord." "She threatened to bring a lawsuit against the landlord."
+test "The law suite was settled out of court." "The lawsuit was settled out of court."
+test "Their law suite dragged on for years." "Their lawsuit dragged on for years."
+
+allows "She threatened to bring a lawsuit against the landlord."
+allows "They turned the garage into a mother-in-law suite."
+allows "The proptest law suite checks the monoid laws."

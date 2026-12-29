@@ -1,0 +1,21 @@
+expr room [hotel, penthouse, honeymoon]
+expr main [
+    <(@room suits), suits>,
+    <(software suits), suits>,
+    <(suits of tools), suits>
+]
+
+let message "Did you mean `suites`? A `suite` is a set of rooms or things; a `suit` is clothing or a legal case."
+let description "Looks for `suits` used where `suites`, sets of rooms or things, is meant."
+let kind "WordChoice"
+let becomes "suites"
+let strategy "MatchCase"
+
+test "The resort has twelve hotel suits and a spa." "The resort has twelve hotel suites and a spa."
+test "Both penthouse suits were booked for the weekend." "Both penthouse suites were booked for the weekend."
+test "Most office software suits now run in the browser." "Most office software suites now run in the browser."
+test "Both vendors ship suits of tools for testing." "Both vendors ship suites of tools for testing."
+
+allows "The resort has twelve hotel suites and a spa."
+allows "The tailor makes suits for hotel staff."
+allows "Swimmers wear wet suits in the lake."

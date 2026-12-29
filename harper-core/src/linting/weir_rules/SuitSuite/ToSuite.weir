@@ -1,0 +1,28 @@
+expr room [hotel, penthouse, honeymoon]
+expr main [
+    <(en[( ), -]suit), suit>,
+    <(@room suit), suit>,
+    <(software suit), suit>,
+    <(suit of tools), suit>
+]
+
+let message "Did you mean `suite`? A `suite` is a set of rooms or things; a `suit` is clothing or a legal case."
+let description "Looks for `suit` used where `suite`, a set of rooms or things, is meant."
+let kind "WordChoice"
+let becomes "suite"
+let strategy "MatchCase"
+
+test "The master bedroom has an en suit bathroom." "The master bedroom has an en suite bathroom."
+test "Every bedroom is en-suit." "Every bedroom is en-suite."
+test "We booked a hotel suit for the wedding night." "We booked a hotel suite for the wedding night."
+test "The penthouse suit has a view of the whole bay." "The penthouse suite has a view of the whole bay."
+test "They stayed in the honeymoon suit." "They stayed in the honeymoon suite."
+
+test "The company sells a software suit for small offices." "The company sells a software suite for small offices."
+test "The SDK comes with a suit of tools for debugging." "The SDK comes with a suite of tools for debugging."
+
+allows "The master bedroom has an en suite bathroom."
+allows "He wore a dark suit to the hotel."
+allows "She bought a women's office suit."
+allows "The living room has a three-piece suite."
+allows "The software suite includes a spreadsheet."
