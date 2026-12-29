@@ -1004,10 +1004,6 @@ impl LintGroup {
         insert_expr_rule!(UpdatePlaceNames);
         insert_struct_rule!(UseEllipsisCharacter);
         insert_struct_rule_with_dict!(UseTitleCase);
-        out.add(
-            CAPITALIZE_NAMES,
-            UseTitleCase::new_capitalizing_names(dictionary.clone()),
-        );
         insert_expr_rule!(VerbToAdjective);
         insert_expr_rule!(VeryLess);
         insert_expr_rule!(VeryUnique);
@@ -1076,6 +1072,12 @@ impl LintGroup {
         out.add(
             "ThereIsAgreement",
             ThereIsAgreement::new(dictionary.clone()),
+        );
+
+        // Uses Dictionary, and a constructor other than `new`
+        out.add(
+            CAPITALIZE_NAMES,
+            UseTitleCase::new_capitalizing_names(dictionary.clone()),
         );
 
         // Uses Sentence rather than Chunk
