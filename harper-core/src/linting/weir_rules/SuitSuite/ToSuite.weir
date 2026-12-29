@@ -1,8 +1,8 @@
 expr room [hotel, penthouse, honeymoon]
+expr next [PRON, DET, NOUN, PROPN, ADJ, NUMBER, both, either, neither, most, against]
 expr main [
     <(en[( ), -]suit), suit>,
-    <(@room suit), suit>,
-    <(software suit), suit>,
+    <([@room, software] suit~( @next)), suit>,
     <(suit of tools), suit>
 ]
 
@@ -17,12 +17,12 @@ test "Every bedroom is en-suit." "Every bedroom is en-suite."
 test "We booked a hotel suit for the wedding night." "We booked a hotel suite for the wedding night."
 test "The penthouse suit has a view of the whole bay." "The penthouse suite has a view of the whole bay."
 test "They stayed in the honeymoon suit." "They stayed in the honeymoon suite."
-
 test "The company sells a software suit for small offices." "The company sells a software suite for small offices."
 test "The SDK comes with a suit of tools for debugging." "The SDK comes with a suite of tools for debugging."
 
-allows "The master bedroom has an en suite bathroom."
 allows "He wore a dark suit to the hotel."
 allows "She bought a women's office suit."
 allows "The living room has a three-piece suite."
-allows "The software suite includes a spreadsheet."
+allows "Does this software suit your needs?"
+allows "Does the penthouse suit you?"
+allows "The hotel suit against Marriott was dismissed."

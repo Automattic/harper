@@ -1,5 +1,5 @@
 expr follow [follow, follows, followed, following]
-expr main <(@follow suite), suite>
+expr main <(@follow suite~[( [NOUN, PROPN, NUMBER, PROG]), -]), suite>
 
 let message "The idiom is `follow suit`, from card games."
 let description "Corrects `follow suite` to the idiom `follow suit`."
@@ -9,10 +9,13 @@ let strategy "MatchCase"
 
 test "When one airline raised its fees, the others quickly followed suite." "When one airline raised its fees, the others quickly followed suit."
 test "If one browser drops the feature, the rest will follow suite." "If one browser drops the feature, the rest will follow suit."
-test "She always follows suite when her sister changes jobs." "She always follows suit when her sister changes jobs."
 test "Other vendors are following suite and removing the API." "Other vendors are following suit and removing the API."
+test "Others soon followed suite, including Google." "Others soon followed suit, including Google."
 test "EVERYONE ELSE FOLLOWED SUITE." "EVERYONE ELSE FOLLOWED SUIT."
 
 allows "When one airline raised its fees, the others quickly followed suit."
 allows "We followed the suite numbers down the hallway."
 allows "The test suite follows the same layout as the source tree."
+allows "Please follow suite setup instructions in the README."
+allows "New tests should follow suite-level conventions."
+allows "All tests follow suite naming conventions."

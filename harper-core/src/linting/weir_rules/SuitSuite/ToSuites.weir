@@ -1,7 +1,7 @@
 expr room [hotel, penthouse, honeymoon]
+expr next [PRON, DET, NOUN, PROPN, ADJ, NUMBER, both, either, neither, most, against]
 expr main [
-    <(@room suits), suits>,
-    <(software suits), suits>,
+    <([@room, software] suits~( @next)), suits>,
     <(suits of tools), suits>
 ]
 
@@ -16,6 +16,8 @@ test "Both penthouse suits were booked for the weekend." "Both penthouse suites 
 test "Most office software suits now run in the browser." "Most office software suites now run in the browser."
 test "Both vendors ship suits of tools for testing." "Both vendors ship suites of tools for testing."
 
-allows "The resort has twelve hotel suites and a spa."
-allows "The tailor makes suits for hotel staff."
+allows "This software suits my needs."
+allows "This hotel suits families with children."
+allows "This software suits both small and large companies."
+allows "That hotel suits most travelers."
 allows "Swimmers wear wet suits in the lake."

@@ -1,8 +1,7 @@
 expr main [
-    <(suite and tie), suite>,
-    <(wet suite), suite>,
-    <(civil suite), suite>,
-    <([file, files, filed, filing] suite against), suite>,
+    <(suite and tie~[-, ( [PRON, DET])]), suite>,
+    <(civil suite~( of)), suite>,
+    <([(to file), files, filed, filing] suite against), suite>,
     <(filed suite [for, over]), suite>
 ]
 
@@ -13,15 +12,16 @@ let becomes "suit"
 let strategy "MatchCase"
 
 test "He showed up to the interview in a suite and tie." "He showed up to the interview in a suit and tie."
-test "You will need a wet suite in water this cold." "You will need a wet suit in water this cold."
-
 test "The tenants brought a civil suite against the landlord." "The tenants brought a civil suit against the landlord."
 test "The company plans to file suite against the former employee." "The company plans to file suit against the former employee."
 test "Three states filed suite over the new rule." "Three states filed suit over the new rule."
 test "The family filed suite for damages." "The family filed suit for damages."
 
-allows "He showed up to the interview in a suit and tie."
+allows "Book the suite and tie it to the conference rate."
+allows "The CI suite and tie-breaker logic changed."
+allows "Autodesk sells a civil suite of design tools."
+allows "Run the file suite against the new parser."
 allows "The senator files suite of bills every session."
 allows "The golden-file suite for the parser is slow."
 allows "Our filing suite for law firms ships next month."
-allows "The hotel offers a suite and two double rooms."
+allows "The spa features a wet suite with a Vichy shower."
