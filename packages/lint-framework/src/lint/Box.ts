@@ -17,7 +17,8 @@ export type LintBox = Box & {
 	source: SourceElement;
 	/** Optionally provided to improve highlight rendering performance. */
 	range?: Range;
-	applySuggestion: (sug: UnpackedSuggestion) => void | Promise<void>;
+	/** Return false if the editor did not apply the replacement. */
+	applySuggestion: (sug: UnpackedSuggestion) => void | boolean | Promise<void> | Promise<boolean>;
 };
 
 export type IgnorableLintBox = LintBox & {
