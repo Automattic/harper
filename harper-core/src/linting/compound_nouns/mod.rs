@@ -2,11 +2,11 @@ mod compound_noun_after_det_adj;
 mod compound_noun_after_possessive;
 mod compound_noun_before_aux_verb;
 
-use super::{Lint, LintKind, Suggestion, merge_linters::merge_linters};
+use super::{Lint, LintKind, Suggestion};
 use crate::{CharStringExt, DictWordMetadata, Token};
 
 // Helper function to check if a token is a content word (not a function word)
-pub(crate) fn is_content_word(tok: &Token, src: &[char]) -> bool {
+fn is_content_word(tok: &Token, src: &[char]) -> bool {
     let Some(Some(meta)) = tok.kind.as_word() else {
         return false;
     };
@@ -20,10 +20,7 @@ pub(crate) fn is_content_word(tok: &Token, src: &[char]) -> bool {
                 .eq_any_ignore_ascii_case_str(&["bar", "through"]))
 }
 
-pub(crate) fn predicate(
-    closed: Option<&DictWordMetadata>,
-    open: Option<&DictWordMetadata>,
-) -> bool {
+fn predicate(closed: Option<&DictWordMetadata>, open: Option<&DictWordMetadata>) -> bool {
     open.is_none() && closed.is_some_and(|m| m.is_noun() && !m.is_proper_noun())
 }
 
@@ -39,7 +36,7 @@ mod tests {
 
     create_test_pool!(CompoundNouns, CompoundNouns, CompoundNouns::default());
     use super::CompoundNouns;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn web_cam() {
@@ -268,94 +265,84 @@ mod tests {
 
     #[test]
     fn got_is_not_possessive() {
-        assert_lint_count("I got here by car...", test_linter(), 0);
+        assert_no_lints("I got here by car...", test_linter());
     }
 
     #[test]
     fn allow_issue_662() {
-        assert_lint_count("They are as old as *modern* computers ", test_linter(), 0);
+        assert_no_lints("They are as old as *modern* computers ", test_linter());
     }
 
     #[test]
     fn allow_issue_661() {
-        assert_lint_count("I may be wrong.", test_linter(), 0);
+        assert_no_lints("I may be wrong.", test_linter());
     }
 
     #[test]
     fn allow_issue_704() {
-        assert_lint_count("Here are some ways to do that:", test_linter(), 0);
+        assert_no_lints("Here are some ways to do that:", test_linter());
     }
 
     #[test]
     fn allows_issue_721() {
-        assert_lint_count(
+        assert_no_lints(
             "So if you adjust any one of these adjusters that can have a negative or a positive effect.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn allows_678() {
-        assert_lint_count("they can't catch all the bugs.", test_linter(), 0);
+        assert_no_lints("they can't catch all the bugs.", test_linter());
     }
 
     #[test]
     fn ina_not_suggested() {
-        assert_lint_count(
+        assert_no_lints(
             "past mistakes or a character in a looping reality facing personal challenges.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn allow_suppress_or() {
-        assert_lint_count(
+        assert_no_lints(
             "He must decide whether to suppress or coexist with his doppelgänger.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn allow_an_arm_and_a_leg() {
-        assert_lint_count(
+        assert_no_lints(
             "I have to pay an arm and a leg get a worker to come and be my assistant baker.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn allow_well_and_723() {
-        assert_lint_count(
-            "I understood very well and decided to go.",
-            test_linter(),
-            0,
-        );
+        assert_no_lints("I understood very well and decided to go.", test_linter());
     }
 
     #[test]
     fn allow_can_not() {
-        assert_lint_count("Size can not be determined.", test_linter(), 0);
+        assert_no_lints("Size can not be determined.", test_linter());
     }
 
     #[test]
     fn dont_flag_lot_to() {
-        assert_lint_count(
+        assert_no_lints(
             "but you'd have to raise taxes a lot to do it.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_to_me() {
-        assert_lint_count(
+        assert_no_lints(
             "There's no massive damage to the rockers or anything that to me would indicate that like the whole front of the car was off",
             test_linter(),
-            0,
         );
     }
 

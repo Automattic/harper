@@ -123,7 +123,7 @@ mod tests {
         assert_suggestion_result(
             "Consider it correct that a reference to an asset that has become missing once is not restored.",
             GoMissing::default(),
-            "Consider it correct that a reference to an asset that has become missing once is not restored.",
+            "Consider it correct that a reference to an asset that has gone missing once is not restored.",
         )
     }
 
@@ -132,7 +132,7 @@ mod tests {
         assert_suggestion_result(
             "... and values that may have become missing ...",
             GoMissing::default(),
-            "... and values that may have become missing ...",
+            "... and values that may have gone missing ...",
         )
     }
 

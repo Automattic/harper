@@ -209,7 +209,7 @@ check-desktop-rust:
 
   cd "{{justfile_directory()}}/harper-desktop/src-tauri"
   cargo fmt -- --check
-  cargo clippy --all-targets -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
+  cargo clippy --all-targets -- -Dwarnings
 
 # Build Harper Desktop Linux bundles.
 build-desktop-linux: build-harperjs build-lint-framework build-components build-harper-editor
@@ -470,7 +470,8 @@ check-rust: audit-dictionary
   set -eo pipefail
 
   cargo fmt -- --check
-  cargo clippy -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
+  ast-grep scan --config sgconfig.yml --globs '*.rs'
+  cargo clippy -- -Dwarnings
 
   cargo hack check --each-feature
   just check-desktop-rust
@@ -482,6 +483,7 @@ check-js: build-harperjs build-lint-framework build-components build-harper-edit
   #!/usr/bin/env bash
   set -eo pipefail
 
+  ast-grep scan --config sgconfig.yml --globs '*.js' --globs '*.jsx' --globs '*.mjs' --globs '*.cjs' --globs '!**/node_modules/**'
   pnpm install
   pnpm check
 

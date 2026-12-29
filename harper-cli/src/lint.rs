@@ -276,7 +276,7 @@ pub fn lint(
             input_jobs.push(InputJob {
                 batch_mode: false,
                 parent_input_id: String::new(),
-                input: user_input.clone(),
+                input: user_input,
             });
         }
     }

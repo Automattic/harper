@@ -91,7 +91,7 @@ fn parse_line(source: &[char], parser: Lrc<dyn Parser>) -> Vec<Token> {
 }
 
 /// Locate all inline tags (i.e. `{@tag ..}`) and mark them as unlintable
-pub(super) fn mark_inline_tags(tokens: &mut [Token]) {
+pub fn mark_inline_tags(tokens: &mut [Token]) {
     let mut cursor = 0;
 
     loop {

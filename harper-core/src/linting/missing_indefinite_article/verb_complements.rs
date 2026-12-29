@@ -7,7 +7,7 @@ use harper_brill::UPOS;
 
 /// Checks objects and nominal predicates after verbs, excluding auxiliary
 /// constructions and coordinated adjective predicates.
-pub(super) struct VerbComplements(pub Dialect);
+pub struct VerbComplements(pub Dialect);
 
 impl Linter for VerbComplements {
     fn lint(&mut self, document: &Document) -> Vec<Lint> {

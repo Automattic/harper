@@ -53,7 +53,7 @@ impl ExprLinter for OutOfDate {
 #[cfg(test)]
 mod tests {
     use super::OutOfDate;
-    use crate::linting::tests::assert_suggestion_result;
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_out_of_date() {
@@ -75,10 +75,6 @@ mod tests {
 
     #[test]
     fn allows_correct_usage() {
-        assert_suggestion_result(
-            "The guidelines are out-of-date.",
-            OutOfDate::default(),
-            "The guidelines are out-of-date.",
-        );
+        assert_no_lints("The guidelines are out-of-date.", OutOfDate::default());
     }
 }

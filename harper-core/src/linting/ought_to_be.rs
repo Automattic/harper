@@ -85,7 +85,7 @@ impl ExprLinter for OughtToBe {
 #[cfg(test)]
 mod tests {
     use super::OughtToBe;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     // Flagged examples
     #[test]
@@ -114,75 +114,69 @@ mod tests {
     // Legit phrasal-verb cases that should be ignored
     #[test]
     fn ignores_turned_out_to_be() {
-        assert_lint_count("It turned out to be fine.", OughtToBe::default(), 0);
+        assert_no_lints("It turned out to be fine.", OughtToBe::default());
     }
 
     #[test]
     fn ignores_turns_out_to_be() {
-        assert_lint_count("It turns out to be fine.", OughtToBe::default(), 0);
+        assert_no_lints("It turns out to be fine.", OughtToBe::default());
     }
 
     #[test]
     fn ignores_make_it_out_to_be() {
-        assert_lint_count(
+        assert_no_lints(
             "It's not as simple as they make it out to be.",
             OughtToBe::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_makes_it_out_to_be() {
-        assert_lint_count(
+        assert_no_lints(
             "I think this rule may not be as smart as its definition makes it out to be.",
             OughtToBe::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_worked_out_to_be() {
-        assert_lint_count("It worked out to be $5.", OughtToBe::default(), 0);
+        assert_no_lints("It worked out to be $5.", OughtToBe::default());
     }
 
     #[test]
     fn ignores_figured_it_out_to_be() {
-        assert_lint_count(
+        assert_no_lints(
             "I figured it out to be a memory issue.",
             OughtToBe::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_try_it_out_to_be() {
-        assert_lint_count("Try it out to be sure.", OughtToBe::default(), 0);
+        assert_no_lints("Try it out to be sure.", OughtToBe::default());
     }
 
     #[test]
     fn ignores_separate_it_out_to_be() {
-        assert_lint_count(
+        assert_no_lints(
             "I want to separate it out to be able to process it later.",
             OughtToBe::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_rotate_it_out_to_be() {
-        assert_lint_count(
+        assert_no_lints(
             "We will rotate it out to be eventually deleted.",
             OughtToBe::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_flesh_it_out_to_be() {
-        assert_lint_count(
+        assert_no_lints(
             "This needs some work to flesh it out to be usable.",
             OughtToBe::default(),
-            0,
         );
     }
 }

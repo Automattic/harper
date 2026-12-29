@@ -8,6 +8,9 @@ repository = "https://github.com/automattic/harper"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[lints]
+workspace = true
+
 [dependencies]
 console_error_panic_hook = "0.1.7"
 tracing = "0.1.44"

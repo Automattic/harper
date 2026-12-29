@@ -362,7 +362,6 @@ fn lex_catch() -> FoundToken {
 #[cfg(test)]
 mod tests {
     use crate::Punctuation;
-    use crate::char_string::char_string;
     use crate::lexing::lex_plural_digit;
 
     use super::lex_english_token;
@@ -409,6 +408,7 @@ mod tests {
         ));
     }
 
+    #[test]
     #[ignore = "Negative numbers are not yet supported"]
     fn lexes_negative_1() {
         let source: Vec<_> = "-1".chars().collect();
@@ -421,6 +421,7 @@ mod tests {
         ));
     }
 
+    #[test]
     #[ignore = "Positive numbers with a leading + are not supported"]
     fn lexes_positive_1() {
         let source: Vec<_> = "+1".chars().collect();

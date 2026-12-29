@@ -146,7 +146,6 @@ mod tests {
     use harper_brill::UPOS;
 
     use crate::Punctuation;
-    use crate::char_string::char_string;
 
     use super::{AstExprNode, parse_expr_str};
 

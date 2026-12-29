@@ -11,7 +11,7 @@ use super::super::NOUN_VERB_PAIRS;
 const PRONOUNS: &[&str] = &["he", "I", "it", "she", "they", "we", "who", "you"];
 
 /// Linter that corrects common noun/verb confusions
-pub(super) struct GeneralNounInsteadOfVerb {
+pub struct GeneralNounInsteadOfVerb {
     expr: Box<dyn Expr>,
 }
 
@@ -41,7 +41,7 @@ impl Default for GeneralNounInsteadOfVerb {
         let basic_pattern = Lrc::new(
             SequenceExpr::with(pre_context)
                 .then_whitespace()
-                .then(nouns.clone()),
+                .then(nouns),
         );
 
         let pattern_followed_by_punctuation =

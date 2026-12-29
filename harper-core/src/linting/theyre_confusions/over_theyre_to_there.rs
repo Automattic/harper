@@ -50,7 +50,7 @@ impl ExprLinter for OverTheyreToThere {
 #[cfg(test)]
 mod tests {
     use super::OverTheyreToThere;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_locative_ascii_apostrophe() {
@@ -72,10 +72,9 @@ mod tests {
 
     #[test]
     fn ignores_correct_form() {
-        assert_lint_count(
+        assert_no_lints(
             "Put the chairs over there by the window.",
             OverTheyreToThere::default(),
-            0,
         );
     }
 }

@@ -35,17 +35,13 @@ impl Default for OnFloor {
 
         let stop = Lrc::new(WordSet::new(["stop", "stopping", "stops", "stopped"]));
         let exceptions = Lrc::new(LongestMatchOf::new(vec![
-            Box::new(SequenceExpr::with(look_up_phrase.clone())),
-            Box::new(SequenceExpr::with(stop.clone())),
+            Box::new(SequenceExpr::with(look_up_phrase)),
+            Box::new(SequenceExpr::with(stop)),
         ]));
 
         let pattern = LongestMatchOf::new(vec![
             Box::new(on_the_floor.clone()) as Box<dyn Expr>,
-            Box::new(
-                SequenceExpr::with(exceptions.clone())
-                    .t_ws()
-                    .then(on_the_floor.clone()),
-            ),
+            Box::new(SequenceExpr::with(exceptions).t_ws().then(on_the_floor)),
         ]);
 
         Self { expr: pattern }
@@ -77,8 +73,7 @@ impl ExprLinter for OnFloor {
             )],
             message: format!(
                 "Corrects `{incorrect_preposition}` to `on` when talking about position inside a building",
-            )
-            .to_owned(),
+            ),
             priority: 63,
         })
     }
@@ -91,14 +86,13 @@ impl ExprLinter for OnFloor {
 #[cfg(test)]
 mod tests {
     use super::OnFloor;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn not_lint_with_correct_phrase() {
-        assert_lint_count(
+        assert_no_lints(
             "I'm living on the 3rd floor of a building.",
             OnFloor::default(),
-            0,
         );
     }
 
@@ -140,24 +134,22 @@ mod tests {
 
     #[test]
     fn no_lint_with_look_up_at() {
-        assert_lint_count("She looked up at the third floor.", OnFloor::default(), 0);
+        assert_no_lints("She looked up at the third floor.", OnFloor::default());
     }
 
     #[test]
     fn no_lint_with_stop_at() {
-        assert_lint_count(
+        assert_no_lints(
             "The elevator stops at the 3rd floor of a building.",
             OnFloor::default(),
-            0,
         );
     }
 
     #[test]
     fn no_lint_with_looking_up_at() {
-        assert_lint_count(
+        assert_no_lints(
             "The workers are looking up at the 3rd floor of a building.",
             OnFloor::default(),
-            0,
         );
     }
 }

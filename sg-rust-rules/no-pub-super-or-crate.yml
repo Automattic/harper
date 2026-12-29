@@ -1,0 +1,14 @@
+id: no-pub-super-or-crate
+language: Rust
+rule:
+  kind: visibility_modifier
+  has:
+    any:
+      - kind: crate
+      - kind: super
+  not:
+    pattern:
+      context: pub(in $SCOPE) fn example() {}
+      selector: visibility_modifier
+message: Keep items private unless they need plain pub.
+severity: error

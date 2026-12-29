@@ -61,7 +61,7 @@ impl ExprLinter for ThatWhich {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::assert_lint_count;
+    use super::super::tests::{assert_lint_count, assert_no_lints};
     use super::ThatWhich;
 
     #[test]
@@ -80,10 +80,9 @@ mod tests {
 
     #[test]
     fn likes_correction() {
-        assert_lint_count(
+        assert_no_lints(
             "To reiterate, that which is cool is not uncool.",
             ThatWhich::default(),
-            0,
         );
     }
 }

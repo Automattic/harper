@@ -5,6 +5,9 @@ edition = "2024"
 publish = false
 repository = "https://github.com/automattic/harper"
 
+[lints]
+workspace = true
+
 [dependencies]
 anyhow = "1.0.102"
 ariadne = "0.6.0"
