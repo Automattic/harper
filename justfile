@@ -1025,8 +1025,8 @@ grep-config-settings query:
   
   config.forEach(g => {
     const matches = g.Group.child.settings
-      .filter(s => s.Bool.name.toLowerCase().includes(q))
-      .map(s => s.Bool.name);
+      .map(s => s.Bool?.name ?? s.OneOfMany?.name)
+      .filter(name => name && name.toLowerCase().includes(q));
     
     if (matches.length) {
       console.log(`\x1b[1m${g.Group.label}\x1b[0m:`);

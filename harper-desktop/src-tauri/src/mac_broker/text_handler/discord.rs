@@ -1,5 +1,5 @@
 use super::super::accessibility_text::cf_type_to_string;
-use super::{DefaultTextHandler, TextHandler, TextResult, TextTarget};
+use super::{DefaultTextHandler, TextHandler, TextResult, TextTarget, collect_tree_lints};
 use accessibility::{attribute::AXUIElementAttributes, ui_element::AXUIElement};
 use accessibility_sys::{
     AXUIElementCopyParameterizedAttributeValue, AXValueCreate, AXValueGetValue, AXValueRef,
@@ -31,6 +31,15 @@ impl TextHandler for DiscordTextHandler {
             span.start..span.end,
             suggestion,
         )
+    }
+    fn collect_lints(
+        &self,
+        pid: i32,
+        bundle_id: &str,
+        focused: &AXUIElement,
+        lint_text: &mut super::super::LintCallback<'_>,
+    ) -> Option<Vec<crate::rect::ActionableLint>> {
+        collect_tree_lints(&Self, pid, bundle_id, focused, lint_text)
     }
 }
 /// Maps Harper's character span to the UTF-16 selection and text a native editor needs.

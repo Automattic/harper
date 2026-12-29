@@ -139,7 +139,7 @@ pub struct RectCollector<'a> {
     rects: RefCell<Vec<ActionableLint>>,
     pid: i32,
     bundle_id: Arc<str>,
-    handler: Arc<dyn TextHandler>,
+    handler: &'static dyn TextHandler,
     expected_rect_count: Cell<usize>,
     read_failed: Cell<bool>,
     lint_text: RefCell<&'a mut LintCallback<'a>>,
@@ -179,7 +179,7 @@ impl TreeVisitor for RectCollector<'_> {
                     let source_text = string.clone();
                     let suggestion_source_text = string.clone();
                     let span = lint.span;
-                    let handler = self.handler.clone();
+                    let handler = self.handler;
 
                     rects.push(ActionableLint::new(
                         rect,
@@ -210,12 +210,12 @@ impl<'a> RectCollector<'a> {
     pub fn new(
         lint_text: &'a mut LintCallback,
         pid: i32,
-        bundle_id: Arc<str>,
-        handler: Arc<dyn TextHandler>,
+        bundle_id: &str,
+        handler: &'static dyn TextHandler,
     ) -> Self {
         Self {
             pid,
-            bundle_id,
+            bundle_id: Arc::from(bundle_id),
             handler,
             rects: RefCell::new(Vec::new()),
             expected_rect_count: Cell::new(0),

@@ -1,0 +1,13 @@
+expr main <(death [nail, nell, null]), [nail, nell, null]>
+
+let message "The idiom is `death knell`."
+let description "Corrects various eggcorns and malapropisms of `death knell`."
+let kind "Usage"
+let becomes "knell"
+
+test "Judging by the frequency of releases of GIMP, not allowing AI to assist it's GIMPs death null" "Judging by the frequency of releases of GIMP, not allowing AI to assist it's GIMPs death knell"
+test "The reality is that if the Administration allow this strike to happen, it's the death null for the semester." "The reality is that if the Administration allow this strike to happen, it's the death knell for the semester."
+test "The way they didn't release it other than Prime Italia was a death null for the show." "The way they didn't release it other than Prime Italia was a death knell for the show."
+test "I don't think the short episode time is a death null just yet." "I don't think the short episode time is a death knell just yet."
+test "Long wires are a death nail for SPI." "Long wires are a death knell for SPI."
+test "Javascript being codified with the hackneyed ecmascript standard, was the death nell for efficiency in web apps for the last few decades." "Javascript being codified with the hackneyed ecmascript standard, was the death knell for efficiency in web apps for the last few decades."
