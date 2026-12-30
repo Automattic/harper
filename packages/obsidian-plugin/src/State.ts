@@ -26,7 +26,7 @@ const DEFAULT_DELAY = -1;
  * Since it also contains most business logic, for testing purpose it should not interact with Obsidian directly.*/
 export default class State {
 	private harper: Linter;
-	private saveData: (data: any) => Promise<void>;
+	private saveData: (data: Settings) => Promise<void>;
 	private delay: number;
 	private onExtensionChange: () => void;
 	private ignoredGlobs?: string[];
@@ -42,7 +42,7 @@ export default class State {
 	 * @param onExtensionChange A callback this class will run when the extension array is modified.
 	 * @param editorViewField Needed to provide support for ignoring files based on path.*/
 	constructor(
-		saveDataCallback: (data: any) => Promise<void>,
+		saveDataCallback: (data: Settings) => Promise<void>,
 		onExtensionChange: () => void,
 		_editorInfoField?: StateField<MarkdownFileInfo>,
 	) {
