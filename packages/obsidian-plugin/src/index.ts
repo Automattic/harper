@@ -66,7 +66,6 @@ export default class HarperPlugin extends Plugin {
 			);
 
 			this.registerEditorExtension(this.state.getCMEditorExtensions());
-			this.setupStatusBar();
 			this.reloadSettingsFromDisk().catch(reportError);
 		});
 
@@ -74,8 +73,6 @@ export default class HarperPlugin extends Plugin {
 		this.addSettingTab(this.settingsTab);
 
 		this.registerView('harper-sidebar-view', (leaf) => new SidebarView(leaf, this));
-
-		this.setupCommands();
 	}
 
 	async activateSidebarView() {
@@ -124,6 +121,10 @@ export default class HarperPlugin extends Plugin {
 		}
 
 		await this.settingsTab?.reload();
+		if (this.logo == null) {
+			this.setupStatusBar();
+			this.setupCommands();
+		}
 		this.updateStatusBar(data?.dialect ?? Dialect.American);
 	}
 
@@ -150,7 +151,6 @@ export default class HarperPlugin extends Plugin {
 		const button = statusBarItem.createSpan({ cls: 'harper-status' });
 		this.logo = button.createSpan({ cls: 'harper-status-icon' });
 		this.dialectSpan = button.createSpan();
-		this.updateStatusBar();
 
 		button.addEventListener('click', (event) => {
 			const menu = new Menu();
