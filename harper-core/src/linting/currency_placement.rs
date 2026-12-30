@@ -18,7 +18,10 @@ impl Linter for CurrencyPlacement {
 
             for (i, (a, b, c)) in chunk.iter().tuple_windows().enumerate() {
                 let prev_is_currency = i > 0 && chunk[i - 1].kind.is_currency();
-                if !b.kind.is_whitespace() || prev_is_currency {
+                // In "25 $30 tickets sold", the symbol belongs to the following number.
+                let starts_amount = c.kind.is_currency()
+                    && chunk.get(i + 3).is_some_and(|next| next.kind.is_number());
+                if !b.kind.is_whitespace() || prev_is_currency || starts_amount {
                     continue;
                 }
 
@@ -63,11 +66,11 @@ fn generate_lint_for_tokens(a: &Token, b: &Token, document: &Document) -> Option
 
 #[cfg(test)]
 mod tests {
+    use super::CurrencyPlacement;
     use crate::linting::tests::{
         assert_lint_count, assert_markdown_suggestion_result, assert_suggestion_result,
     };
-
-    use super::CurrencyPlacement;
+    use crate::{Document, linting::Linter};
 
     #[test]
     fn eof() {
@@ -197,6 +200,17 @@ mod tests {
             CurrencyPlacement::default(),
             "$25 is too much.",
         );
+    }
+
+    #[test]
+    fn ignores_quantity_before_ticket_price_in_markdown() {
+        let markdown = Document::new_markdown_default_curated(r"25 \$30 tickets sold");
+        assert!(CurrencyPlacement::default().lint(&markdown).is_empty());
+    }
+
+    #[test]
+    fn ignores_quantity_before_ticket_price() {
+        assert_lint_count("25 $30 tickets sold", CurrencyPlacement::default(), 0);
     }
 
     #[test]
