@@ -3,7 +3,7 @@ import type { StructuredLintConfig, StructuredLintSetting } from 'harper.js';
 import { Dialect } from 'harper.js';
 import { startCase } from 'lodash-es';
 import type { ButtonComponent } from 'obsidian';
-import { type App, Notice, PluginSettingTab, Setting } from 'obsidian';
+import { type App, Notice, PluginSettingTab, Setting, sanitizeHTMLToDom } from 'obsidian';
 import type HarperPlugin from './index.js';
 import type State from './State.js';
 import type { Settings } from './State.js';
@@ -553,18 +553,12 @@ export class HarperSettingTab extends PluginSettingTab {
 
 		const value = this.settings.lintSettings[setting];
 		const descriptionHTML = this.descriptionsHTML?.[setting] ?? '';
-		const fragment = document.createDocumentFragment();
-		if (descriptionHTML !== '') {
-			const template = document.createElement('template');
-			template.innerHTML = descriptionHTML;
-			fragment.appendChild(template.content);
-		}
 
 		const defaultVal = this.defaultLintConfig?.[setting];
 
 		new Setting(containerEl)
 			.setName(label ?? startCase(setting))
-			.setDesc(fragment)
+			.setDesc(sanitizeHTMLToDom(descriptionHTML))
 			.addDropdown((dropdown) => {
 				this.setDropdownHoverText(
 					dropdown,
