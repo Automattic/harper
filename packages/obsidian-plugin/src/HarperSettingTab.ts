@@ -4,6 +4,7 @@ import { Dialect } from 'harper.js';
 import { startCase } from 'lodash-es';
 import type { ButtonComponent } from 'obsidian';
 import { type App, Notice, PluginSettingTab, Setting, sanitizeHTMLToDom } from 'obsidian';
+import { ConfirmModal } from './ConfirmModal';
 import type HarperPlugin from './index.js';
 import type State from './State.js';
 import type { Settings } from './State.js';
@@ -222,8 +223,10 @@ export class HarperSettingTab extends PluginSettingTab {
 				button
 					.setButtonText('Reset All to Defaults')
 					.onClick(async () => {
-						const confirmed = confirm(
+						const confirmed = await ConfirmModal.ask(
+							this.app,
 							'Reset all rule overrides to their defaults? This cannot be undone.',
+							'Reset rules',
 						);
 						if (!confirmed) return;
 						await this.state?.resetAllRulesToDefaults();
@@ -247,7 +250,11 @@ export class HarperSettingTab extends PluginSettingTab {
 				button.setWarning().onClick(async () => {
 					const anyEnabledNow = await this.state?.areAnyRulesEnabled();
 					const action = anyEnabledNow ? 'Disable' : 'Enable';
-					const confirmed = confirm(`${action} all rules? This will override individual settings.`);
+					const confirmed = await ConfirmModal.ask(
+						this.app,
+						`${action} all rules? This will override individual settings.`,
+						`${action} all`,
+					);
 					if (!confirmed) return;
 
 					await this.state?.setAllRulesEnabled(!anyEnabledNow);
