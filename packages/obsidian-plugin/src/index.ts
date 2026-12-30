@@ -321,7 +321,7 @@ export default class HarperPlugin extends Plugin {
 		}
 		if (typeof dialect !== 'undefined') {
 			if (this.dialectSpan != null) {
-				this.dialectSpan.innerHTML = this.getDialectStatus(dialect);
+				this.dialectSpan.setText(this.getDialectStatus(dialect));
 			}
 		}
 	}
