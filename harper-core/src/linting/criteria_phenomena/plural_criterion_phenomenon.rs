@@ -169,7 +169,7 @@ fn is_parenthetical_punctuation(token: &Token) -> bool {
 #[cfg(test)]
 mod tests {
     use super::PluralCriterionPhenomenon;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn detects_reported_namesake_example() {
@@ -254,70 +254,64 @@ mod tests {
 
     #[test]
     fn allows_correct_plural_criteria() {
-        assert_lint_count(
+        assert_no_lints(
             "Three other practical criteria were considered.",
             PluralCriterionPhenomenon,
-            0,
         )
     }
 
     #[test]
     fn allows_correct_plural_phenomena() {
-        assert_lint_count(
+        assert_no_lints(
             "Many rare phenomena were on display.",
             PluralCriterionPhenomenon,
-            0,
         )
     }
 
     #[test]
     fn allows_correct_singular_criterion() {
-        assert_lint_count("That criterion is important.", PluralCriterionPhenomenon, 0)
+        assert_no_lints("That criterion is important.", PluralCriterionPhenomenon)
     }
 
     #[test]
     fn allows_correct_singular_phenomenon() {
-        assert_lint_count(
+        assert_no_lints(
             "One strange phenomenon appeared.",
             PluralCriterionPhenomenon,
-            0,
         )
     }
 
     #[test]
     fn allows_the_other_criterion() {
-        assert_lint_count(
+        assert_no_lints(
             "The other criterion was practical.",
             PluralCriterionPhenomenon,
-            0,
         )
     }
 
     #[test]
     fn allows_singular_number_with_singular_criterion() {
-        assert_lint_count("1 criterion was enough.", PluralCriterionPhenomenon, 0)
+        assert_no_lints("1 criterion was enough.", PluralCriterionPhenomenon)
     }
 
     #[test]
     fn allows_comparative_modifier_with_singular_phenomenon() {
-        assert_lint_count(
+        assert_no_lints(
             "To the wingless a more interesting phenomenon is their dissimilarity.",
             PluralCriterionPhenomenon,
-            0,
         )
     }
 
     #[test]
     fn allows_ambiguous_quantifier_with_singular_criterion() {
-        assert_lint_count("No criterion was enough.", PluralCriterionPhenomenon, 0)
+        assert_no_lints("No criterion was enough.", PluralCriterionPhenomenon)
     }
 
     #[test]
     fn allows_plural_modifier_too_far_away() {
-        assert_lint_count(
+        assert_no_lints(
             "Three teams reviewed the policy before the criterion changed.",
             PluralCriterionPhenomenon,
-            0,
         )
     }
 }

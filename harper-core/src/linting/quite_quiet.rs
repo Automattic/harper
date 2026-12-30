@@ -127,7 +127,7 @@ mod tests {
 
     create_test_pool!(QuiteQuiet, QuiteQuiet, QuiteQuiet::default());
     use super::QuiteQuiet;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fix_quiet_adverb() {
@@ -177,15 +177,14 @@ mod tests {
 
     #[test]
     fn dont_flag_quiet_light() {
-        assert_lint_count("The quiet lights in the houses", test_linter(), 0);
+        assert_no_lints("The quiet lights in the houses", test_linter());
     }
 
     #[test]
     fn dont_flag_quiet_till() {
-        assert_lint_count(
+        assert_no_lints(
             "You’d better try and sit quiet till morning.",
             test_linter(),
-            0,
         );
     }
 

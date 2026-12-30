@@ -50,7 +50,7 @@ impl ExprLinter for DespiteOf {
 #[cfg(test)]
 mod tests {
     use super::DespiteOf;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn catches_lowercase() {
@@ -72,10 +72,9 @@ mod tests {
 
     #[test]
     fn likes_correction() {
-        assert_lint_count(
+        assert_no_lints(
             "The team performed well, despite the difficulties they faced. In spite of the rain, we went for a walk.",
             DespiteOf::default(),
-            0,
         );
     }
 }

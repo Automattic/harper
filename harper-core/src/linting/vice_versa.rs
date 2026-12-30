@@ -112,7 +112,7 @@ impl ExprLinter for ViceVersa {
 #[cfg(test)]
 mod tests {
     use super::ViceVersa;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_basic_hyphenated() {
@@ -179,28 +179,25 @@ mod tests {
 
     #[test]
     fn allows_correct_spelling() {
-        assert_lint_count(
+        assert_no_lints(
             "We swapped the arguments vice versa this time.",
             ViceVersa::default(),
-            0,
         );
     }
 
     #[test]
     fn allows_sentence_case() {
-        assert_lint_count(
+        assert_no_lints(
             "Vice versa, the movie, was interesting.",
             ViceVersa::default(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_unrelated_words() {
-        assert_lint_count(
+        assert_no_lints(
             "Their service-versa mapping was custom.",
             ViceVersa::default(),
-            0,
         );
     }
 }

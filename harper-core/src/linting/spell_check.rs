@@ -305,10 +305,9 @@ mod tests {
 
     #[test]
     fn american_spelling_in_name_in_british_dialect() {
-        assert_lint_count(
+        assert_no_lints(
             "The attack on Pearl Harbor came before Labor Day.",
             SpellCheck::new(FstDictionary::curated(), Dialect::British),
-            0,
         );
     }
 
@@ -324,10 +323,9 @@ mod tests {
 
     #[test]
     fn british_spelling_in_name_in_american_dialect() {
-        assert_lint_count(
+        assert_no_lints(
             "The Ministry of Defence met the Labour Party.",
             SpellCheck::new(FstDictionary::curated(), Dialect::American),
-            0,
         );
     }
 
@@ -342,10 +340,9 @@ mod tests {
 
     #[test]
     fn british_ise_words_in_british_dialect() {
-        assert_lint_count(
+        assert_no_lints(
             "We anonymise it with the customisable tokeniser, then we synthesised the results.",
             SpellCheck::new(FstDictionary::curated(), Dialect::British),
-            0,
         );
     }
 
@@ -378,19 +375,14 @@ mod tests {
 
     #[test]
     fn mum_and_mummy_not_just_commonwealth() {
-        assert_lint_count(
-            "Mum's the word about that Egyptian mummy.",
-            test_linter(),
-            0,
-        );
+        assert_no_lints("Mum's the word about that Egyptian mummy.", test_linter());
     }
 
     #[test]
     fn australian_verandah() {
-        assert_lint_count(
+        assert_no_lints(
             "Our house has a verandah.",
             SpellCheck::new(FstDictionary::curated(), Dialect::Australian),
-            0,
         );
     }
 
@@ -455,10 +447,9 @@ mod tests {
 
     #[test]
     fn australian_labour_vs_labor() {
-        assert_lint_count(
+        assert_no_lints(
             "In Australia we write 'labour' but the political party is the 'Labor Party'.",
             SpellCheck::new(FstDictionary::curated(), Dialect::Australian),
-            0,
         )
     }
 
@@ -473,10 +464,9 @@ mod tests {
 
     #[test]
     fn american_words_not_flagged_for_australian_english() {
-        assert_lint_count(
+        assert_no_lints(
             "In general, utes have unibody construction while pickups have frames.",
             SpellCheck::new(FstDictionary::curated(), Dialect::Australian),
-            0,
         );
     }
 
@@ -508,7 +498,7 @@ mod tests {
 
     #[test]
     fn afterward_is_us() {
-        assert_lint_count("afterward", test_linter(), 0);
+        assert_no_lints("afterward", test_linter());
     }
 
     #[test]
@@ -522,10 +512,9 @@ mod tests {
 
     #[test]
     fn afterwards_is_au() {
-        assert_lint_count(
+        assert_no_lints(
             "afterwards",
             SpellCheck::new(FstDictionary::curated(), Dialect::Australian),
-            0,
         );
     }
 
@@ -540,10 +529,9 @@ mod tests {
 
     #[test]
     fn afterwards_is_ca() {
-        assert_lint_count(
+        assert_no_lints(
             "afterwards",
             SpellCheck::new(FstDictionary::curated(), Dialect::Canadian),
-            0,
         );
     }
 
@@ -558,10 +546,9 @@ mod tests {
 
     #[test]
     fn afterwards_is_uk() {
-        assert_lint_count(
+        assert_no_lints(
             "afterwards",
             SpellCheck::new(FstDictionary::curated(), Dialect::British),
-            0,
         );
     }
 
@@ -658,6 +645,13 @@ mod tests {
             SpellCheck::new(FstDictionary::curated(), Dialect::British),
             "Generally",
         );
+    }
+
+    #[test]
+    fn issue_5326_allows_this_ll() {
+        assert_no_lints("I think this'll work.", test_linter());
+        assert_no_lints("This'll be fun.", test_linter());
+        assert_no_lints("This’ll be fun.", test_linter());
     }
 
     #[test]

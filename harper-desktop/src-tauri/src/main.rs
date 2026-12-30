@@ -66,13 +66,13 @@ struct IntegrationView {
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) type PlatformBroker = mac_broker::MacBroker;
+type PlatformBroker = mac_broker::MacBroker;
 
 #[cfg(target_os = "windows")]
-pub(crate) type PlatformBroker = windows_broker::WindowsBroker;
+type PlatformBroker = windows_broker::WindowsBroker;
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub(crate) type PlatformBroker = os_broker::NoopBroker;
+type PlatformBroker = os_broker::NoopBroker;
 
 /// Creates the process-local platform broker.
 ///
@@ -324,15 +324,15 @@ pub fn run_highlighter(has_parent: bool) {
     let settings_client = client.clone();
     let settings_runtime = sync_runtime.clone();
 
-    let refresh_client = client.clone();
-    let refresh_runtime = sync_runtime.clone();
-    let refresh_ignored_lints = ignored_lints.clone();
-    let refresh_snapshot = config_snapshot.clone();
-    let refresh_dictionary = dictionary.clone();
+    let refresh_client = client;
+    let refresh_runtime = sync_runtime;
+    let refresh_ignored_lints = ignored_lints;
+    let refresh_snapshot = config_snapshot;
+    let refresh_dictionary = dictionary;
     let refresh_debounce_state = lint_debounce_state.clone();
-    let refresh_integrations = integrations.clone();
-    let refresh_debounce_ms = debounce_ms.clone();
-    let refresh_linter = linter.clone();
+    let refresh_integrations = integrations;
+    let refresh_debounce_ms = debounce_ms;
+    let refresh_linter = linter;
 
     let lint_text = move |text: &str| {
         let debounce_ms = *lint_debounce_ms.borrow();
