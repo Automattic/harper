@@ -510,7 +510,6 @@ export function createGoogleDocsBridgeSync(fw: LintFramework): () => Promise<voi
 		let conflictingSeparators = false;
 		let previousOccurrences = 0;
 		let adjacentPairs = 0;
-		let omittedProse = false;
 		let cursor = 0;
 		while (cursor < logicalText.length) {
 			const start = logicalText.indexOf(previous.text, cursor);
@@ -518,9 +517,10 @@ export function createGoogleDocsBridgeSync(fw: LintFramework): () => Promise<voi
 			previousOccurrences += 1;
 			const end = start + previous.text.length;
 			const nextStart = logicalText.indexOf(currentContent, end);
-			if (nextStart >= 0 && !canIgnoreLogicalGap(logicalText.slice(end, nextStart))) {
-				omittedProse = true;
-			}
+			// Later occurrences cannot have a following match either. Count this
+			// unmatched occurrence above so any earlier pairs remain ambiguous.
+			if (nextStart < 0) break;
+			if (!canIgnoreLogicalGap(logicalText.slice(end, nextStart))) return '\n\n';
 			const whitespace = /^\s*/u.exec(logicalText.slice(end))?.[0] ?? '';
 			if (logicalText.startsWith(currentContent, end + whitespace.length)) {
 				adjacentPairs += 1;
@@ -554,10 +554,9 @@ export function createGoogleDocsBridgeSync(fw: LintFramework): () => Promise<voi
 		// Known missing prose is not an unknown gap. Isolate the visible regions
 		// instead of manufacturing grammatical adjacency or choosing a repeated match.
 		if (
-			omittedProse ||
-			(adjacentPairs > 0 &&
-				currentContent.length > 0 &&
-				(adjacentPairs !== previousOccurrences || adjacentPairs !== currentOccurrences))
+			adjacentPairs > 0 &&
+			currentContent.length > 0 &&
+			(adjacentPairs !== previousOccurrences || adjacentPairs !== currentOccurrences)
 		) {
 			return '\n\n';
 		}
@@ -573,6 +572,24 @@ export function createGoogleDocsBridgeSync(fw: LintFramework): () => Promise<voi
 		return ' ';
 	}
 
+	/**
+	 * Match the next label across whitespace only. Searching beyond the gap
+	 * rescans the rest of the document for every repeated first line.
+	 */
+	function findAdjacentLabel(
+		text: string,
+		label: string,
+		start: number,
+		whitespace: RegExp,
+	): number {
+		// Test before skipping: the label can have its own leading whitespace.
+		while (!text.startsWith(label, start)) {
+			if (start >= text.length || !whitespace.test(text[start])) return -1;
+			start += 1;
+		}
+		return start;
+	}
+
 	function findUniqueRectWindow(
 		logicalText: string,
 		segments: GoogleDocsRectSegment[],
@@ -585,9 +602,10 @@ export function createGoogleDocsBridgeSync(fw: LintFramework): () => Promise<voi
 			search = first + 1;
 			const starts = [first];
 			let end = first + segments[0].text.length;
-			for (const segment of segments.slice(1)) {
-				const start = logicalText.indexOf(segment.text, end);
-				if (start < 0 || !canIgnoreLogicalGap(logicalText.slice(end, start))) break;
+			for (let i = 1; i < segments.length; i += 1) {
+				const segment = segments[i];
+				const start = findAdjacentLabel(logicalText, segment.text, end, /\s/u);
+				if (start < 0) break;
 				starts.push(start);
 				end = start + segment.text.length;
 			}
@@ -844,9 +862,9 @@ export function createGoogleDocsBridgeSync(fw: LintFramework): () => Promise<voi
 				for (const segment of ordered.slice(1)) {
 					const previousEnd = sequence[sequence.length - 1].end;
 					const label = labels.get(segment)!;
-					const start = comparable.indexOf(label, previousEnd);
 					// biome-ignore lint/suspicious/noControlCharactersInRegex: Only ordinary whitespace may separate labels inside one native region.
-					if (start < 0 || !/^[	\r\n ]*$/u.test(comparable.slice(previousEnd, start))) break;
+					const start = findAdjacentLabel(comparable, label, previousEnd, /[	\r\n ]/u);
+					if (start < 0) break;
 					sequence.push({ start, end: start + label.length, segment });
 				}
 				if (sequence.length === ordered.length) {
