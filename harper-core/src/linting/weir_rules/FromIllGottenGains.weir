@@ -1,0 +1,59 @@
+expr buy [buy, bought, buying, buys]
+expr get [get, got, gotten, getting, gets]
+expr obtain [obtain, obtained, obtaining, obtains]
+expr receive [receive, received, receiving, receives]
+expr purchase [purchase, purchased, purchasing, purchases]
+expr verb [@buy, @get, @obtain, @receive, @purchase]
+
+expr main <(@verb from ill[-, ( )]gotten gains), from>
+
+let message "`Ill-gotten gains` are the proceeds themselves, not a source you acquire things from. Use `with` for items bought using them, or `as` when referring to the dirty money itself."
+let description "Flags `from ill-gotten gains` after verbs of buying or acquiring, suggesting `with` (for purchases) or `as` (for the funds themselves)."
+let kind "Usage"
+let becomes ["with", "as"]
+
+# Real-world mistakes
+
+test "stuff I got from ill-gotten gains" "stuff I got with ill-gotten gains"
+
+# Fix: received with ill-gotten gains (or bought with ill-gotten gains).
+test "She lives in a house received from ill-gotten gains and worries her secret will be uncovered." "She lives in a house received with ill-gotten gains and worries her secret will be uncovered."
+
+# Fix: got with ill-gotten gains (plus our original Nightline quote: "stuff I got from ill-gotten gains").
+test "There were guns and hoards of money, that was probably got from ill-gotten gains." "There were guns and hoards of money, that was probably got as ill-gotten gains."
+
+# Fix: Redundant blend of obtained by stealing + ill-gotten gains; obtained with or simply ill-gotten gains.
+test "The priest in charge of the church refused the money as it was obtained from ill-gotten gains by stealing..." "The priest in charge of the church refused the money as it was obtained with ill-gotten gains by stealing..."
+
+# Fix: obtained with ill-gotten gains (refers to assets/condo/auto bought using the embezzled funds).
+test "...obtained from ill-gotten gains that were transferred by former Sabah Water Department Director..." "...obtained with ill-gotten gains that were transferred by former Sabah Water Department Director..."
+
+# Fix: crypto obtained with ill-gotten gains (or simply crypto that constitutes ill-gotten gains).
+test "UK police and other authorities have frozen about £6 million ($7.76 million) in crypto obtained from ill-gotten gains since 2024." "UK police and other authorities have frozen about £6 million ($7.76 million) in crypto obtained with ill-gotten gains since 2024."
+
+# Fix: purchased with ill gotten gains
+test "The issue is that if there's evidence they were purchased from ill gotten gains they should be sold..." "The issue is that if there's evidence they were purchased with ill gotten gains they should be sold..."
+
+# Fix: bought with ill gotten gains
+test "...Mercedes was bought from ill gotten gains." "...Mercedes was bought with ill gotten gains."
+
+# Fix: gotten with ill gotten gains (note: passive/relative gap where gotten directly precedes from)
+test "...living off your money that you've gotten from ill gotten gains..." "...living off your money that you've gotten as ill gotten gains..."
+
+# Fix: received with ill gotten gains
+test "...losing what they have received from ill gotten gains." "...losing what they have received with ill gotten gains."
+
+
+# Fix: received via / through / from (here funds are the gains themselves, so "funds received from ill-gotten gains" is redundant for "ill-gotten funds").
+test "...transferring funds received from ill gotten gains..." "...transferring funds received as ill gotten gains..."
+test "...If those funds were received from ill-gotten gains in China..." "...If those funds were received as ill-gotten gains in China..."
+
+
+# Real-world non-mistakes
+
+allows "UK Authorities Have Frozen $7.7M in Crypto from Ill-Gotten Gains"
+allows "Proceeds from ill-gotten gains were seized by the state."
+allows "The court stripped him of all assets derived from his ill-gotten gains."
+
+# Why this is legitimate: Here, the object of get is an abstract emotion/benefit (joy, pleasure, satisfaction, thrill, kick, benefit), NOT a physical item or money bought with the gains. You genuinely get joy from something (get [feeling] from X), whereas you don't get a Mercedes/stuff from gains.
+#allows "Once again, the joy some people get from ill-gotten gains is never considered..."
