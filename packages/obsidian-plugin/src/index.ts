@@ -126,23 +126,14 @@ export default class HarperPlugin extends Plugin {
 		const statusBarItem: HTMLElement = this.addStatusBarItem();
 		statusBarItem.className += ' mod-clickable';
 
-		const button = document.createElement('span');
-		button.style.display = 'flex';
-		button.style.alignItems = 'center';
-
-		const logo = document.createElement('span');
-		logo.style.width = '24px';
-		this.logo = logo;
+		const button = statusBarItem.createSpan({ cls: 'harper-status' });
+		this.logo = button.createSpan({ cls: 'harper-status-icon' });
+		this.dialectSpan = button.createSpan();
 		this.updateStatusBar();
-		button.appendChild(logo);
-
-		const dialect = document.createElement('span');
-		this.dialectSpan = dialect;
 
 		state.getSettings().then((settings) => {
 			const dialectNum = settings.dialect ?? Dialect.American;
 			this.updateStatusBar(dialectNum);
-			button.appendChild(dialect);
 		});
 
 		button.addEventListener('click', (event) => {
@@ -168,8 +159,6 @@ export default class HarperPlugin extends Plugin {
 
 			menu.showAtMouseEvent(event);
 		});
-
-		statusBarItem.appendChild(button);
 	}
 
 	/** Preferred over directly calling `this.state.toggleAutoLint()` */

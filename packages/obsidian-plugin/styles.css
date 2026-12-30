@@ -1,0 +1,8 @@
+.harper-status {
+	display: flex;
+	align-items: center;
+}
+
+.harper-status-icon {
+	width: 24px;
+}
