@@ -51,7 +51,7 @@ impl ExprLinter for WidelyAccepted {
 #[cfg(test)]
 mod tests {
     use super::WidelyAccepted;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn wide_accepted_lowercase() {
@@ -73,19 +73,17 @@ mod tests {
 
     #[test]
     fn widely_already_correct() {
-        assert_lint_count(
+        assert_no_lints(
             "It is widely accepted that sunlight is beneficial in moderation.",
             WidelyAccepted::default(),
-            0,
         );
     }
 
     #[test]
     fn no_false_positive() {
-        assert_lint_count(
+        assert_no_lints(
             "The house had wide open windows during the renovation.",
             WidelyAccepted::default(),
-            0,
         );
     }
 

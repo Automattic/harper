@@ -1,7 +1,7 @@
 use crate::TokenKind;
 use crate::expr::Expr;
 use crate::expr::SequenceExpr;
-use crate::{CharString, CharStringExt, Token, char_string::char_string};
+use crate::{CharString, CharStringExt, Token};
 
 use super::{ExprLinter, Lint, LintKind, Suggestion};
 use crate::linting::expr_linter::Chunk;
@@ -76,7 +76,7 @@ impl ExprLinter for PiqueInterest {
 #[cfg(test)]
 mod tests {
     use super::PiqueInterest;
-    use crate::linting::tests::assert_suggestion_result;
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_peak_interest() {
@@ -116,10 +116,9 @@ mod tests {
 
     #[test]
     fn does_not_correct_unrelated_peak() {
-        assert_suggestion_result(
+        assert_no_lints(
             "He reached the peak of the mountain.",
             PiqueInterest::default(),
-            "He reached the peak of the mountain.",
         );
     }
 

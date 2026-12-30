@@ -77,7 +77,7 @@ impl ExprLinter for MostNumber {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::MostNumber;
 
@@ -111,10 +111,9 @@ mod tests {
 
     #[test]
     fn dont_correct_most_number_without_context() {
-        assert_lint_count(
+        assert_no_lints(
             "The random non-sequential nature should prevent most number gaming/sniping/lunging.",
             MostNumber::default(),
-            0,
         );
     }
 

@@ -209,7 +209,7 @@ check-desktop-rust:
 
   cd "{{justfile_directory()}}/harper-desktop/src-tauri"
   cargo fmt -- --check
-  cargo clippy --all-targets -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
+  cargo clippy --all-targets -- -Dwarnings
 
 # Build Harper Desktop Linux bundles.
 build-desktop-linux: build-harperjs build-lint-framework build-components build-harper-editor
@@ -341,13 +341,7 @@ test-chrome-plugin: build-chrome-plugin
   cd "{{justfile_directory()}}/packages/chrome-plugin"
   pnpm playwright install chromium
 
-  # For environments without displays like CI servers or containers
-  if [[ "$(uname)" == "Linux" ]]; then
-    env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 \
-    xvfb-run --auto-servernum pnpm test --project chromium 
-  else
-    pnpm test --project chromium 
-  fi
+  pnpm test --project chromium
 
 
 alias test-firefox := test-firefox-plugin
@@ -360,9 +354,6 @@ test-firefox-plugin: build-firefox-plugin
   cd "{{justfile_directory()}}/packages/chrome-plugin"
   pnpm playwright install firefox
 
-  # Run Firefox headless: `pnpm test` passes `--headed`, which Chromium needs for extensions
-  # but Firefox doesn't. On a virtual display every headed window opens in the same place,
-  # and Firefox stops drawing frames for windows that are covered, which stalls the tests.
   pnpm exec playwright test --project firefox
 
 # Run VSCode plugin unit and integration tests.
@@ -479,7 +470,8 @@ check-rust: audit-dictionary
   set -eo pipefail
 
   cargo fmt -- --check
-  cargo clippy -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
+  ast-grep scan --config sgconfig.yml --globs '*.rs'
+  cargo clippy -- -Dwarnings
 
   cargo hack check --each-feature
   just check-desktop-rust
@@ -491,6 +483,7 @@ check-js: build-harperjs build-lint-framework build-components build-harper-edit
   #!/usr/bin/env bash
   set -eo pipefail
 
+  ast-grep scan --config sgconfig.yml --globs '*.js' --globs '*.jsx' --globs '*.mjs' --globs '*.cjs' --globs '!**/node_modules/**'
   pnpm install
   pnpm check
 

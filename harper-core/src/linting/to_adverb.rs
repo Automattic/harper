@@ -73,7 +73,7 @@ impl ExprLinter for ToAdverb {
 mod tests {
     use super::ToAdverb;
     use crate::linting::tests::{
-        assert_lint_count, assert_suggestion_count, assert_suggestion_result,
+        assert_no_lints, assert_suggestion_count, assert_suggestion_result,
     };
 
     #[test]
@@ -141,7 +141,7 @@ mod tests {
 
     #[test]
     fn allows_single_to_with_adverb() {
-        assert_lint_count("He wants to always win the match.", ToAdverb::default(), 0);
+        assert_no_lints("He wants to always win the match.", ToAdverb::default());
     }
 
     #[test]
@@ -155,7 +155,7 @@ mod tests {
 
     #[test]
     fn ignores_missing_verb_after_second_to() {
-        assert_lint_count("We tried to eventually to.", ToAdverb::default(), 0);
+        assert_no_lints("We tried to eventually to.", ToAdverb::default());
     }
 
     #[test]

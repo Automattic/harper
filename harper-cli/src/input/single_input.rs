@@ -21,7 +21,7 @@ use super::InputTrait;
 /// An input of a single source. This would not include a directory for instance, which may have
 /// multiple (file) sources.
 #[enum_dispatch]
-pub(crate) trait SingleInputTrait: InputTrait {
+pub trait SingleInputTrait: InputTrait {
     /// Loads the contained file/string into a conventional format. Returns a `Result` containing
     /// a tuple of a `Document` and its corresponding source text as a string.
     fn load(
@@ -55,7 +55,7 @@ pub(crate) trait SingleInputTrait: InputTrait {
 
 #[derive(Clone, EnumTryAs)]
 #[enum_dispatch(SingleInputTrait, InputTrait)]
-pub(crate) enum SingleInput {
+pub enum SingleInput {
     /// Read from a file.
     File(FileInput),
     /// Direct text input via the command line.
@@ -69,7 +69,7 @@ impl SingleInput {
     ///
     /// For instance, an `input_string` that corresponds to a valid filepath will be parsed as
     /// a [`SingleInput::File`].
-    pub(crate) fn parse_string(input_string: &str) -> Self {
+    pub fn parse_string(input_string: &str) -> Self {
         if let Ok(file) = FileInput::try_from_path(Path::new(input_string)) {
             // Input is a valid filepath.
             Self::File(file)
@@ -94,18 +94,18 @@ impl SingleInputOptionExt for Option<SingleInput> {
 
 /// File (path) input.
 #[derive(Clone)]
-pub(crate) struct FileInput {
+pub struct FileInput {
     path: PathBuf,
 }
 impl FileInput {
     /// The path of the file.
-    pub(crate) fn path(&self) -> &PathBuf {
+    pub fn path(&self) -> &PathBuf {
         &self.path
     }
 
     /// Try to create a `FileInput` from the given path. If the path does not point to a valid
     /// file, this will fail.
-    pub(crate) fn try_from_path(path: &Path) -> anyhow::Result<Self> {
+    pub fn try_from_path(path: &Path) -> anyhow::Result<Self> {
         let metadata = std::fs::metadata(path);
         if metadata?.is_file() {
             Ok(Self::from_path_unchecked(path))
@@ -120,7 +120,7 @@ impl FileInput {
 
     /// Create a file input from the given path, without checking if that path points to a valid
     /// file.
-    pub(crate) fn from_path_unchecked(path: &Path) -> Self {
+    fn from_path_unchecked(path: &Path) -> Self {
         Self {
             path: path.to_owned(),
         }
@@ -175,7 +175,7 @@ impl InputTrait for FileInput {
 
 /// Direct text input via the command line.
 #[derive(Clone)]
-pub(crate) struct TextInput {
+pub struct TextInput {
     text: String,
 }
 impl SingleInputTrait for TextInput {
@@ -191,7 +191,7 @@ impl InputTrait for TextInput {
 
 /// Standard input (stdin).
 #[derive(Clone)]
-pub(crate) struct StdinInput;
+pub struct StdinInput;
 impl SingleInputTrait for StdinInput {
     fn get_content(&self) -> anyhow::Result<Cow<'_, str>> {
         let mut buf = String::new();

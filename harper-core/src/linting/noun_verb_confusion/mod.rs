@@ -1,12 +1,10 @@
-use super::merge_linters::merge_linters;
-
 mod effect_affect;
 mod noun_instead_of_verb;
 mod verb_instead_of_noun;
 
 // Common noun-verb pairs that are often confused
 // See also [`NounInsteadOfVerb``]
-pub(crate) const NOUN_VERB_PAIRS: &[(&str, &str)] = &[
+const NOUN_VERB_PAIRS: &[(&str, &str)] = &[
     ("advice", "advise"),
     ("belief", "believe"),
     ("breath", "breathe"),
@@ -33,7 +31,7 @@ merge_linters! {
 mod tests {
     use super::NounVerbConfusion;
     use crate::linting::create_test_pool;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     create_test_pool!(
         NounVerbConfusion,
@@ -57,10 +55,9 @@ mod tests {
 
     #[test]
     fn dont_flag_correct_better_advise() {
-        assert_lint_count(
+        assert_no_lints(
             "Hello! I am an engineer at Plexon and am conducting tests with Kilosort4 so we can better advise our clients.",
             test_linter(),
-            0,
         );
     }
 
@@ -76,10 +73,9 @@ mod tests {
 
     #[test]
     fn dont_flag_correct_better_believe() {
-        assert_lint_count(
+        assert_no_lints(
             "You'd better believe this is bbedit-gist-maker.",
             test_linter(),
-            0,
         );
     }
 
@@ -127,12 +123,12 @@ mod tests {
 
     #[test]
     fn does_not_flag_correct_believe() {
-        assert_lint_count("I believe in you.", test_linter(), 0);
+        assert_no_lints("I believe in you.", test_linter());
     }
 
     #[test]
     fn does_not_flag_correct_breath() {
-        assert_lint_count("Take a deep breath.", test_linter(), 0);
+        assert_no_lints("Take a deep breath.", test_linter());
     }
 
     // real-world example unit tests
@@ -276,10 +272,9 @@ mod tests {
     #[test]
     #[ignore = "`You` is an object pronoun in this example. `It` is also both subject and object."]
     fn dont_fix_advice_on_that() {
-        assert_lint_count(
+        assert_no_lints(
             "I don't do table returning functions in my code so can't offer you advice on that.",
             test_linter(),
-            0,
         );
     }
 
@@ -311,12 +306,8 @@ mod tests {
     }
 
     #[test]
-    fn fix_should_intent_be() {
-        assert_suggestion_result(
-            "Should intent be on the blocklist?",
-            test_linter(),
-            "Should intent be on the blocklist?",
-        );
+    fn allows_intent_as_a_noun() {
+        assert_no_lints("Should intent be on the blocklist?", test_linter());
     }
 
     #[test]
@@ -339,10 +330,9 @@ mod tests {
 
     #[test]
     fn dont_flag_intent_records() {
-        assert_lint_count(
+        assert_no_lints(
             "there are always intent records associated to the txns",
             test_linter(),
-            0,
         );
     }
 
@@ -386,15 +376,14 @@ mod tests {
 
     #[test]
     fn allow_to_emphasis_at_end() {
-        assert_lint_count("Changes literal underscores to emphasis", test_linter(), 0);
+        assert_no_lints("Changes literal underscores to emphasis", test_linter());
     }
 
     #[test]
     fn allow_to_intent_adjective() {
-        assert_lint_count(
+        assert_no_lints(
             "Cleanup passing statistics to intent aware iterator",
             test_linter(),
-            0,
         );
     }
 
@@ -674,79 +663,72 @@ mod tests {
 
     #[test]
     fn ignores_effect_change_idiom() {
-        assert_lint_count(
+        assert_no_lints(
             "Leaders work to effect change in their communities.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn ignores_effect_noun_phrase() {
-        assert_lint_count("The effect your plan had was dramatic.", test_linter(), 0);
+        assert_no_lints("The effect your plan had was dramatic.", test_linter());
     }
 
     #[test]
     fn ignores_effect_as_result_noun() {
-        assert_lint_count("The effect was immediate and obvious.", test_linter(), 0);
+        assert_no_lints("The effect was immediate and obvious.", test_linter());
     }
 
     #[test]
     fn ignores_to_effect_substitutions() {
-        assert_lint_count(
+        assert_no_lints(
             "or it may be desired to effect substitutions",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn ignores_effect_followed_by_of_phrase() {
-        assert_lint_count(
+        assert_no_lints(
             "We measured the effect of caffeine on sleep.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn ignores_side_effects_usage() {
-        assert_lint_count("Side effects may include mild nausea.", test_linter(), 0);
+        assert_no_lints("Side effects may include mild nausea.", test_linter());
     }
 
     #[test]
     fn ignores_special_effects_phrase() {
-        assert_lint_count(
+        assert_no_lints(
             "She admired the special effects in the film.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn ignores_effect_in_cause_and_effect() {
-        assert_lint_count(
+        assert_no_lints(
             "The diagram explains cause and effect relationships.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn ignores_effects_with_pronoun_subject() {
-        assert_lint_count(
+        assert_no_lints(
             "Those effects were less severe than expected.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn ignores_greenhouse_effect_causes() {
-        assert_lint_count(
+        assert_no_lints(
             "The greenhouse effect causes the planet to warm.",
             test_linter(),
-            0,
         );
     }
 
@@ -1041,7 +1023,7 @@ mod tests {
 
     #[test]
     fn ignores_psychology_usage() {
-        assert_lint_count("The patient's affect is flat.", test_linter(), 0);
+        assert_no_lints("The patient's affect is flat.", test_linter());
     }
 
     #[test]
@@ -1082,10 +1064,9 @@ mod tests {
 
     #[test]
     fn no_change_side_effect() {
-        assert_lint_count(
+        assert_no_lints(
             "I forgot to test the side effect that users are deleted when clearing data.",
             test_linter(),
-            0,
         );
     }
 
@@ -1280,19 +1261,17 @@ mod tests {
 
     #[test]
     fn does_not_flag_best_affect() {
-        assert_lint_count(
+        assert_no_lints(
             "Using linear regression to predict and understand what factors best affect house price",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_sound_affect() {
-        assert_lint_count(
+        assert_no_lints(
             "The goal of this study was to learn what properties of sound affect human focus the most.",
             test_linter(),
-            0,
         );
     }
 
@@ -1307,30 +1286,28 @@ mod tests {
 
     #[test]
     fn does_not_flag_affect_as_verb() {
-        assert_lint_count(
+        assert_no_lints(
             "The change will affect our revenue significantly.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_affects_as_verb() {
-        assert_lint_count(
+        assert_no_lints(
             "This policy directly affects remote workers.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_correct_effect_noun() {
-        assert_lint_count("The placebo effect can be powerful.", test_linter(), 0);
+        assert_no_lints("The placebo effect can be powerful.", test_linter());
     }
 
     #[test]
     fn does_not_flag_sound_effects() {
-        assert_lint_count("Sound effects were added in post.", test_linter(), 0);
+        assert_no_lints("Sound effects were added in post.", test_linter());
     }
 
     #[test]
@@ -1395,50 +1372,46 @@ mod tests {
 
     #[test]
     fn no_flag_side_effects_from_medication() {
-        assert_lint_count(
+        assert_no_lints(
             "There were no side effects from the medication.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn no_flag_side_effects_in_functions() {
-        assert_lint_count("Avoid side effects in your functions.", test_linter(), 0);
+        assert_no_lints("Avoid side effects in your functions.", test_linter());
     }
 
     #[test]
     fn no_flag_this_change_has_no_side_effects() {
-        assert_lint_count("This change has no side effects.", test_linter(), 0);
+        assert_no_lints("This change has no side effects.", test_linter());
     }
 
     #[test]
     fn no_flag_padding_side_affects_results() {
         // "side" is the subject, "affects" is the verb — legitimate usage.
-        assert_lint_count(
+        assert_no_lints(
             "I am still not clear how padding side affects the results.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn no_flag_what_side_affects_import_machinery() {
         // "side" is part of the noun phrase "what side", "affects" is the verb.
-        assert_lint_count(
+        assert_no_lints(
             "Move that to the top level so you don't need to worry about what side affects the import machinery.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn no_flag_script_side_affect_other_side() {
         // "side" is part of the noun phrase "script side", "affect" is the verb.
-        assert_lint_count(
+        assert_no_lints(
             "Would an unfreed reference in the script side affect the other side somehow?",
             test_linter(),
-            0,
         );
     }
 

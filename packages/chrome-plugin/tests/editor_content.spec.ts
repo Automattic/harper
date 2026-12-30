@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { replaceEditorContent } from './testUtils';
 
 for (const kind of ['input', 'textarea', 'div', 'Draft.js']) {
@@ -15,8 +15,9 @@ for (const kind of ['input', 'textarea', 'div', 'Draft.js']) {
 				: `fills ${tag}`;
 
 	test(`replaceEditorContent ${method}`, async ({ page }) => {
-		await page.setContent(`<${tag}${attributes}></${tag}><output></output>`);
-		await page.locator(tag).fill('Old text');
+		await page.setContent(`<${tag} data-testid="editor"${attributes}></${tag}><output></output>`);
+		const editor = page.getByTestId('editor');
+		await editor.fill('Old text');
 		await page.evaluate(() => {
 			const values: string[] = [];
 			document.addEventListener('input', (event) => {
@@ -27,11 +28,11 @@ for (const kind of ['input', 'textarea', 'div', 'Draft.js']) {
 		});
 
 		const text = 'This is a mistaek.';
-		await replaceEditorContent(page.locator(tag), text);
+		await replaceEditorContent(editor, text);
 		if (rich) {
-			await expect(page.locator(tag)).toHaveText(text);
+			await expect(editor).toHaveText(text);
 		} else {
-			await expect(page.locator(tag)).toHaveValue(text);
+			await expect(editor).toHaveValue(text);
 		}
 		// Native setup must not expose partial words. Draft.js is the legacy exception
 		// because its selection model needs individual character key events.

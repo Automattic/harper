@@ -56,7 +56,7 @@ impl ExprLinter for HavePronoun {
 #[cfg(test)]
 mod tests {
     use super::HavePronoun;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_has_we() {
@@ -96,15 +96,14 @@ mod tests {
 
     #[test]
     fn allows_has_he() {
-        assert_lint_count("Has he arrived yet?", HavePronoun::default(), 0);
+        assert_no_lints("Has he arrived yet?", HavePronoun::default());
     }
 
     #[test]
     fn ignores_non_initial_usage() {
-        assert_lint_count(
+        assert_no_lints(
             "The system has we confused for a moment.",
             HavePronoun::default(),
-            0,
         );
     }
 }

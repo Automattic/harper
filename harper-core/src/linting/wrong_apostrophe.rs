@@ -66,7 +66,7 @@ impl ExprLinter for WrongApostrophe {
 #[cfg(test)]
 mod tests {
     use super::WrongApostrophe;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fix_dont_with_semicolon_to_apostrophe() {
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn ignore_correct() {
-        assert_lint_count("I don't doubt it.", WrongApostrophe::default(), 0);
+        assert_no_lints("I don't doubt it.", WrongApostrophe::default());
     }
 
     #[test]

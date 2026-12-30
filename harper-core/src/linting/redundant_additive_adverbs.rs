@@ -21,7 +21,7 @@ impl Default for RedundantAdditiveAdverbs {
         ]));
 
         let multiple_additive_adverbs = SequenceExpr::with(additive_adverb.clone())
-            .then_one_or_more(SequenceExpr::whitespace().then(additive_adverb.clone()))
+            .then_one_or_more(SequenceExpr::whitespace().then(additive_adverb))
             .then_optional(SequenceExpr::whitespace().t_aco("as"));
 
         Self {
@@ -113,7 +113,7 @@ impl ExprLinter for RedundantAdditiveAdverbs {
 #[cfg(test)]
 mod tests {
     use super::RedundantAdditiveAdverbs;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
 
     // Basic unit tests
 
@@ -137,19 +137,17 @@ mod tests {
 
     #[test]
     fn dont_flag_also_too() {
-        assert_lint_count(
+        assert_no_lints(
             "The version update is also too slow.",
             RedundantAdditiveAdverbs::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_also_as_well_as() {
-        assert_lint_count(
+        assert_no_lints(
             "Believe there are stable packages in the readme also as well as a link to an old version of forge in the ...",
             RedundantAdditiveAdverbs::default(),
-            0,
         );
     }
 

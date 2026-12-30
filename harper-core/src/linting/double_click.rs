@@ -89,7 +89,7 @@ impl ExprLinter for DoubleClick {
 #[cfg(test)]
 mod tests {
     use super::DoubleClick;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_basic_command() {
@@ -174,15 +174,14 @@ mod tests {
 
     #[test]
     fn allows_hyphenated_form() {
-        assert_lint_count("Double-click the icon.", DoubleClick::default(), 0);
+        assert_no_lints("Double-click the icon.", DoubleClick::default());
     }
 
     #[test]
     fn ignores_other_double_words() {
-        assert_lint_count(
+        assert_no_lints(
             "She said the double rainbow was beautiful.",
             DoubleClick::default(),
-            0,
         );
     }
 }

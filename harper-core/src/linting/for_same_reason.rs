@@ -72,7 +72,7 @@ impl ExprLinter for ForSameReason {
             span,
             lint_kind: LintKind::Grammar,
             suggestions: vec![sugg],
-            message: format!("In this context, {msg}.").to_owned(),
+            message: format!("In this context, {msg}."),
             ..Default::default()
         })
     }

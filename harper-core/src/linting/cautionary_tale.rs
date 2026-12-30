@@ -53,7 +53,7 @@ impl ExprLinter for CautionaryTale {
 #[cfg(test)]
 mod tests {
     use super::CautionaryTale;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn catches_cautionary_tail() {
@@ -102,33 +102,27 @@ mod tests {
 
     #[test]
     fn allows_actual_tail() {
-        assert_lint_count(
+        assert_no_lints(
             "The dog wagged its tail happily.",
             CautionaryTale::default(),
-            0,
         );
     }
 
     #[test]
     fn allows_different_adjective_with_tail() {
-        assert_lint_count("The cat has a long tail.", CautionaryTale::default(), 0);
+        assert_no_lints("The cat has a long tail.", CautionaryTale::default());
     }
 
     #[test]
     fn allows_correct_tale() {
-        assert_lint_count(
-            "It serves as a cautionary tale.",
-            CautionaryTale::default(),
-            0,
-        );
+        assert_no_lints("It serves as a cautionary tale.", CautionaryTale::default());
     }
 
     #[test]
     fn allows_inspirational_tale() {
-        assert_lint_count(
+        assert_no_lints(
             "Her story is an inspirational tale.",
             CautionaryTale::default(),
-            0,
         );
     }
 
@@ -152,10 +146,9 @@ mod tests {
 
     #[test]
     fn allows_tail_in_different_context() {
-        assert_lint_count(
+        assert_no_lints(
             "The inspirational speaker told the tale of a dog's tail.",
             CautionaryTale::default(),
-            0,
         );
     }
 

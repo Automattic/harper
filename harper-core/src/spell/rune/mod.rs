@@ -112,6 +112,7 @@ mod tests {
         );
     }
 
+    #[test]
     fn correctly_expands_test_files_with_full_line_comments() {
         assert_expansion_results(
             TEST_WORD_LIST_WITH_FULL_LINE_COMMENTS,
