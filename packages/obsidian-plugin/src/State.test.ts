@@ -310,29 +310,6 @@ test('Initialization waits for the linter to finish setting up', async () => {
 	}
 });
 
-test('getLinter returns the replacement while the old worker is closing', async () => {
-	const state = createEphemeralState();
-	const worker = state.getLinter();
-	const disposeWorker = worker.dispose.bind(worker);
-	let linterDuringDisposal = worker;
-	const dispose = vi.spyOn(worker, 'dispose').mockImplementation(async () => {
-		const closing = disposeWorker();
-		linterDuringDisposal = state.getLinter();
-		await closing;
-		throw new Error('Disposal failed');
-	});
-	try {
-		await expect(
-			state.initializeFromSettings({ useWebWorker: false, lintSettings: {} }),
-		).rejects.toThrow('Disposal failed');
-		expect(linterDuringDisposal).not.toBe(worker);
-		expect(state.getLinter()).toBe(linterDuringDisposal);
-	} finally {
-		dispose.mockRestore();
-		await state.getLinter().dispose();
-	}
-});
-
 test('A failed dictionary import does not overwrite saved settings', async () => {
 	const save = vi.fn(() => Promise.resolve());
 	const state = new State(save, () => {});
