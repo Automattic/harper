@@ -13,7 +13,7 @@ import {
 import logoSvg from '../logo.svg?raw';
 import logoSvgDisabled from '../logo-disabled.svg?raw';
 import { ConfirmModal } from './ConfirmModal';
-import { HarperSettingTab } from './HarperSettingTab';
+import { HarperSettingTab, reportSaveError } from './HarperSettingTab';
 import {
 	addWordToDictionaryFromVisibleTooltip,
 	applySuggestionFromVisibleTooltip,
@@ -112,7 +112,7 @@ export default class HarperPlugin extends Plugin {
 			return;
 		}
 
-		await this.state.initializeFromSettings(data, save);
+		await this.state.initializeFromSettings(data, false);
 
 		if (!(data?.lintEnabled ?? true)) {
 			await this.state.disableEditorLinter(false);
@@ -120,12 +120,17 @@ export default class HarperPlugin extends Plugin {
 			await this.state.enableEditorLinter(false);
 		}
 
-		await this.settingsTab?.reload();
+		const settings = await this.state.getSettings();
+		await this.settingsTab?.reload(settings);
 		if (this.logo == null) {
 			this.setupStatusBar();
 			this.setupCommands();
 		}
-		this.updateStatusBar(data?.dialect ?? Dialect.American);
+		this.updateStatusBar(settings.dialect ?? Dialect.American);
+
+		if (save) {
+			await this.saveData(settings).catch(reportSaveError);
+		}
 	}
 
 	private getDialectStatus(dialectNum: Dialect): string {
