@@ -164,45 +164,42 @@ mod tests {
 
     #[test]
     fn detects_euler_as_vowel() {
-        assert_lint_count("This is an Euler brick.", AnA::new(Dialect::American), 0);
-        assert_lint_count(
+        assert_no_lints("This is an Euler brick.", AnA::new(Dialect::American));
+        assert_no_lints(
             "The graph has an Eulerian tour.",
             AnA::new(Dialect::American),
-            0,
         );
     }
 
     #[test]
     fn capitalized_fourier() {
-        assert_lint_count(
+        assert_no_lints(
             "Then, perform a Fourier transform.",
             AnA::new(Dialect::American),
-            0,
         );
     }
 
     #[test]
     fn once_over() {
-        assert_lint_count("give this a once-over.", AnA::new(Dialect::American), 0);
+        assert_no_lints("give this a once-over.", AnA::new(Dialect::American));
     }
 
     #[test]
     fn issue_196() {
-        assert_lint_count(
+        assert_no_lints(
             "This is formatted as an `ext4` file system.",
             AnA::new(Dialect::American),
-            0,
         );
     }
 
     #[test]
     fn allows_lowercase_vowels() {
-        assert_lint_count("not an error", AnA::new(Dialect::American), 0);
+        assert_no_lints("not an error", AnA::new(Dialect::American));
     }
 
     #[test]
     fn allows_lowercase_consonants() {
-        assert_lint_count("not a crash", AnA::new(Dialect::American), 0);
+        assert_no_lints("not a crash", AnA::new(Dialect::American));
     }
 
     #[test]
@@ -217,12 +214,12 @@ mod tests {
 
     #[test]
     fn allows_uppercase_vowels() {
-        assert_lint_count("not an Error", AnA::new(Dialect::American), 0);
+        assert_no_lints("not an Error", AnA::new(Dialect::American));
     }
 
     #[test]
     fn allows_uppercase_consonants() {
-        assert_lint_count("not a Crash", AnA::new(Dialect::American), 0);
+        assert_no_lints("not a Crash", AnA::new(Dialect::American));
     }
 
     #[test]
@@ -246,21 +243,17 @@ mod tests {
 
     #[test]
     fn allow_issue_751() {
-        assert_lint_count(
-            "He got a 52% approval rating.",
-            AnA::new(Dialect::American),
-            0,
-        );
+        assert_no_lints("He got a 52% approval rating.", AnA::new(Dialect::American));
     }
 
     #[test]
     fn allow_an_mp_and_an_mp3() {
-        assert_lint_count("an MP and an MP3?", AnA::new(Dialect::American), 0);
+        assert_no_lints("an MP and an MP3?", AnA::new(Dialect::American));
     }
 
     #[test]
     fn allow_an_lowercase_mp3() {
-        assert_lint_count("an mp3 file", AnA::new(Dialect::American), 0);
+        assert_no_lints("an mp3 file", AnA::new(Dialect::American));
     }
 
     #[test]
@@ -276,27 +269,22 @@ mod tests {
     #[test]
     fn recognize_acronyms() {
         // a
-        assert_lint_count("using a MAC address", AnA::new(Dialect::American), 0);
-        assert_lint_count("a NASA spacecraft", AnA::new(Dialect::American), 0);
-        assert_lint_count("a NAT", AnA::new(Dialect::American), 0);
-        assert_lint_count("a REST API", AnA::new(Dialect::American), 0);
-        assert_lint_count("a LIBERO", AnA::new(Dialect::American), 0);
-        assert_lint_count("a README", AnA::new(Dialect::American), 0);
-        assert_lint_count("a LAN", AnA::new(Dialect::American), 0);
+        assert_no_lints("using a MAC address", AnA::new(Dialect::American));
+        assert_no_lints("a NASA spacecraft", AnA::new(Dialect::American));
+        assert_no_lints("a NAT", AnA::new(Dialect::American));
+        assert_no_lints("a REST API", AnA::new(Dialect::American));
+        assert_no_lints("a LIBERO", AnA::new(Dialect::American));
+        assert_no_lints("a README", AnA::new(Dialect::American));
+        assert_no_lints("a LAN", AnA::new(Dialect::American));
 
         // an
-        assert_lint_count("an RA message", AnA::new(Dialect::American), 0);
-        assert_lint_count("an SI unit", AnA::new(Dialect::American), 0);
-        assert_lint_count(
+        assert_no_lints("an RA message", AnA::new(Dialect::American));
+        assert_no_lints("an SI unit", AnA::new(Dialect::American));
+        assert_no_lints(
             "he is an MA of both Oxford and Cambridge",
             AnA::new(Dialect::American),
-            0,
         );
-        assert_lint_count(
-            "in an FA Cup 6th Round match",
-            AnA::new(Dialect::American),
-            0,
-        );
+        assert_no_lints("in an FA Cup 6th Round match", AnA::new(Dialect::American));
         assert_lint_count("a AM transmitter", AnA::new(Dialect::American), 1);
     }
 
@@ -304,99 +292,92 @@ mod tests {
     /// own is an ordinary word written for emphasis, not an initialism.
     #[test]
     fn reads_emphasis_caps_as_words() {
-        assert_lint_count("a FREE event", AnA::new(Dialect::American), 0);
-        assert_lint_count(
+        assert_no_lints("a FREE event", AnA::new(Dialect::American));
+        assert_no_lints(
             "James Bond deals with a SPECTRE agent",
             AnA::new(Dialect::American),
-            0,
         );
-        assert_lint_count(
-            "a FLASH based filing system",
-            AnA::new(Dialect::American),
-            0,
-        );
-        assert_lint_count("a SYN flood attack", AnA::new(Dialect::American), 0);
-        assert_lint_count("a STUN server", AnA::new(Dialect::American), 0);
+        assert_no_lints("a FLASH based filing system", AnA::new(Dialect::American));
+        assert_no_lints("a SYN flood attack", AnA::new(Dialect::American));
+        assert_no_lints("a STUN server", AnA::new(Dialect::American));
     }
 
     /// The same guard must not swallow initialisms whose entries do license an
     /// all-caps spelling, nor Roman numerals, which are numbers rather than words.
     #[test]
     fn keeps_initialisms_and_roman_numerals() {
-        assert_lint_count("an SSH tunnel", AnA::new(Dialect::American), 0);
-        assert_lint_count("an FTP server", AnA::new(Dialect::American), 0);
-        assert_lint_count("an FTPS connection", AnA::new(Dialect::American), 0);
-        assert_lint_count("an FPS multiplayer game", AnA::new(Dialect::American), 0);
-        assert_lint_count("an MPG figure", AnA::new(Dialect::American), 0);
-        assert_lint_count("an ML research project", AnA::new(Dialect::American), 0);
-        assert_lint_count("an XVI century painting", AnA::new(Dialect::American), 0);
+        assert_no_lints("an SSH tunnel", AnA::new(Dialect::American));
+        assert_no_lints("an FTP server", AnA::new(Dialect::American));
+        assert_no_lints("an FTPS connection", AnA::new(Dialect::American));
+        assert_no_lints("an FPS multiplayer game", AnA::new(Dialect::American));
+        assert_no_lints("an MPG figure", AnA::new(Dialect::American));
+        assert_no_lints("an ML research project", AnA::new(Dialect::American));
+        assert_no_lints("an XVI century painting", AnA::new(Dialect::American));
     }
 
     #[test]
     fn dont_misrecognize_as_acronym() {
-        assert_lint_count("a UPD connection", AnA::new(Dialect::American), 0);
-        assert_lint_count("a UPB device", AnA::new(Dialect::American), 0);
-        assert_lint_count("a UPS or power device", AnA::new(Dialect::American), 0);
-        assert_lint_count("a USB 2.0 port", AnA::new(Dialect::American), 0);
-        assert_lint_count("an HEVC HLS stream", AnA::new(Dialect::American), 0);
+        assert_no_lints("a UPD connection", AnA::new(Dialect::American));
+        assert_no_lints("a UPB device", AnA::new(Dialect::American));
+        assert_no_lints("a UPS or power device", AnA::new(Dialect::American));
+        assert_no_lints("a USB 2.0 port", AnA::new(Dialect::American));
+        assert_no_lints("an HEVC HLS stream", AnA::new(Dialect::American));
     }
 
     #[test]
     fn a_udev() {
-        assert_lint_count("a udev rule", AnA::new(Dialect::American), 0);
+        assert_no_lints("a udev rule", AnA::new(Dialect::American));
     }
 
     #[test]
     fn an_mdns() {
-        assert_lint_count("an mDNS tool", AnA::new(Dialect::American), 0);
+        assert_no_lints("an mDNS tool", AnA::new(Dialect::American));
     }
 
     #[test]
     fn an_rflink() {
-        assert_lint_count("an RFLink device", AnA::new(Dialect::American), 0);
+        assert_no_lints("an RFLink device", AnA::new(Dialect::American));
     }
 
     #[test]
     fn an_ffmpeg() {
-        assert_lint_count(
+        assert_no_lints(
             "an FFmpeg-compatible input file",
             AnA::new(Dialect::American),
-            0,
         );
     }
 
     #[test]
     fn a_honey() {
-        assert_lint_count("a Honeywell alarm panel", AnA::new(Dialect::American), 0);
+        assert_no_lints("a Honeywell alarm panel", AnA::new(Dialect::American));
     }
 
     #[test]
     fn an_onedrive() {
-        assert_lint_count("a OneDrive folder", AnA::new(Dialect::American), 0);
+        assert_no_lints("a OneDrive folder", AnA::new(Dialect::American));
     }
 
     #[test]
     fn a_ubiquiti() {
-        assert_lint_count(
+        assert_no_lints(
             "a Ubiquiti UniFi Network application",
             AnA::new(Dialect::American),
-            0,
         );
     }
 
     #[test]
     fn an_honest() {
-        assert_lint_count("an honest mistake", AnA::new(Dialect::American), 0);
+        assert_no_lints("an honest mistake", AnA::new(Dialect::American));
     }
 
     #[test]
     fn dont_flag_an_herb_for_american() {
-        assert_lint_count("an herb", AnA::new(Dialect::American), 0);
+        assert_no_lints("an herb", AnA::new(Dialect::American));
     }
 
     #[test]
     fn dont_flag_a_herb_for_british() {
-        assert_lint_count("a herb", AnA::new(Dialect::British), 0);
+        assert_no_lints("a herb", AnA::new(Dialect::British));
     }
 
     #[test]
@@ -411,31 +392,29 @@ mod tests {
 
     #[test]
     fn dont_flag_a_sql() {
-        assert_lint_count("a SQL query", AnA::new(Dialect::American), 0);
+        assert_no_lints("a SQL query", AnA::new(Dialect::American));
     }
 
     #[test]
     fn dont_flag_an_sql() {
-        assert_lint_count("an SQL query", AnA::new(Dialect::Australian), 0);
+        assert_no_lints("an SQL query", AnA::new(Dialect::Australian));
     }
 
     #[test]
     fn allow_an_and_a_for_led_2550() {
-        assert_lint_count("an LED", AnA::new(Dialect::American), 0);
-        assert_lint_count("a LED", AnA::new(Dialect::American), 0);
+        assert_no_lints("an LED", AnA::new(Dialect::American));
+        assert_no_lints("a LED", AnA::new(Dialect::American));
     }
 
     #[test]
     fn allow_a_and_an_for_url() {
-        assert_lint_count(
+        assert_no_lints(
             "I pronounce URL as 'yoo-are-ell' so for me it's 'a URL'",
             AnA::new(Dialect::American),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "But some people pronounce it like 'earl' so for them it's 'an URL'",
             AnA::new(Dialect::American),
-            0,
         );
     }
 

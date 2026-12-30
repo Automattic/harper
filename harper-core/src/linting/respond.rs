@@ -84,7 +84,7 @@ impl ExprLinter for Respond {
 #[cfg(test)]
 mod tests {
     use super::Respond;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fixes_will_response() {
@@ -161,7 +161,7 @@ mod tests {
 
     #[test]
     fn does_not_flag_question_subject() {
-        assert_lint_count("Should response times be logged?", Respond::default(), 0);
+        assert_no_lints("Should response times be logged?", Respond::default());
     }
 
     #[test]

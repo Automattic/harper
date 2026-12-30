@@ -49,7 +49,7 @@ impl ExprLinter for Theres {
 #[cfg(test)]
 mod tests {
     use super::Theres;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_lowercase_before_the() {
@@ -116,16 +116,16 @@ mod tests {
 
     #[test]
     fn allows_possessive_pronoun_form() {
-        assert_lint_count("Theirs is the final draft.", Theres::default(), 0);
+        assert_no_lints("Theirs is the final draft.", Theres::default());
     }
 
     #[test]
     fn ignores_without_determiner_afterward() {
-        assert_lint_count("I think their's better already.", Theres::default(), 0);
+        assert_no_lints("I think their's better already.", Theres::default());
     }
 
     #[test]
     fn ignores_correct_contraction() {
-        assert_lint_count("There's a bright sign ahead.", Theres::default(), 0);
+        assert_no_lints("There's a bright sign ahead.", Theres::default());
     }
 }

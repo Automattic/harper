@@ -201,7 +201,7 @@ mod tests {
     #[test]
     fn fix_these_sorts_of_thing() {
         assert_suggestion_result(
-            "What I would like to understand is what the syntactic structure is for these sorts of things.",
+            "What I would like to understand is what the syntactic structure is for these sorts of thing.",
             ThisTypeOfThing::default(),
             "What I would like to understand is what the syntactic structure is for these sorts of things.",
         );

@@ -330,7 +330,7 @@ impl TokenKind {
         )
     }
 
-    pub(crate) fn is_chunk_terminator(&self) -> bool {
+    pub fn is_chunk_terminator(&self) -> bool {
         if self.is_sentence_terminator() {
             return true;
         }

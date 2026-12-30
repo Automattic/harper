@@ -80,7 +80,7 @@ impl ExprLinter for ItIs {
 #[cfg(test)]
 mod tests {
     use super::ItIs;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn flags_simple_case() {
@@ -102,27 +102,23 @@ mod tests {
 
     #[test]
     fn does_not_flag_exception_own() {
-        assert_lint_count("Its own design is unique.", ItIs::default(), 0);
+        assert_no_lints("Its own design is unique.", ItIs::default());
     }
 
     #[test]
     fn does_not_flag_exception_team() {
-        assert_lint_count("Its team lead is excellent.", ItIs::default(), 0);
+        assert_no_lints("Its team lead is excellent.", ItIs::default());
     }
 
     #[test]
     #[ignore = "This case fails, but I think that's acceptable"]
     fn does_not_flag_non_adjective() {
-        assert_lint_count(
-            "The cat chased its tail around the room.",
-            ItIs::default(),
-            0,
-        );
+        assert_no_lints("The cat chased its tail around the room.", ItIs::default());
     }
 
     #[test]
     fn does_not_flag_already_correct() {
-        assert_lint_count("It's important to note.", ItIs::default(), 0);
+        assert_no_lints("It's important to note.", ItIs::default());
     }
 
     #[test]
@@ -209,7 +205,7 @@ mod tests {
     // Negative guard: correct possessive use
     #[test]
     fn does_not_flag_its_team_lead() {
-        assert_lint_count("Its team lead is excellent.", ItIs::default(), 0);
+        assert_no_lints("Its team lead is excellent.", ItIs::default());
     }
 
     // Imagined edge cases based on real usage:

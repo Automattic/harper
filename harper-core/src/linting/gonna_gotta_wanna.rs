@@ -240,8 +240,8 @@ mod tests {
         )
     }
 
-    #[test]
     // it works well enough for me and gotta to get back working on other stuff
+    #[test]
     fn fix_gotta_to() {
         // "gotta" already means "got to", so adding "to" is redundant
         assert_good_and_bad_suggestions(

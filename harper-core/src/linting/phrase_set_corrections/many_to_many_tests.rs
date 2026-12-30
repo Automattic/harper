@@ -1,10 +1,7 @@
 use crate::linting::{
     LintGroup,
     pooled_linter::for_tests::create_test_pool,
-    tests::{
-        assert_good_and_bad_suggestions, assert_lint_count, assert_no_lints,
-        assert_suggestion_result,
-    },
+    tests::{assert_good_and_bad_suggestions, assert_no_lints, assert_suggestion_result},
 };
 
 use super::lint_group;
@@ -995,6 +992,7 @@ fn corrects_level_of_details_singular_contrived() {
     );
 }
 
+#[test]
 fn corrects_levels_of_details_plural_contrived() {
     assert_suggestion_result(
         "The game uses several level of details to save memory.",
@@ -1582,11 +1580,10 @@ fn detect_rised_the_question() {
 
 #[test]
 #[ignore = "Not actually an error after when it's 'there arose'"]
-fn dont_fag_there_arose_the_question() {
-    assert_suggestion_result(
+fn dont_flag_there_arose_the_question() {
+    assert_no_lints(
         "Hello, while I have been using modals manager there arose the question related to customizing of modal header.",
         test_linter(),
-        "Hello, while I have been using modals manager there arose the question related to customizing of modal header.",
     );
 }
 
@@ -2155,10 +2152,9 @@ fn dont_flag_getting_worst() {
     // Here "getting" probably belongs to "I am getting" rather than "getting worst".
     // Which would not be an error but "I am getting the worst accuracy" would be better.
     // TODO: Maybe a noun following "getting" is enough context?
-    assert_lint_count(
+    assert_no_lints(
         "I am getting worst accuracy on the same dataste and 3 different models.",
         test_linter(),
-        0,
     );
 }
 
@@ -2394,10 +2390,9 @@ fn detect_makes_them_worst_atomic() {
 #[test]
 #[ignore = "This false positive is not handled yet"]
 fn dont_flag_makes_them_worst_case() {
-    assert_lint_count(
+    assert_no_lints(
         "Note 1: all hash tables has an Achilles heel that makes them worst case O(N)",
         test_linter(),
-        0,
     );
 }
 

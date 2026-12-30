@@ -34,7 +34,7 @@ impl Default for CallThem {
                 .t_aco("as")
                 .t_ws()
                 .then_pronoun()
-                .then_unless(post_exception.clone()),
+                .then_unless(post_exception),
             1..3,
         );
 

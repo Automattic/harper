@@ -26,3 +26,13 @@ await linter.setLintConfig({
     SameAs: null,
 });
 ```
+
+## Structured preferences
+
+`LintConfig` only carries switches. Some rules expose more than on or off, and describe those preferences with a `StructuredLintConfig` (also exported by `harper.js`). Its `settings` array holds tagged entries:
+
+- `Bool`: one switch, with a `name`, its `state`, and an optional display `label`.
+- `OneOfMany`: one choice among `names`, with `name` holding the selected option and optional `labels` for display.
+- `Group`: a labelled and described `child` config that groups related settings.
+
+A UI can render each entry by its tag, showing `name` as the selected option for `OneOfMany`. For example, a rule with a `OneOfMany` entry named `OxfordComma` lists `OxfordComma` and `NoOxfordComma` among its `names`.

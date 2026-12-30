@@ -63,7 +63,7 @@ impl ExprLinter for SomethingIs {
 #[cfg(test)]
 mod tests {
     use super::SomethingIs;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fixes_somethings_going() {
@@ -135,10 +135,9 @@ mod tests {
 
     #[test]
     fn no_lint_when_plural_noun() {
-        assert_lint_count(
+        assert_no_lints(
             "Somethings in the attic kept us awake.",
             SomethingIs::default(),
-            0,
         );
     }
 
