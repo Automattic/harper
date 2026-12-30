@@ -88,35 +88,41 @@ export default class State {
 		}
 
 		const oldSettings = await this.getSettings();
-		let oldLinter: Linter | undefined;
+
 		if (
 			settings.useWebWorker !== oldSettings.useWebWorker ||
 			settings.dialect !== oldSettings.dialect
 		) {
-			const options = { binary: slimBinaryInlined, dialect: settings.dialect };
-			const candidate = settings.useWebWorker
-				? new WorkerLinter(options)
-				: new LocalLinter(options);
-			try {
-				await configureLinter(candidate, settings);
-			} catch (error) {
-				await candidate.dispose();
-				throw error;
+			const oldLinter = this.harper;
+			if (settings.useWebWorker) {
+				this.harper = new WorkerLinter({ binary: slimBinaryInlined, dialect: settings.dialect });
+			} else {
+				this.harper = new LocalLinter({ binary: slimBinaryInlined, dialect: settings.dialect });
 			}
-			oldLinter = this.harper;
-			this.harper = candidate;
+			await oldLinter.dispose();
 		} else {
 			await this.harper.clearIgnoredLints();
-			await configureLinter(this.harper, settings);
 		}
+
+		if (settings.ignoredLints !== undefined) {
+			await this.harper.importIgnoredLints(settings.ignoredLints);
+		}
+
+		if (settings.userDictionary != null) {
+			await this.harper.clearWords();
+			if (settings.userDictionary.length > 0) {
+				await this.harper.importWords(settings.userDictionary);
+			}
+		}
+
+		await this.harper.setLintConfig(settings.lintSettings);
+		await this.harper.setup();
 
 		this.delay = settings.delay ?? DEFAULT_DELAY;
 		this.ignoredGlobs = settings.ignoredGlobs;
 		this.lintEnabled = settings.lintEnabled;
 		this.regexMask = settings.regexMask;
 		this.useWebStyleLints = settings.useWebStyleLints ?? false;
-
-		if (oldLinter) await oldLinter.dispose();
 
 		// Reinitialize it.
 		if (this.hasEditorLinter()) {
@@ -391,22 +397,6 @@ export default class State {
 	public getLinter(): Linter {
 		return this.harper;
 	}
-}
-
-async function configureLinter(harper: Linter, settings: Settings) {
-	if (settings.ignoredLints !== undefined) {
-		await harper.importIgnoredLints(settings.ignoredLints);
-	}
-
-	if (settings.userDictionary != null) {
-		await harper.clearWords();
-		if (settings.userDictionary.length > 0) {
-			await harper.importWords(settings.userDictionary);
-		}
-	}
-
-	await harper.setLintConfig(settings.lintSettings);
-	await harper.setup();
 }
 
 function suggestionToLabel(sug: Suggestion): string {

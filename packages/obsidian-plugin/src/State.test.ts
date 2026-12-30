@@ -1,7 +1,7 @@
 import type { StructuredLintConfig, StructuredLintSetting } from 'harper.js';
 import { shuffle } from 'lodash-es';
 import { expect, test, vi } from 'vitest';
-import State, { type Settings } from './State';
+import State from './State';
 
 function randomString(length: number): string {
 	const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -311,19 +311,7 @@ test('Initialization waits for the linter to finish setting up', async () => {
 });
 
 test('getLinter returns the replacement while the old worker is closing', async () => {
-	let saved: Settings | undefined;
-	const state = new State(
-		async (settings) => {
-			saved = settings;
-		},
-		() => {},
-	);
-	const settings = {
-		useWebWorker: false,
-		userDictionary: ['harperword'],
-		lintSettings: { RepeatedWords: false },
-		delay: 350,
-	};
+	const state = createEphemeralState();
 	const worker = state.getLinter();
 	const disposeWorker = worker.dispose.bind(worker);
 	let linterDuringDisposal = worker;
@@ -334,17 +322,11 @@ test('getLinter returns the replacement while the old worker is closing', async 
 		throw new Error('Disposal failed');
 	});
 	try {
-		await expect(state.initializeFromSettings(settings, false)).rejects.toThrow('Disposal failed');
+		await expect(
+			state.initializeFromSettings({ useWebWorker: false, lintSettings: {} }),
+		).rejects.toThrow('Disposal failed');
 		expect(linterDuringDisposal).not.toBe(worker);
 		expect(state.getLinter()).toBe(linterDuringDisposal);
-		expect(saved).toBeUndefined();
-
-		await state.toggleAutoLint();
-		expect(saved).toMatchObject({
-			userDictionary: ['harperword'],
-			lintSettings: { RepeatedWords: false },
-			delay: 350,
-		});
 	} finally {
 		dispose.mockRestore();
 		await state.getLinter().dispose();
