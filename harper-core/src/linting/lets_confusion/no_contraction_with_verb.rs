@@ -96,7 +96,7 @@ impl ExprLinter for NoContractionWithVerb {
 #[cfg(test)]
 mod tests {
     use super::NoContractionWithVerb;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     // Correct unambiguous verb
 
@@ -113,42 +113,38 @@ mod tests {
 
     #[test]
     fn dont_flag_let_chance() {
-        assert_lint_count("Let chance decide", NoContractionWithVerb::default(), 0);
+        assert_no_lints("Let chance decide", NoContractionWithVerb::default());
     }
 
     #[test]
     fn dont_flag_let_time() {
-        assert_lint_count(
+        assert_no_lints(
             "Let time granularity be parametrized",
             NoContractionWithVerb::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_lets_staff() {
-        assert_lint_count(
+        assert_no_lints(
             "A plugin that backs up player's inventories and lets staff restore them or export it as a shulker.",
             NoContractionWithVerb::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_lets_time() {
-        assert_lint_count(
+        assert_no_lints(
             "This is very different than demo recording, which just simulates a network level connection and lets time move at its own rate.",
             NoContractionWithVerb::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_lets_play() {
-        assert_lint_count(
+        assert_no_lints(
             "Sometimes the umpire lets play continue",
             NoContractionWithVerb::default(),
-            0,
         );
     }
 
@@ -156,21 +152,16 @@ mod tests {
 
     #[test]
     fn dont_flag_let_sleeping() {
-        assert_lint_count(
-            "Let sleeping logs lie.",
-            NoContractionWithVerb::default(),
-            0,
-        );
+        assert_no_lints("Let sleeping logs lie.", NoContractionWithVerb::default());
     }
 
     // False positives where verb is also an adjective
 
     #[test]
     fn dont_flag_let_processed() {
-        assert_lint_count(
+        assert_no_lints(
             "Let processed response be a new structure analogous to server auction response.",
             NoContractionWithVerb::default(),
-            0,
         );
     }
 
@@ -200,15 +191,14 @@ mod tests {
 
     #[test]
     fn dont_flag_let_us() {
-        assert_lint_count("Let us do this.", NoContractionWithVerb::default(), 0);
+        assert_no_lints("Let us do this.", NoContractionWithVerb::default());
     }
 
     #[test]
     fn dont_flag_let_go_1202() {
-        assert_lint_count(
+        assert_no_lints(
             "... until you hit your opponent, then let go and quickly retap",
             NoContractionWithVerb::default(),
-            0,
         );
     }
 
@@ -216,10 +206,9 @@ mod tests {
 
     #[test]
     fn dont_flag_let_in_and() {
-        assert_lint_count(
+        assert_no_lints(
             "Japanese is good enough to be let in and.",
             NoContractionWithVerb::default(),
-            0,
         );
     }
 }

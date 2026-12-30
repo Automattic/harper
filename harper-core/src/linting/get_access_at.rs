@@ -95,7 +95,7 @@ impl ExprLinter for GetAccessAt {
 #[cfg(test)]
 mod tests {
     use super::GetAccessAt;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn test_get_access_at_cpu() {
@@ -128,37 +128,33 @@ mod tests {
 
     #[test]
     fn ignore_access_at_all() {
-        assert_lint_count(
+        assert_no_lints(
             "I didn't manage to get access at all.",
             GetAccessAt::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_access_at_least() {
-        assert_lint_count(
+        assert_no_lints(
             "Is it possible to get access at least to the file content?",
             GetAccessAt::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_access_at_this_time() {
-        assert_lint_count(
+        assert_no_lints(
             "The quickest method to get access at this time is to submit a form.",
             GetAccessAt::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_access_at_url() {
-        assert_lint_count(
+        assert_no_lints(
             "Get access at https://example.com/login",
             GetAccessAt::default(),
-            0,
         );
     }
 }

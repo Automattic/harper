@@ -66,7 +66,7 @@ impl ExprLinter for PossessiveYour {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::PossessiveYour;
 
@@ -82,19 +82,17 @@ mod tests {
 
     #[test]
     fn allow_intro_page() {
-        assert_lint_count(
+        assert_no_lints(
             "You can try out an editor that uses Harper under-the-hood here.",
             PossessiveYour::default(),
-            0,
         );
     }
 
     #[test]
     fn allow_you_guys() {
-        assert_lint_count(
+        assert_no_lints(
             "I mean I'm pretty sure you guys can't do anything with this stuff.",
             PossessiveYour::default(),
-            0,
         );
     }
 
@@ -128,10 +126,9 @@ mod tests {
 
     #[test]
     fn dont_flag_just_showing_you() {
-        assert_lint_count(
+        assert_no_lints(
             "I'm just showing you what's available and how to use it.",
             PossessiveYour::default(),
-            0,
         );
     }
 
@@ -145,19 +142,17 @@ mod tests {
 
     #[test]
     fn dont_flag_1919_brought_you() {
-        assert_lint_count(
+        assert_no_lints(
             "team who also brought you [BloodHound Enterprise](http://specterops.io/bloodhound-verview/).",
             PossessiveYour::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_1919_teaches_you() {
-        assert_lint_count(
+        assert_no_lints(
             "Teaches you PyTorch and many machine learning concepts in a hands-on, code-first way.",
             PossessiveYour::default(),
-            0,
         );
     }
 }

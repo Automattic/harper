@@ -5,7 +5,7 @@ use std::{
 };
 
 #[derive(Default)]
-pub(crate) struct DebounceState {
+pub struct DebounceState {
     last_observed_text: Option<String>,
     last_text_change: Option<Instant>,
     last_linted_text: Option<String>,
@@ -13,7 +13,7 @@ pub(crate) struct DebounceState {
 }
 
 impl DebounceState {
-    pub(crate) fn status(&mut self, text: &str, debounce_ms: u64) -> DebounceStatus {
+    pub fn status(&mut self, text: &str, debounce_ms: u64) -> DebounceStatus {
         if debounce_ms == 0 {
             return DebounceStatus::Ready;
         }
@@ -46,7 +46,7 @@ impl DebounceState {
         DebounceStatus::Ready
     }
 
-    pub(crate) fn store_lints(
+    pub fn store_lints(
         &mut self,
         text: &str,
         debounce_ms: u64,
@@ -61,7 +61,7 @@ impl DebounceState {
     }
 }
 
-pub(crate) enum DebounceStatus {
+pub enum DebounceStatus {
     Ready,
     Cached(BTreeMap<String, Vec<Lint>>),
 }

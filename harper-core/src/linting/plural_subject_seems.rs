@@ -86,7 +86,7 @@ impl ExprLinter for PluralSubjectSeems {
 #[cfg(test)]
 mod tests {
     use super::PluralSubjectSeems;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_reported_example() {
@@ -117,27 +117,23 @@ mod tests {
 
     #[test]
     fn allows_singular_subject() {
-        assert_lint_count("The page seems ready.", PluralSubjectSeems::default(), 0);
+        assert_no_lints("The page seems ready.", PluralSubjectSeems::default());
     }
 
     #[test]
     fn allows_plural_subject_with_plural_verb() {
-        assert_lint_count("The pages seem ready.", PluralSubjectSeems::default(), 0);
+        assert_no_lints("The pages seem ready.", PluralSubjectSeems::default());
     }
 
     #[test]
     fn allows_singular_pronoun_subject() {
-        assert_lint_count("It seems ready.", PluralSubjectSeems::default(), 0);
+        assert_no_lints("It seems ready.", PluralSubjectSeems::default());
     }
 
     #[test]
     fn allows_invariant_nouns() {
-        assert_lint_count("The news seems good.", PluralSubjectSeems::default(), 0);
-        assert_lint_count("The series seems good.", PluralSubjectSeems::default(), 0);
-        assert_lint_count(
-            "The species seems stable.",
-            PluralSubjectSeems::default(),
-            0,
-        );
+        assert_no_lints("The news seems good.", PluralSubjectSeems::default());
+        assert_no_lints("The series seems good.", PluralSubjectSeems::default());
+        assert_no_lints("The species seems stable.", PluralSubjectSeems::default());
     }
 }

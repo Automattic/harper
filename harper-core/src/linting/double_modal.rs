@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn allows_single_modal() {
-        assert_lint_count("She must leave early.", DoubleModal::default(), 0);
+        assert_no_lints("She must leave early.", DoubleModal::default());
     }
 
     #[test]

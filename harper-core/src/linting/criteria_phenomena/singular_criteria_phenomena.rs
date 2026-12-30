@@ -75,7 +75,7 @@ impl Default for SingularCriteriaPhenomena {
 #[cfg(test)]
 mod tests {
     use super::SingularCriteriaPhenomena;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn can_detect_incorrect_criteria() {
@@ -97,19 +97,17 @@ mod tests {
 
     #[test]
     fn allows_correct_criteria() {
-        assert_lint_count(
+        assert_no_lints(
             "...She disagrees with those criteria.",
             SingularCriteriaPhenomena::default(),
-            0,
         )
     }
 
     #[test]
     fn allows_correct_phenomena() {
-        assert_lint_count(
+        assert_no_lints(
             "...Many phenomena were on display.",
             SingularCriteriaPhenomena::default(),
-            0,
         )
     }
 }

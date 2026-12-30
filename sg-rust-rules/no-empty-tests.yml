@@ -1,0 +1,37 @@
+id: no-empty-tests
+language: Rust
+utils:
+  attribute:
+    any:
+      - kind: attribute_item
+      - has:
+          kind: outer_doc_comment_marker
+  item-boundary:
+    not:
+      any:
+        - kind: attribute_item
+        - kind: line_comment
+        - kind: block_comment
+rule:
+  kind: function_item
+  has:
+    field: body
+    pattern: '{}'
+  follows:
+    kind: attribute_item
+    regex: '^#\[\s*(tokio::)?test\s*(\]|\()'
+    stopBy:
+      matches: item-boundary
+fix:
+  template: ''
+  expandStart:
+    matches: attribute
+    not:
+      follows:
+        matches: attribute
+        stopBy:
+          matches: item-boundary
+    stopBy:
+      matches: item-boundary
+message: Remove the empty test or implement its expected behavior.
+severity: error

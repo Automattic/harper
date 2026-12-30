@@ -138,11 +138,12 @@ mod tests {
         );
     }
 
+    #[test]
     fn fix_unhealthy_range() {
         assert_suggestion_result(
             "a score of 50 and below is very unhealthy,50 to 59 is unhealthy, to 69 is barely unhealthy",
             BarelyUn::new(FstDictionary::curated()),
-            "a score of 50 and below is very healthy,50 to 59 is healthy, to 69 is barely healthy",
+            "a score of 50 and below is very unhealthy,50 to 59 is unhealthy, to 69 is barely healthy",
         );
     }
 

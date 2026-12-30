@@ -259,7 +259,7 @@ mod tests {
         assert_suggestion_result(
             "The Oracle Linux OpenBLAS build isnt detected ootb, and it doesn't perform well compared to x86 for some reason.",
             lint_group(),
-            "The Oracle Linux OpenBLAS build isnt detected ootb, and it doesn't perform well compared to x86 for some reason.",
+            "The Oracle Linux OpenBLAS build isnt detected out of the box, and it doesn't perform well compared to x86 for some reason.",
         );
     }
 

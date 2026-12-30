@@ -326,14 +326,14 @@ export function maybeComputeGoogleDocsLintBoxes(
 				lint,
 				source: editor,
 				rule,
-				applySuggestion: async (suggestion: UnpackedSuggestion) => {
+				applySuggestion: (suggestion: UnpackedSuggestion) => {
 					const replacementSource = nativeSnapshot ?? source;
 					const replacementText = suggestionToReplacementText(
 						suggestion,
 						resolvedSpan,
 						replacementSource,
 					);
-					await replaceGoogleDocsValue(
+					return replaceGoogleDocsValue(
 						resolvedSpan,
 						replacementText,
 						replacementSource,
