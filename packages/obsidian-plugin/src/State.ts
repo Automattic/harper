@@ -116,8 +116,8 @@ export default class State {
 
 		// Reinitialize it.
 		if (this.hasEditorLinter()) {
-			this.disableEditorLinter(false);
-			this.enableEditorLinter(false);
+			await this.disableEditorLinter(false);
+			await this.enableEditorLinter(false);
 		}
 
 		if (save) {
@@ -361,23 +361,23 @@ export default class State {
 	}
 
 	/** Enables the editor linter by adding an extension to the editor extensions array. */
-	public enableEditorLinter(reinit = true) {
+	public async enableEditorLinter(reinit = true) {
 		if (!this.hasEditorLinter()) {
 			this.editorExtensions.push(this.constructEditorLinter());
 			this.lintEnabled = true;
 			this.onExtensionChange();
-			if (reinit) this.reinitialize();
+			if (reinit) await this.reinitialize();
 		}
 	}
 
 	/** Disables the editor linter by removing the extension from the editor extensions array. */
-	public disableEditorLinter(reinit = true) {
+	public async disableEditorLinter(reinit = true) {
 		while (this.hasEditorLinter()) {
 			this.editorExtensions.pop();
 		}
 		this.lintEnabled = false;
 		this.onExtensionChange();
-		if (reinit) this.reinitialize();
+		if (reinit) await this.reinitialize();
 	}
 
 	public hasEditorLinter(): boolean {
@@ -386,9 +386,9 @@ export default class State {
 
 	public toggleAutoLint() {
 		if (this.hasEditorLinter()) {
-			this.disableEditorLinter();
+			return this.disableEditorLinter();
 		} else {
-			this.enableEditorLinter();
+			return this.enableEditorLinter();
 		}
 	}
 

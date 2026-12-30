@@ -47,15 +47,15 @@ function collectStructuredRuleNames(config: StructuredLintConfig): string[] {
 	return out;
 }
 
-test('Toggling linting should change extension array.', () => {
+test('Toggling linting should change extension array.', async () => {
 	const state = createEphemeralState();
 
 	const editorExtensions = state.getCMEditorExtensions();
-	state.enableEditorLinter();
+	await state.enableEditorLinter();
 
 	expect(editorExtensions.length).toBe(1);
 
-	state.disableEditorLinter();
+	await state.disableEditorLinter();
 
 	expect(editorExtensions.length).toBe(0);
 });
@@ -289,4 +289,12 @@ test('Settings are only saved when asked to.', async () => {
 	expect(saves).toBe(0);
 	await state.initializeFromSettings(null);
 	expect(saves).toBe(1);
+});
+
+test('Toggling the editor linter reports a failed save to its caller', async () => {
+	const state = new State(
+		() => Promise.reject(new Error('Cannot write settings')),
+		() => {},
+	);
+	await expect(state.toggleAutoLint()).rejects.toThrow('Cannot write settings');
 });
