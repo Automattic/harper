@@ -43,6 +43,23 @@ fn removing_a_sentence_start_filler_preserves_the_initial_capital() {
 }
 
 #[test]
+fn removing_a_filler_before_an_opening_quote_keeps_the_initial_capital() {
+    let mut group = curated();
+    for (open, close) in [('“', '”'), ('"', '"')] {
+        let input = format!("Um {open}but it works,{close} she said.");
+        let document = Document::new_plain_english_curated(&input);
+        let lints = group.organized_lints(&document);
+        let lint = &lints["FillerWords"][0];
+        let mut output = document.get_source().to_vec();
+        lint.suggestions[0].apply(lint.span, &mut output);
+        assert_eq!(
+            output.iter().collect::<String>(),
+            format!("{open}But it works,{close} she said.")
+        );
+    }
+}
+
+#[test]
 fn a_quoted_heading_does_not_reverse_its_title_case_fix() {
     let mut group = curated();
     group.config.set_rule_enabled("UseTitleCase", false);
@@ -78,6 +95,11 @@ fn bulk_enabled_heading_rules_produce_one_consistent_correction() {
     let document = Document::new_markdown_default_curated("# tmux on the server");
     let lints = group.organized_lints(&document);
     assert!(!lints.contains_key("UseTitleCaseCapitalizingNames"));
+    assert!(
+        group
+            .config
+            .is_rule_enabled("UseTitleCaseCapitalizingNames")
+    );
     let [lint] = lints["UseTitleCase"].as_slice() else {
         panic!("expected one title-case diagnostic");
     };
@@ -87,4 +109,21 @@ fn bulk_enabled_heading_rules_produce_one_consistent_correction() {
     let mut output = document.get_source().to_vec();
     suggestion.apply(lint.span, &mut output);
     assert_eq!(output.iter().collect::<String>(), "# tmux on the Server");
+}
+
+#[test]
+fn enabled_title_case_variant_is_the_reported_rule_id() {
+    let mut group = curated();
+    group.set_all_rules_to(Some(false));
+    let variant = "UseTitleCaseCapitalizingNames";
+    group.config.set_rule_enabled(variant, true);
+    let document = Document::new_markdown_default_curated("# tmux on the Server");
+    let lints = group.organized_lints(&document);
+    assert!(group.iter_keys().any(|id| id == variant));
+    assert!(group.all_descriptions_html().contains_key(variant));
+    assert_eq!(lints[variant].len(), 1);
+    assert!(!lints.contains_key("UseTitleCase"));
+
+    group.config.set_rule_enabled(variant, false);
+    assert!(group.organized_lints(&document).is_empty());
 }

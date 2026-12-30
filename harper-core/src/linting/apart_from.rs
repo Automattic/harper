@@ -46,7 +46,7 @@ impl ExprLinter for ApartFrom {
 #[cfg(test)]
 mod tests {
     use super::ApartFrom;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_basic_typo() {
@@ -104,37 +104,33 @@ mod tests {
 
     #[test]
     fn allows_correct_phrase() {
-        assert_lint_count(
+        assert_no_lints(
             "Lebanon's freedoms set it apart from other Arab states.",
             ApartFrom::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_hyphenated() {
-        assert_lint_count(
+        assert_no_lints(
             "Their apart-form design wasn’t what we needed.",
             ApartFrom::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_split_by_comma() {
-        assert_lint_count(
+        assert_no_lints(
             "They stood apart, form lines when asked.",
             ApartFrom::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_unrelated_form_usage() {
-        assert_lint_count(
+        assert_no_lints(
             "The form was kept apart to dry after printing.",
             ApartFrom::default(),
-            0,
         );
     }
 }

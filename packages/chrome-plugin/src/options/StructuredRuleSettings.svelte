@@ -2,7 +2,6 @@
 import { Select } from 'components';
 import type { LintConfig, StructuredLintSetting } from 'harper.js';
 import { startCase } from 'lodash-es';
-import { getRuleSelectionsState, setRuleSelections } from './ruleSelections';
 
 type StructuredOneOfManySetting = Extract<
 	StructuredLintSetting,
@@ -17,7 +16,7 @@ type GroupRenderNode = {
 	description: string;
 	groupKey: string;
 	indent: number;
-	ruleSelections: string[][];
+	ruleNames: string[];
 	ruleCount: number;
 	state: 'default' | 'enable' | 'disable' | 'mixed';
 	expanded: boolean;
@@ -129,16 +128,62 @@ function settingVisible(setting: StructuredLintSetting, forceMatch = false): boo
 	return setting.Group.child.settings.some((child) => settingVisible(child, false));
 }
 
-function updateGroup(ruleSelections: string[][], value: string) {
+function collectRuleNames(settings: StructuredLintSetting[]): string[] {
+	const out: string[] = [];
+
+	for (const setting of settings) {
+		if ('Bool' in setting) {
+			out.push(setting.Bool.name);
+			continue;
+		}
+
+		if ('OneOfMany' in setting) {
+			out.push(...setting.OneOfMany.names);
+			continue;
+		}
+
+		out.push(...collectRuleNames(setting.Group.child.settings));
+	}
+
+	return out;
+}
+
+function groupKeyFor(label: string): string {
+	return [...groupPath, label].join(' / ');
+}
+
+function groupState(ruleNames: string[]): 'default' | 'enable' | 'disable' | 'mixed' {
+	const values = ruleNames.map((name) => lintConfig[name] ?? null);
+
+	if (values.every((value) => value === null)) {
+		return 'default';
+	}
+
+	if (values.every((value) => value === true)) {
+		return 'enable';
+	}
+
+	if (values.every((value) => value === false)) {
+		return 'disable';
+	}
+
+	return 'mixed';
+}
+
+function updateGroup(ruleNames: string[], value: string) {
 	const nextConfig: LintConfig = { ...lintConfig };
-	setRuleSelections(nextConfig, ruleSelections, configStringToValue(value));
+
+	for (const ruleName of ruleNames) {
+		nextConfig[ruleName] = configStringToValue(value);
+	}
+
 	handleLintConfigChange(nextConfig);
 }
 
 function oneOfManyValue(setting: StructuredOneOfManySetting): string {
 	const values = setting.names.map((name) => lintConfig[name] ?? null);
-	if (values.every((value) => value === false)) {
-		return 'disable';
+	if (values.every((value) => value === null)) {
+		return 'default';
 	}
 
 	return setting.names.find((name) => lintConfig[name] === true) ?? 'default';
@@ -159,13 +204,13 @@ function buildRenderNodes(
 	path: string[],
 	forceMatch: boolean,
 	currentIndent: number,
-): { nodes: RenderNode[]; ruleSelections: string[][] } {
+): { nodes: RenderNode[]; ruleNames: string[] } {
 	const out: RenderNode[] = [];
-	const ruleSelections: string[][] = [];
+	const ruleNames: string[] = [];
 
 	for (const setting of settings) {
 		if ('Bool' in setting) {
-			ruleSelections.push([setting.Bool.name]);
+			ruleNames.push(setting.Bool.name);
 
 			if (!matchesRule(setting.Bool.name, setting.Bool.label, forceMatch)) {
 				continue;
@@ -185,7 +230,7 @@ function buildRenderNodes(
 		}
 
 		if ('OneOfMany' in setting) {
-			ruleSelections.push(setting.OneOfMany.names);
+			ruleNames.push(...setting.OneOfMany.names);
 
 			if (!settingVisible(setting, forceMatch)) {
 				continue;
@@ -196,16 +241,14 @@ function buildRenderNodes(
 				setting.OneOfMany.labels?.join(' / ') ??
 				(setting.OneOfMany.name ? startCase(setting.OneOfMany.name) : 'Choose one');
 			const value = oneOfManyValue(setting.OneOfMany);
-			// Describe the chosen rule, or the first one when no variant is selected.
-			const describedRule =
-				value === 'default' || value === 'disable' ? setting.OneOfMany.names[0] : value;
+			// Describe the chosen rule, or the first one while the setting is on its default.
+			const describedRule = value === 'default' ? setting.OneOfMany.names[0] : value;
 			out.push({
 				kind: 'oneOfMany',
 				name,
 				title: `Choose an option for ${name}.`,
 				options: [
 					{ value: 'default', label: 'Default' },
-					{ value: 'disable', label: 'Off' },
 					...setting.OneOfMany.names.map((value, index) => ({
 						value,
 						label: setting.OneOfMany.labels?.[index] ?? value,
@@ -230,7 +273,7 @@ function buildRenderNodes(
 			forceMatch || groupMatches,
 			currentIndent + 1,
 		);
-		ruleSelections.push(...child.ruleSelections);
+		ruleNames.push(...child.ruleNames);
 
 		const visible = forceMatch || searchQueryLower === '' || groupMatches || child.nodes.length > 0;
 		if (!visible) {
@@ -243,9 +286,9 @@ function buildRenderNodes(
 			description: setting.Group.description,
 			groupKey,
 			indent: currentIndent,
-			ruleSelections: child.ruleSelections,
-			ruleCount: child.ruleSelections.flat().length,
-			state: getRuleSelectionsState(lintConfig, child.ruleSelections),
+			ruleNames: child.ruleNames,
+			ruleCount: child.ruleNames.length,
+			state: groupState(child.ruleNames),
 			expanded:
 				Boolean(expandedGroups[groupKey]) ||
 				(searchQueryLower !== '' && (groupMatches || child.nodes.length > 0)),
@@ -253,7 +296,7 @@ function buildRenderNodes(
 		});
 	}
 
-	return { nodes: out, ruleSelections };
+	return { nodes: out, ruleNames };
 }
 
 let renderedNodes: RenderNode[] = [];
@@ -342,7 +385,7 @@ const dividerClass = 'border-t border-gray-100 pt-3 dark:border-white/10!';
                         aria-label={`${node.label}: set all ${node.ruleCount} rules`}
                         value={node.state === 'mixed' ? 'default' : node.state}
                         class={selectClass}
-                        onchange={(event: Event) => updateGroup(node.ruleSelections, (event.target as HTMLSelectElement).value)}
+                        onchange={(event: Event) => updateGroup(node.ruleNames, (event.target as HTMLSelectElement).value)}
                     >
                         <option value="default">{node.state === 'mixed' ? 'Default (Mixed)' : 'Default'}</option>
                         <option value="enable">On</option>

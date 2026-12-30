@@ -1,7 +1,7 @@
 use std::{collections::BTreeMap, sync::Arc};
 
 use crate::{
-    Document,
+    Document, Punctuation, TokenKind,
     capitalization::{
         NameAtSentenceStart, SentenceStart, sentence_start_at, starts_heading,
         with_sentence_capital,
@@ -88,11 +88,22 @@ impl SentenceCapitalSuggestions {
         let source = document.get_source();
         let start = lint.span.end;
         let next = tokens.partition_point(|tok| tok.span.start < start);
-        let Some(word) = tokens[next..].iter().find(|tok| !tok.kind.is_space()) else {
+        let Some((_, word)) = tokens.iter().enumerate().skip(next).find(|(index, token)| {
+            !token.kind.is_space()
+                && !matches!(token.kind, TokenKind::Punctuation(Punctuation::OpenSingle))
+                && !token.kind.as_quote().is_some_and(|quote| {
+                    quote.twin_loc.is_some_and(|twin| twin > *index)
+                        || token.get_ch(source) == ['“']
+                })
+        }) else {
             return;
         };
         let gap = &source[start..word.span.start];
-        if !word.kind.is_word() || !gap.iter().all(|c| matches!(c, ' ' | '\t')) {
+        if !word.kind.is_word()
+            || !gap
+                .iter()
+                .all(|c| matches!(c, ' ' | '\t' | '"' | '“' | '‘'))
+        {
             return;
         }
         let Some(capitalized) = self.capitalize(word.get_ch(source), names) else {

@@ -1,5 +1,7 @@
 mod human_readable_structured_config;
 
+use std::{borrow::Cow, sync::OnceLock};
+
 use super::FlatConfig;
 use serde_json;
 
@@ -19,13 +21,46 @@ pub struct StructuredConfig {
 impl StructuredConfig {
     /// Build the curated structured config, including labels.
     pub fn curated() -> Self {
-        let human: HumanReadableStructuredConfig = serde_json::from_str(include_str!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/default_config.json"
-        )))
-        .unwrap();
+        Self::curated_ref().clone()
+    }
 
-        human.to_structured_config().unwrap()
+    pub fn curated_ref() -> &'static Self {
+        static CURATED: OnceLock<StructuredConfig> = OnceLock::new();
+        CURATED.get_or_init(|| {
+            let human: HumanReadableStructuredConfig = serde_json::from_str(include_str!(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/default_config.json"
+            )))
+            .unwrap();
+            human.to_structured_config().unwrap()
+        })
+    }
+
+    /// Keep the first enabled variant in catalog order without changing saved flags.
+    /// Callers that inherit defaults must fill them in before resolving choices.
+    pub fn resolve_choices<'a>(&self, config: &'a FlatConfig) -> Cow<'a, FlatConfig> {
+        let mut effective = Cow::Borrowed(config);
+        self.disable_conflicting_choices(&mut effective);
+        effective
+    }
+
+    fn disable_conflicting_choices(&self, config: &mut Cow<'_, FlatConfig>) {
+        for setting in &self.settings {
+            match setting {
+                Setting::OneOfMany { names, .. } => {
+                    if let Some(first) = names.iter().position(|name| config.is_rule_enabled(name))
+                    {
+                        for name in &names[first + 1..] {
+                            if config.is_rule_enabled(name) {
+                                config.to_mut().set_rule_enabled(name, false);
+                            }
+                        }
+                    }
+                }
+                Setting::Group { child, .. } => child.disable_conflicting_choices(config),
+                Setting::Bool { .. } => {}
+            }
+        }
     }
 
     /// Validate that the structure of the settings is valid.
@@ -316,7 +351,7 @@ mod tests {
 
         let runtime_rule_names =
             LintGroup::new_curated(MutableDictionary::new().into(), Dialect::American)
-                .iter_setting_keys()
+                .iter_keys()
                 .map(str::to_owned)
                 .collect::<BTreeSet<_>>();
 

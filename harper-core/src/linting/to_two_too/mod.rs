@@ -8,7 +8,6 @@ mod to_too_eos;
 mod to_too_pronoun_end;
 mod too_to;
 
-use super::merge_linters::merge_linters;
 use super::{ExprLinter, Lint, LintKind, Suggestion};
 use to_too_adjective_end::ToTooAdjectiveEnd;
 use to_too_adjective_punct::ToTooAdjectivePunct;

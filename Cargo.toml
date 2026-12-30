@@ -3,6 +3,11 @@ members = ["harper-cli", "harper-core", "harper-context-ranker", "harper-ls", "h
 resolver = "2"
 exclude = ["harper-desktop/src-tauri"]
 
+[workspace.lints.clippy]
+dbg_macro = "deny"
+needless_raw_string_hashes = "deny"
+redundant_clone = "deny"
+
 [profile.test]
 opt-level = 1
 

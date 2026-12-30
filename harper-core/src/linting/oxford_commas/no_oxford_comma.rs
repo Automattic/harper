@@ -70,7 +70,7 @@ impl Linter for NoOxfordComma {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
 
     use super::NoOxfordComma;
 
@@ -112,19 +112,17 @@ mod tests {
 
     #[test]
     fn allows_clean_music() {
-        assert_lint_count(
+        assert_no_lints(
             "I enjoy listening to pop music, rock, hip-hop, electronic dance and classical music.",
             NoOxfordComma::default(),
-            0,
         );
     }
 
     #[test]
     fn allows_clean_nations() {
-        assert_lint_count(
+        assert_no_lints(
             "The team consists of players from different countries: France, Germany, Italy and Spain.",
             NoOxfordComma::default(),
-            0,
         );
     }
 
@@ -166,10 +164,9 @@ mod tests {
 
     #[test]
     fn allow_eg_conjunction() {
-        assert_lint_count(
+        assert_no_lints(
             "Memory is used for different tasks in embedded systems, e.g., storage or communication with sensors and actuators.",
             NoOxfordComma::default(),
-            0,
         );
     }
 }

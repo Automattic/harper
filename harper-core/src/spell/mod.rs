@@ -41,7 +41,7 @@ impl PartialOrd for FuzzyMatchResult<'_> {
 /// with 'ou' and the other with 'o'.
 ///
 /// E.g. "color" and "colour"
-pub(crate) fn is_ou_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_ou_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len().abs_diff(b.len()) != 1 {
         return false;
     }
@@ -85,7 +85,7 @@ pub(crate) fn is_ou_misspelling(a: &[char], b: &[char]) -> bool {
 /// - `s` and `z`. E.g."realize" and "realise"
 /// - `s` and `c`. E.g. "defense" and "defence"
 /// - `k` and `c`. E.g. "skepticism" and "scepticism"
-pub(crate) fn is_cksz_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_cksz_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -128,7 +128,7 @@ pub(crate) fn is_cksz_misspelling(a: &[char], b: &[char]) -> bool {
 /// with '-er' and the other with '-re'.
 ///
 /// E.g. "meter" and "metre"
-pub(crate) fn is_er_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_er_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len() != b.len() || a.len() <= 4 {
         return false;
     }
@@ -154,7 +154,7 @@ pub(crate) fn is_er_misspelling(a: &[char], b: &[char]) -> bool {
 /// with 'll' and the other with 'l'.
 ///
 /// E.g. "traveller" and "traveler"
-pub(crate) fn is_ll_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_ll_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len().abs_diff(b.len()) != 1 {
         return false;
     }
@@ -204,7 +204,7 @@ pub fn is_th_h_missing(a: &[char], b: &[char]) -> bool {
 /// with 'ay' and the other with 'ey'.
 ///
 /// E.g. "gray" and "grey"
-pub(crate) fn is_ay_ey_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_ay_ey_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -247,7 +247,7 @@ pub(crate) fn is_ay_ey_misspelling(a: &[char], b: &[char]) -> bool {
 /// with 'ei' and the other with 'ie'.
 ///
 /// E.g. "recieved" instead of "received", "cheif" instead of "chief"
-pub(crate) fn is_ei_ie_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_ei_ie_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len() != b.len() {
         return false;
     }

@@ -251,7 +251,7 @@ impl ExprLinter for AvoidCurses {
 #[cfg(test)]
 mod tests {
     use super::AvoidCurses;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn detects_shit() {
@@ -264,11 +264,7 @@ mod tests {
 
     #[test]
     fn allows_dickens_1656() {
-        assert_lint_count(
-            "Charles Dickens wrote many novels.",
-            AvoidCurses::default(),
-            0,
-        );
+        assert_no_lints("Charles Dickens wrote many novels.", AvoidCurses::default());
     }
 
     #[test]

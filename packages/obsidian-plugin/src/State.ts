@@ -6,7 +6,6 @@ import { minimatch } from 'minimatch';
 import type { MarkdownFileInfo } from 'obsidian';
 import { type Action, linter } from './lint';
 import { lintKindClass } from './lintKindColor';
-import { collectRuleSelections, setRuleSelections } from './ruleSelections';
 
 export type Settings = {
 	ignoredLints?: string;
@@ -306,10 +305,6 @@ export default class State {
 		for (const key of Object.keys(settings.lintSettings)) {
 			settings.lintSettings[key] = enabled;
 		}
-		if (enabled) {
-			const structured = await this.getStructuredLintConfig();
-			setRuleSelections(settings.lintSettings, collectRuleSelections(structured.settings), true);
-		}
 		await this.initializeFromSettings(settings);
 	}
 
@@ -317,7 +312,7 @@ export default class State {
 		return await this.harper.getLintDescriptionsHTML();
 	}
 
-	/** Expose the structured lint configuration for rendering and bulk operations.
+	/** Expose the structured lint configuration for UI rendering only.
 	 * Rule state must still be persisted through flat `lintSettings`. */
 	public async getStructuredLintConfig(): Promise<StructuredLintConfig> {
 		return await this.harper.getStructuredLintConfig();

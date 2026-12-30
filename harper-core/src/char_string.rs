@@ -5,7 +5,7 @@ use std::iter::Iterator;
 use smallvec::SmallVec;
 
 // TODO: remove this when `SmallVec` allows retrieving this value in a const context.
-pub(crate) const CHAR_STRING_INLINE_SIZE: usize = 16;
+pub const CHAR_STRING_INLINE_SIZE: usize = 16;
 
 /// A char sequence that improves cache locality.
 /// Most English words are fewer than 12 characters.
@@ -260,8 +260,6 @@ macro_rules! char_string {
         $string.chars().collect::<CharString>()
     }};
 }
-
-pub(crate) use char_string;
 
 #[cfg(test)]
 mod tests {

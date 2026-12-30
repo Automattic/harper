@@ -5,7 +5,7 @@ import {
 	LocalLinter,
 	unpackWeirpackBytes,
 } from 'harper.js';
-import { type UnpackedLintGroups, unpackLint } from 'lint-framework';
+import { SuggestionAction, type UnpackedLintGroups, unpackLint } from 'lint-framework';
 import type { PopupState } from '../PopupState';
 import {
 	ActivationKey,
@@ -59,6 +59,10 @@ import {
 	type SetIsolateEnglishRequest,
 	type SetReviewedRequest,
 	type SetUserDictionaryRequest,
+	type SubmitSuggestionActionRequest,
+	type SubmitSuggestionActionResponse,
+	type SubmitSuggestionFeedbackRequest,
+	type SubmitSuggestionFeedbackResponse,
 	type UnitResponse,
 	type WeirpackMeta,
 } from '../protocol';
@@ -302,6 +306,10 @@ function handleRequest(message: Request, sender?: chrome.runtime.MessageSender):
 			return Promise.resolve(createUnitResponse());
 		case 'postFormData':
 			return handlePostFormData(message);
+		case 'submitSuggestionAction':
+			return handleSubmitSuggestionAction(message);
+		case 'submitSuggestionFeedback':
+			return handleSubmitSuggestionFeedback(message);
 		case 'getInstalledOn':
 			return handleGetInstalledOn(message);
 		case 'getReviewed':
@@ -681,6 +689,95 @@ async function handlePostFormData(req: PostFormDataRequest): Promise<PostFormDat
 	}
 }
 
+/** Fingerprint the original archive bytes, not its filename or Base64 representation. */
+async function hashWeirpack(bytes: BufferSource): Promise<string> {
+	const digest = await crypto.subtle.digest('SHA-256', bytes);
+	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Build the fields shared by both suggestion analytics requests. */
+async function suggestionMetadata(
+	ruleId: string,
+	commit: string,
+	context: unknown,
+): Promise<FormData> {
+	const packs = await getStoredWeirpacks();
+	const hashes = await Promise.all(
+		packs.map(({ bytesBase64 }) => hashWeirpack(base64ToBytes(bytesBase64))),
+	);
+	const body = new FormData();
+	body.set('rule_id', ruleId);
+	body.set('commit_hash', commit);
+	body.set('weirpack_hashes', JSON.stringify(hashes.sort()));
+	if (__SUGGESTION_FEEDBACK__?.includeContext && typeof context === 'string' && context.trim()) {
+		body.set('context', context);
+	}
+	return body;
+}
+
+async function postSuggestionAnalytics(
+	endpoint: 'suggestion-feedback' | 'suggestion-action',
+	body: FormData,
+): Promise<boolean> {
+	const response = await fetch(`https://writewithharper.com/api/${endpoint}`, {
+		method: 'POST',
+		body,
+		credentials: 'omit',
+		redirect: 'error',
+	});
+	return response.ok;
+}
+
+async function handleSubmitSuggestionAction(
+	req: SubmitSuggestionActionRequest,
+): Promise<SubmitSuggestionActionResponse> {
+	const kind = 'submitSuggestionAction';
+	const { ruleId, action } = req;
+	if (
+		!__SUGGESTION_FEEDBACK__?.suggestionActionsEnabled ||
+		typeof ruleId !== 'string' ||
+		!ruleId.trim() ||
+		!Object.values(SuggestionAction).includes(action)
+	)
+		return { kind, success: false };
+
+	try {
+		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit, req.context);
+		body.set('action', action);
+		return { kind, success: await postSuggestionAnalytics('suggestion-action', body) };
+	} catch {
+		return { kind, success: false };
+	}
+}
+
+/** Send only the disclosed metadata and the feedback fields reviewed before submission. */
+async function handleSubmitSuggestionFeedback(
+	req: SubmitSuggestionFeedbackRequest,
+): Promise<SubmitSuggestionFeedbackResponse> {
+	const kind = 'submitSuggestionFeedback';
+	const { ruleId, rating, comment } = req;
+	if (
+		!__SUGGESTION_FEEDBACK__?.starRatingOdds ||
+		typeof ruleId !== 'string' ||
+		!ruleId.trim() ||
+		!Number.isInteger(rating) ||
+		rating < 1 ||
+		rating > 5 ||
+		typeof comment !== 'string'
+	)
+		return { kind, success: false };
+
+	try {
+		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit, req.context);
+		body.set('rating', String(rating));
+		const trimmedComment = comment.trim();
+		if (trimmedComment) body.set('comment', trimmedComment);
+		return { kind, success: await postSuggestionAnalytics('suggestion-feedback', body) };
+	} catch {
+		return { kind, success: false };
+	}
+}
+
 async function handleGetInstalledOn(_req: GetInstalledOnRequest): Promise<GetInstalledOnResponse> {
 	await setInstalledOnIfMissing();
 	return { kind: 'getInstalledOn', installedOn: await getInstalledOn() };
@@ -1048,7 +1145,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 	return btoa(binary);
 }
 
-function base64ToBytes(encoded: string): Uint8Array {
+function base64ToBytes(encoded: string) {
 	const binary = atob(encoded);
 	const bytes = new Uint8Array(binary.length);
 	for (let i = 0; i < binary.length; i++) {

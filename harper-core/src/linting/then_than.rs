@@ -111,13 +111,13 @@ impl ExprLinter for ThenThan {
 mod tests {
     use super::ThenThan;
     use crate::linting::pooled_linter::for_tests::create_test_pool;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
 
     create_test_pool!(ThenThan, ThenThan, ThenThan::default());
 
     #[test]
     fn allows_back_then() {
-        assert_lint_count("I was a gross kid back then.", test_linter(), 0);
+        assert_no_lints("I was a gross kid back then.", test_linter());
     }
 
     #[test]
@@ -185,7 +185,7 @@ mod tests {
 
     #[test]
     fn then_everyone_clapped_should_be_allowed() {
-        assert_lint_count("and then everyone clapped", test_linter(), 0);
+        assert_no_lints("and then everyone clapped", test_linter());
     }
 
     #[test]
@@ -217,123 +217,105 @@ mod tests {
 
     #[test]
     fn allows_and_then() {
-        assert_lint_count("And then we left.", test_linter(), 0);
+        assert_no_lints("And then we left.", test_linter());
     }
 
     #[test]
     fn allows_this_then() {
-        assert_lint_count("Do this then that.", test_linter(), 0);
+        assert_no_lints("Do this then that.", test_linter());
     }
 
     #[test]
     fn allows_issue_720() {
-        assert_lint_count(
+        assert_no_lints(
             "And if just one of those is set incorrectly or it has the tiniest bit of dirt inside then that will wreak havoc with the engine's running ability.",
             test_linter(),
-            0,
         );
-        assert_lint_count("So let's check it out then.", test_linter(), 0);
-        assert_lint_count(
+        assert_no_lints("So let's check it out then.", test_linter());
+        assert_no_lints(
             "And if just the tiniest bit of dirt gets inside then that will wreak havoc.",
             test_linter(),
-            0,
         );
 
-        assert_lint_count(
+        assert_no_lints(
             "He was always a top student in school but then his argument is that grades don't define intelligence.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn allows_issue_744() {
-        assert_lint_count(
+        assert_no_lints(
             "So then after talking about how he would, he didn't.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn issue_720_school_but_then_his() {
-        assert_lint_count(
+        assert_no_lints(
             "She loved the atmosphere of the school but then his argument is that it lacks proper resources for students.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "The teacher praised the efforts of the school but then his argument is that the curriculum needs to be updated.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "They were excited about the new program at school but then his argument is that it won't be effective without proper training.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "The community supported the school but then his argument is that funding is still a major issue.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn issue_720_so_then_these_resistors() {
-        assert_lint_count(
+        assert_no_lints(
             "So then these resistors are connected up in parallel to reduce the overall resistance.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "So then these resistors are connected up to ensure the current flows properly.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "So then these resistors are connected up to achieve the desired voltage drop.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "So then these resistors are connected up to demonstrate the principles of series and parallel circuits.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "So then these resistors are connected up to optimize the circuit's performance.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn issue_720_yes_so_then_sorry() {
-        assert_lint_count(
+        assert_no_lints(
             "Yes so then sorry you didn't receive the memo about the meeting changes.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "Yes so then sorry you had to wait so long for a response from our team.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "Yes so then sorry you felt left out during the discussion; we value your input.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "Yes so then sorry you missed the deadline; we can discuss an extension.",
             test_linter(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "Yes so then sorry you encountered issues with the software; let me help you troubleshoot.",
             test_linter(),
-            0,
         );
     }
 
@@ -384,19 +366,17 @@ mod tests {
 
     #[test]
     fn allows_well_then() {
-        assert_lint_count(
+        assert_no_lints(
             "Well then we're just going to raise all of these taxes",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn allows_nervous_then() {
-        assert_lint_count(
+        assert_no_lints(
             "I think both of us were getting nervous then because the system would have automatically aborted.",
             test_linter(),
-            0,
         );
     }
 

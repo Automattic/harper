@@ -377,7 +377,6 @@ use super::initialisms;
 use super::phrase_set_corrections;
 use super::proper_noun_capitalization_linters;
 use super::sentence_capital_suggestions::SentenceCapitalSuggestions;
-use super::use_title_case::CAPITALIZE_NAMES;
 use super::weir_rules;
 
 use crate::{
@@ -398,46 +397,12 @@ pub use structured_config::{
 type LintsByRule = BTreeMap<String, Vec<Lint>>;
 type SuggestionPass = Box<dyn Fn(&mut LintsByRule, &Document, &FlatConfig) + Send + Sync>;
 
-trait RegisteredLinter: Linter {
-    fn configure(&mut self, key: &str, config: &FlatConfig) -> bool;
-    fn setting_keys(&self) -> &'static [&'static str];
-}
-
-struct Registration<L> {
-    linter: L,
-    configure: Option<fn(&mut L, &FlatConfig) -> bool>,
-    setting_keys: &'static [&'static str],
-}
-
-impl<L: Linter> Linter for Registration<L> {
-    fn lint(&mut self, document: &Document) -> Vec<Lint> {
-        self.linter.lint(document)
-    }
-
-    fn description(&self) -> &str {
-        self.linter.description()
-    }
-}
-
-impl<L: Linter> RegisteredLinter for Registration<L> {
-    fn configure(&mut self, key: &str, config: &FlatConfig) -> bool {
-        match self.configure {
-            Some(configure) => configure(&mut self.linter, config),
-            None => config.is_rule_enabled(key),
-        }
-    }
-
-    fn setting_keys(&self) -> &'static [&'static str] {
-        self.setting_keys
-    }
-}
-
 /// A struct for collecting the output of a number of individual [Linter]s.
 /// Each child can be toggled via the public, mutable `Self::config` object.
 pub struct LintGroup {
     pub config: FlatConfig,
     /// We use a binary map here so the ordering is stable.
-    linters: BTreeMap<String, Box<dyn RegisteredLinter>>,
+    linters: BTreeMap<String, Box<dyn Linter>>,
     /// We use a binary map here so the ordering is stable.
     chunk_expr_linters: BTreeMap<String, Box<dyn ExprLinter<Unit = Chunk>>>,
     /// We use a binary map here so the ordering is stable.
@@ -482,21 +447,6 @@ impl LintGroup {
     /// Add a [`Linter`] to the group, returning whether the operation was successful.
     /// If it returns `false`, it is because a linter with that key already existed in the group.
     pub fn add(&mut self, name: impl AsRef<str>, linter: impl Linter + 'static) -> bool {
-        self.add_registration(
-            name,
-            Registration {
-                linter,
-                configure: None,
-                setting_keys: &[],
-            },
-        )
-    }
-
-    fn add_registration(
-        &mut self,
-        name: impl AsRef<str>,
-        linter: impl RegisteredLinter + 'static,
-    ) -> bool {
         if self.contains_key(&name) {
             if self.clashing_linter_names.is_none() {
                 self.clashing_linter_names = Some(vec![name.as_ref().to_string()]);
@@ -609,21 +559,10 @@ impl LintGroup {
             .map(|v| v.as_str())
     }
 
-    fn iter_setting_keys(&self) -> impl Iterator<Item = &str> {
-        self.iter_keys().chain(
-            self.linters
-                .values()
-                .flat_map(|rule| rule.setting_keys().iter().copied()),
-        )
-    }
-
     /// Set all contained rules to a specific value.
     /// Passing `None` will unset that rule, allowing it to assume its default state.
     pub fn set_all_rules_to(&mut self, enabled: Option<bool>) {
-        let keys = self
-            .iter_setting_keys()
-            .map(|v| v.to_string())
-            .collect::<Vec<_>>();
+        let keys = self.iter_keys().map(|v| v.to_string()).collect::<Vec<_>>();
 
         for key in keys {
             match enabled {
@@ -637,11 +576,7 @@ impl LintGroup {
     pub fn all_descriptions(&self) -> HashMap<&str, &str> {
         self.linters
             .iter()
-            .flat_map(|(key, value)| {
-                std::iter::once(key.as_str())
-                    .chain(value.setting_keys().iter().copied())
-                    .map(move |name| (name, value.description()))
-            })
+            .map(|(key, value)| (key.as_str(), value.description()))
             .chain(
                 self.chunk_expr_linters
                     .iter()
@@ -659,11 +594,7 @@ impl LintGroup {
     pub fn all_descriptions_html(&self) -> HashMap<&str, String> {
         self.linters
             .iter()
-            .flat_map(|(key, value)| {
-                std::iter::once(key.as_str())
-                    .chain(value.setting_keys().iter().copied())
-                    .map(move |name| (name, value.description_html()))
-            })
+            .map(|(key, value)| (key.as_str(), value.description_html()))
             .chain(
                 self.chunk_expr_linters
                     .iter()
@@ -1071,14 +1002,7 @@ impl LintGroup {
         insert_struct_rule!(UnclosedQuotes);
         insert_expr_rule!(UpdatePlaceNames);
         insert_struct_rule!(UseEllipsisCharacter);
-        out.add_registration(
-            "UseTitleCase",
-            Registration {
-                linter: UseTitleCase::new(dictionary.clone()),
-                configure: Some(UseTitleCase::configure),
-                setting_keys: &[CAPITALIZE_NAMES],
-            },
-        );
+        insert_struct_rule_with_dict!(UseTitleCase);
         insert_expr_rule!(VerbToAdjective);
         insert_expr_rule!(VeryLess);
         insert_expr_rule!(VeryUnique);
@@ -1149,6 +1073,12 @@ impl LintGroup {
             ThereIsAgreement::new(dictionary.clone()),
         );
 
+        // Uses Dictionary, and a constructor other than `new`
+        out.add(
+            "UseTitleCaseCapitalizingNames",
+            UseTitleCase::new_capitalizing_names(dictionary.clone()),
+        );
+
         // Uses Sentence rather than Chunk
         out.add("WebScraping", WebScraping::default());
 
@@ -1178,10 +1108,12 @@ impl LintGroup {
 
     pub fn organized_lints(&mut self, document: &Document) -> BTreeMap<String, Vec<Lint>> {
         let mut results = BTreeMap::new();
+        let config = StructuredConfig::curated_ref().resolve_choices(&self.config);
+        let config_hash = self.hasher_builder.hash_one(config.as_ref());
 
         // Normal linters
         for (key, linter) in &mut self.linters {
-            if linter.configure(key, &self.config) {
+            if config.is_rule_enabled(key) {
                 results.insert(key.to_owned(), linter.lint(document));
             }
         }
@@ -1207,7 +1139,6 @@ impl LintGroup {
             };
 
             let chunk_chars = document.get_span_content(&chunk_span);
-            let config_hash = self.hasher_builder.hash_one(&self.config);
             let char_hash = self.hasher_builder.hash_one(chunk_chars);
             let cache_key = (char_hash, config_hash);
 
@@ -1217,7 +1148,7 @@ impl LintGroup {
                 let mut pattern_lints = BTreeMap::new();
 
                 for (key, linter) in &mut self.chunk_expr_linters {
-                    if self.config.is_rule_enabled(key) {
+                    if config.is_rule_enabled(key) {
                         let lints =
                             run_on_chunk(linter, chunk, document.get_source()).map(|mut l| {
                                 l.span.pull_by(chunk_span.start);
@@ -1240,7 +1171,6 @@ impl LintGroup {
             };
 
             let sentence_chars = document.get_span_content(&sentence_span);
-            let config_hash = self.hasher_builder.hash_one(&self.config);
             let char_hash = self.hasher_builder.hash_one(sentence_chars);
             let cache_key = (char_hash, config_hash);
 
@@ -1250,7 +1180,7 @@ impl LintGroup {
                 let mut pattern_lints = BTreeMap::new();
 
                 for (key, linter) in &mut self.sentence_expr_linters {
-                    if self.config.is_rule_enabled(key) {
+                    if config.is_rule_enabled(key) {
                         let lints =
                             run_on_chunk(linter, sentence, document.get_source()).map(|mut l| {
                                 l.span.pull_by(sentence_span.start);
@@ -1268,7 +1198,7 @@ impl LintGroup {
         }
 
         if let Some(pass) = &self.suggestion_pass {
-            pass(&mut results, document, &self.config);
+            pass(&mut results, document, &config);
         }
 
         results
@@ -1625,7 +1555,7 @@ mod tests {
         let descriptions = group.all_descriptions();
         let descriptions_html = group.all_descriptions_html();
 
-        for key in group.iter_setting_keys() {
+        for key in group.iter_keys() {
             assert!(descriptions.contains_key(key), "{key}");
             assert!(descriptions_html.contains_key(key), "{key}");
         }
@@ -1685,7 +1615,7 @@ mod tests {
         assert_suggestion_result(
             "There is no extention quite like this one.",
             test_linter(),
-            "There is no extention quite like this one.",
+            "There is no extension quite like this one.",
         );
     }
 

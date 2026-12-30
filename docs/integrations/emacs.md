@@ -27,6 +27,8 @@ where `text-mode` can be set to any, some, or all major modes that correspond to
                '(markdown-mode . ("harper-ls" "--stdio"))))
 ```
 
+If you use Emacs 31 or later, the same configuration also works for the built-in `markdown-ts-mode`, so you don't need to install `markdown-mode`.
+
 > **Note**
 >
 > A possible gotcha you may be encountering if you don't see any diagnostics is when Eglot automatically deduces the language ID being sent to `harper-ls` based on the major mode you used. In which case, you can set the language ID to one that is supported:

@@ -51,6 +51,30 @@ fn is_cve(context: Option<(&[Token], &[Token])>, source: &[char]) -> bool {
     })
 }
 
+fn is_iso_year_month(matched_tokens: &[Token], source: &[char]) -> bool {
+    let [year, dash, month] = matched_tokens else {
+        return false;
+    };
+
+    if !dash.kind.is_hyphen() {
+        return false;
+    }
+
+    let year = year.get_ch(source);
+    let month = month.get_ch(source);
+
+    if year.len() != 4 || !year.iter().all(|c| c.is_ascii_digit()) {
+        return false;
+    }
+
+    if month.len() != 2 || !month.iter().all(|c| c.is_ascii_digit()) {
+        return false;
+    }
+
+    let month = month[0].to_digit(10).unwrap() * 10 + month[1].to_digit(10).unwrap();
+    (1..=12).contains(&month)
+}
+
 pub struct NumericRangeEnDash {
     expr: SequenceExpr,
 }
@@ -83,7 +107,7 @@ impl ExprLinter for NumericRangeEnDash {
             return None;
         }
 
-        if is_cve(context, source) {
+        if is_cve(context, source) || is_iso_year_month(matched_tokens, source) {
             return None;
         }
 
@@ -176,6 +200,34 @@ mod tests {
             "Valid values are 2-4.",
             NumericRangeEnDash::default(),
             "Valid values are 2–4.",
+        );
+    }
+
+    #[test]
+    fn ignores_iso_year_month() {
+        assert_no_lints("The 2026-03 release is out.", NumericRangeEnDash::default());
+    }
+
+    #[test]
+    fn ignores_iso_year_month_december() {
+        assert_no_lints("It shipped in 1999-12.", NumericRangeEnDash::default());
+    }
+
+    #[test]
+    fn corrects_invalid_month_after_year() {
+        assert_suggestion_result(
+            "Read pages 2026-13 before class.",
+            NumericRangeEnDash::default(),
+            "Read pages 2026–13 before class.",
+        );
+    }
+
+    #[test]
+    fn corrects_single_digit_month_after_year() {
+        assert_suggestion_result(
+            "Read pages 2026-3 before class.",
+            NumericRangeEnDash::default(),
+            "Read pages 2026–3 before class.",
         );
     }
 

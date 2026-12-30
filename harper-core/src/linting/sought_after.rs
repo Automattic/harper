@@ -62,7 +62,7 @@ impl ExprLinter for SoughtAfter {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::SoughtAfter;
 
@@ -77,10 +77,9 @@ mod tests {
 
     #[test]
     fn dont_flag_always_sort_after() {
-        assert_lint_count(
+        assert_no_lints(
             "Always sort after converting your set into list objects",
             SoughtAfter::default(),
-            0,
         );
     }
 
@@ -168,10 +167,9 @@ mod tests {
 
     #[test]
     fn dont_flag_is_sort_after() {
-        assert_lint_count(
+        assert_no_lints(
             "What I would do is sort after the union or join.",
             SoughtAfter::default(),
-            0,
         );
     }
 
@@ -186,10 +184,9 @@ mod tests {
 
     #[test]
     fn dont_flag_maybe_sort_after() {
-        assert_lint_count(
+        assert_no_lints(
             "Or maybe sort after adding the index?",
             SoughtAfter::default(),
-            0,
         );
     }
 
@@ -222,10 +219,9 @@ mod tests {
 
     #[test]
     fn dont_flag_not_sort_after() {
-        assert_lint_count(
+        assert_no_lints(
             "My issue is that it does not sort after the startyear",
             SoughtAfter::default(),
-            0,
         );
     }
 
@@ -268,10 +264,9 @@ mod tests {
 
     #[test]
     fn dont_flat_perhaps_sort_after() {
-        assert_lint_count(
+        assert_no_lints(
             "min_Vround: perhaps sort after min_breadth.",
             SoughtAfter::default(),
-            0,
         );
     }
 

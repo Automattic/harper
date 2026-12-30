@@ -69,6 +69,7 @@ impl<L: Linter> Clone for PooledLinter<L> {
 pub mod for_tests {
     /// Constructs a static `PooledLinter` for use in tests. Provide the name of the linter under
     /// test, its type, and an expression to construct it.
+    #[macro_export]
     macro_rules! create_test_pool {
         ($linter_name:ident, $linter_ty:ty, $linter_ctor:expr) => {
             mod test_group_container {
@@ -88,5 +89,5 @@ pub mod for_tests {
         };
     }
 
-    pub(crate) use create_test_pool;
+    pub use crate::create_test_pool;
 }

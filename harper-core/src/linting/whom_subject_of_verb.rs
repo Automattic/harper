@@ -72,7 +72,7 @@ impl ExprLinter for WhomSubjectOfVerb {
 #[cfg(test)]
 mod tests {
     use super::WhomSubjectOfVerb;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn flag_whom_has() {
@@ -95,12 +95,11 @@ mod tests {
     #[test]
     #[ignore = "wrong kind of error"]
     fn dont_flag_wrong_kind_of_error() {
-        assert_lint_count(
+        assert_no_lints(
             "self service ticket view is not showing to whom is the ticket assigned to",
             //   "self service ticket view is not showing to whom this ticket is assigned"
             //   "self service ticket view is not showing whom this ticket is assigned to"
             WhomSubjectOfVerb::default(),
-            0,
         );
     }
 

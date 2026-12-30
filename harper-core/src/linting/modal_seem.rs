@@ -98,7 +98,7 @@ impl ExprLinter for ModalSeem {
 #[cfg(test)]
 mod tests {
     use super::ModalSeem;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_basic_case() {
@@ -174,10 +174,6 @@ mod tests {
 
     #[test]
     fn ignores_modal_seen_clause() {
-        assert_lint_count(
-            "It may seen that we are improving.",
-            ModalSeem::default(),
-            0,
-        );
+        assert_no_lints("It may seen that we are improving.", ModalSeem::default());
     }
 }

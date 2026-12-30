@@ -122,7 +122,6 @@ mod tests {
     use std::borrow::Cow;
 
     use crate::DictWordMetadata;
-    use crate::char_string::char_string;
     use crate::spell::MutableDictionary;
     use crate::spell::dictionary::Dictionary;
     use crate::spell::trie_dictionary::TrieDictionary;

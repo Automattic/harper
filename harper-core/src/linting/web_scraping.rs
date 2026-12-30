@@ -493,7 +493,7 @@ mod tests {
         assert_suggestion_result(
             "Scrapped various news article including all the details using scrapy framework.",
             test_linter(),
-            "Scrapped various news article including all the details using scrapy framework.",
+            "Scraped various news article including all the details using scrapy framework.",
         );
     }
 
