@@ -48,7 +48,7 @@ export default class HarperPlugin extends Plugin {
 		addIcon('harper-logo', logoSvg);
 		addIcon('harper-logo-disabled', logoSvgDisabled);
 
-		this.app.workspace.onLayoutReady(async () => {
+		this.app.workspace.onLayoutReady(() => {
 			this.state = new State(
 				(n) => this.saveData(n),
 				() => this.app.workspace.updateOptions(),
@@ -62,8 +62,8 @@ export default class HarperPlugin extends Plugin {
 			);
 
 			this.registerEditorExtension(this.state.getCMEditorExtensions());
-			await this.reloadSettingsFromDisk();
 			this.setupStatusBar();
+			this.reloadSettingsFromDisk().catch(reportError);
 		});
 
 		this.settings = new HarperSettingTab(this.app, this);
@@ -140,9 +140,6 @@ export default class HarperPlugin extends Plugin {
 	}
 
 	private setupStatusBar() {
-		const state = this.state;
-		if (state == null) return;
-
 		const statusBarItem: HTMLElement = this.addStatusBarItem();
 		statusBarItem.className += ' mod-clickable';
 
@@ -151,17 +148,12 @@ export default class HarperPlugin extends Plugin {
 		this.dialectSpan = button.createSpan();
 		this.updateStatusBar();
 
-		state.getSettings().then((settings) => {
-			const dialectNum = settings.dialect ?? Dialect.American;
-			this.updateStatusBar(dialectNum);
-		});
-
 		button.addEventListener('click', (event) => {
 			const menu = new Menu();
 
 			menu.addItem((item) =>
 				item
-					.setTitle(`${state.hasEditorLinter() ? 'Disable' : 'Enable'} automatic checking`)
+					.setTitle(`${this.state?.hasEditorLinter() ? 'Disable' : 'Enable'} automatic checking`)
 					.setIcon('documents')
 					.onClick(() => {
 						this.toggleAutoLint().catch(reportError);
