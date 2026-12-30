@@ -83,11 +83,10 @@ export default class State {
 			settings.useWebWorker !== oldSettings.useWebWorker ||
 			settings.dialect !== oldSettings.dialect
 		) {
+			await this.harper.dispose();
 			if (settings.useWebWorker) {
-				this.harper.dispose();
 				this.harper = new WorkerLinter({ binary: slimBinaryInlined, dialect: settings.dialect });
 			} else {
-				this.harper.dispose();
 				this.harper = new LocalLinter({ binary: slimBinaryInlined, dialect: settings.dialect });
 			}
 		} else {
@@ -106,7 +105,7 @@ export default class State {
 		}
 
 		await this.harper.setLintConfig(settings.lintSettings);
-		this.harper.setup();
+		await this.harper.setup();
 
 		this.delay = settings.delay ?? DEFAULT_DELAY;
 		this.ignoredGlobs = settings.ignoredGlobs;
