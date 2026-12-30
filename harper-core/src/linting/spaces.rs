@@ -87,7 +87,7 @@ mod tests {
     fn allows_period_without_space() {
         let source = "There isn't a space at the end of this sentence.";
 
-        assert_lint_count(source, Spaces, 0)
+        assert_no_lints(source, Spaces)
     }
 
     #[test]

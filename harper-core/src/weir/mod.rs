@@ -27,7 +27,7 @@ use crate::{Document, Lrc, Token, TokenStringExt};
 
 use self::ast::{Ast, AstVariable};
 
-pub(crate) fn weir_expr_to_expr(weir_code: &str) -> Result<Box<dyn Expr>, Error> {
+pub fn weir_expr_to_expr(weir_code: &str) -> Result<Box<dyn Expr>, Error> {
     let ast = parse_expr_str(weir_code, true)?;
     ast.to_expr(&HashMap::new())
 }

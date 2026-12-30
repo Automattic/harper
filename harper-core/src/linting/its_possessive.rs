@@ -226,7 +226,7 @@ mod tests {
 
     #[test]
     fn leaking_oil_constant_issue() {
-        assert_lint_count("It's leaking oil constantly.", test_linter(), 0);
+        assert_no_lints("It's leaking oil constantly.", test_linter());
     }
 
     #[test]

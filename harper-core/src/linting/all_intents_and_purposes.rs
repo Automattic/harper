@@ -364,10 +364,9 @@ mod tests {
 
     #[test]
     fn dont_flag_constitution() {
-        assert_suggestion_result(
+        assert_no_lints(
             "Amendments, which, in either Case, shall be valid to all Intents and Purposes, as Part of this Constitution",
             AllIntentsAndPurposes::default(),
-            "Amendments, which, in either Case, shall be valid to all Intents and Purposes, as Part of this Constitution",
         );
     }
 }

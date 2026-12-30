@@ -94,7 +94,7 @@ impl FlatConfig {
                 continue;
             }
 
-            self.inner.insert(key.to_string(), val);
+            self.inner.insert(key, val);
         }
     }
 

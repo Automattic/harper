@@ -111,16 +111,15 @@ mod tests {
 
     #[test]
     fn no_lint_without_adj_noun_sequence() {
-        assert_lint_count("She is happy.", MissingPreposition::default(), 0);
+        assert_no_lints("She is happy.", MissingPreposition::default());
     }
 
     #[test]
     fn no_lint_with_preposition_present() {
-        assert_lint_count("They are fond of music.", MissingPreposition::default(), 0);
-        assert_lint_count(
+        assert_no_lints("They are fond of music.", MissingPreposition::default());
+        assert_no_lints(
             "Students are interested in history.",
             MissingPreposition::default(),
-            0,
         );
     }
 
@@ -131,7 +130,7 @@ mod tests {
 
     #[test]
     fn no_lint_empty() {
-        assert_lint_count("", MissingPreposition::default(), 0);
+        assert_no_lints("", MissingPreposition::default());
     }
 
     #[test]

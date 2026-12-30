@@ -59,7 +59,7 @@ impl ExprLinter for JealousOf {
 #[cfg(test)]
 mod tests {
     use super::JealousOf;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn replaces_basic_from() {
@@ -126,19 +126,17 @@ mod tests {
 
     #[test]
     fn does_not_flag_correct_usage() {
-        assert_lint_count(
+        assert_no_lints(
             "She was jealous of her sister's success.",
             JealousOf::default(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_other_preposition_sequence() {
-        assert_lint_count(
+        assert_no_lints(
             "They stayed jealous from within the fortress.",
             JealousOf::default(),
-            0,
         );
     }
 
@@ -153,10 +151,9 @@ mod tests {
 
     #[test]
     fn ignores_numbers_after_from() {
-        assert_lint_count(
+        assert_no_lints(
             "She remained jealous from 2010 through 2015.",
             JealousOf::default(),
-            0,
         );
     }
 }

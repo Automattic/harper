@@ -63,7 +63,7 @@ impl ExprLinter for Addicting {
 #[cfg(test)]
 mod tests {
     use super::Addicting;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fix_addicting() {
@@ -76,12 +76,12 @@ mod tests {
 
     #[test]
     fn dont_flag_addicting_object_pronoun() {
-        assert_lint_count("It is addicting me.", Addicting::default(), 0);
+        assert_no_lints("It is addicting me.", Addicting::default());
     }
 
     #[test]
     fn dont_flag_addicting_reflexive_pronoun() {
-        assert_lint_count("He is addicting himself.", Addicting::default(), 0);
+        assert_no_lints("He is addicting himself.", Addicting::default());
     }
 
     #[test]

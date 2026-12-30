@@ -111,7 +111,7 @@ fn preceding_non_whitespace_char(source: &[char], offset: usize) -> Option<char>
 #[cfg(test)]
 mod tests {
     use super::OfCourse;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn flags_of_curse() {
@@ -129,20 +129,19 @@ mod tests {
 
     #[test]
     fn ignores_kind_of_curse() {
-        assert_lint_count("This kind of curse is dangerous.", OfCourse::default(), 0);
+        assert_no_lints("This kind of curse is dangerous.", OfCourse::default());
     }
 
     #[test]
     fn ignores_sort_of_curse() {
-        assert_lint_count("It's a sort of curse that lingers.", OfCourse::default(), 0);
+        assert_no_lints("It's a sort of curse that lingers.", OfCourse::default());
     }
 
     #[test]
     fn ignores_curse_of_title() {
-        assert_lint_count(
+        assert_no_lints(
             "The Curse of Strahd is a famous module.",
             OfCourse::default(),
-            0,
         );
     }
 
@@ -184,10 +183,9 @@ mod tests {
 
     #[test]
     fn ignores_literal_off_course() {
-        assert_lint_count(
+        assert_no_lints(
             "Her sailboat had been driven off course by the storm.",
             OfCourse::default(),
-            0,
         );
     }
 }

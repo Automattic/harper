@@ -51,7 +51,7 @@ impl ExprLinter for Hedging {
 #[cfg(test)]
 mod tests {
     use super::Hedging;
-    use crate::linting::tests::assert_lint_count;
+    use crate::linting::tests::{assert_lint_count, assert_no_lints};
 
     #[test]
     fn detects_hedging_phrase() {
@@ -60,7 +60,7 @@ mod tests {
 
     #[test]
     fn does_not_flag_clean_text() {
-        assert_lint_count("This is clear and direct.", Hedging::default(), 0);
+        assert_no_lints("This is clear and direct.", Hedging::default());
     }
 
     #[test]
@@ -74,7 +74,7 @@ mod tests {
 
     #[test]
     fn incomplete_phrase_not_flagged() {
-        assert_lint_count("I would argue the data is clear.", Hedging::default(), 0);
+        assert_no_lints("I would argue the data is clear.", Hedging::default());
     }
 
     #[test]
@@ -94,10 +94,9 @@ mod tests {
 
     #[test]
     fn does_not_flag_similar_but_incorrect_phrase() {
-        assert_lint_count(
+        assert_no_lints(
             "He spoke so to speakingly about the event.",
             Hedging::default(),
-            0,
         );
     }
 

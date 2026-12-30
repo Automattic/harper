@@ -7,7 +7,7 @@
 set -euo pipefail
 
 # Both commands normally finish in under a minute.
-limit=300
+limit=900
 opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
 
 fail() {

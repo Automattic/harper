@@ -59,7 +59,7 @@ impl ExprLinter for ElsePossessive {
 #[cfg(test)]
 mod tests {
     use super::ElsePossessive;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fixes_no_one_elses() {
@@ -99,10 +99,9 @@ mod tests {
 
     #[test]
     fn ignores_correct_form() {
-        assert_lint_count(
+        assert_no_lints(
             "She borrowed someone else's notes.",
             ElsePossessive::default(),
-            0,
         );
     }
 }

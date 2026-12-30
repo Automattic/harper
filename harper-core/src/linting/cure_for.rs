@@ -50,7 +50,7 @@ impl ExprLinter for CureFor {
 #[cfg(test)]
 mod tests {
     use super::CureFor;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_simple_cure_against() {
@@ -99,46 +99,41 @@ mod tests {
 
     #[test]
     fn does_not_flag_cure_for() {
-        assert_lint_count(
+        assert_no_lints(
             "They finally found a cure for the fever.",
             CureFor::default(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_cure_from() {
-        assert_lint_count(
+        assert_no_lints(
             "A cure from this rare herb is on the horizon.",
             CureFor::default(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_with_comma() {
-        assert_lint_count(
+        assert_no_lints(
             "A cure, against all odds, appeared in the files.",
             CureFor::default(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_unrelated_against() {
-        assert_lint_count(
+        assert_no_lints(
             "Travelers stand against the roaring wind on the cliffs.",
             CureFor::default(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_secure_against() {
-        assert_lint_count(
+        assert_no_lints(
             "The fortress stayed secure against the invaders.",
             CureFor::default(),
-            0,
         );
     }
 }
