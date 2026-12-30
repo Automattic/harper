@@ -1068,7 +1068,10 @@ impl LintGroup {
         out.add("SpellCheck", SpellCheck::new(dictionary.clone(), dialect));
 
         // Uses Dictionary, and Sentence rather than Chunk
-        out.add("ThereIsAgreement", ThereIsAgreement::new(dictionary));
+        out.add(
+            "ThereIsAgreement",
+            ThereIsAgreement::new(dictionary.clone()),
+        );
 
         // Uses Dictionary, and a constructor other than `new`
         out.add(

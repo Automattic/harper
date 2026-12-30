@@ -24,7 +24,7 @@ impl StructuredConfig {
         Self::curated_ref().clone()
     }
 
-    pub(super) fn curated_ref() -> &'static Self {
+    pub fn curated_ref() -> &'static Self {
         static CURATED: OnceLock<StructuredConfig> = OnceLock::new();
         CURATED.get_or_init(|| {
             let human: HumanReadableStructuredConfig = serde_json::from_str(include_str!(concat!(
@@ -38,7 +38,7 @@ impl StructuredConfig {
 
     /// Keep the first enabled variant in catalog order without changing saved flags.
     /// Callers that inherit defaults must fill them in before resolving choices.
-    pub(super) fn resolve_choices<'a>(&self, config: &'a FlatConfig) -> Cow<'a, FlatConfig> {
+    pub fn resolve_choices<'a>(&self, config: &'a FlatConfig) -> Cow<'a, FlatConfig> {
         let mut effective = Cow::Borrowed(config);
         self.disable_conflicting_choices(&mut effective);
         effective
