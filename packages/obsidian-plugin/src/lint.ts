@@ -310,21 +310,20 @@ export type LintSource = (
 const lintPlugin = ViewPlugin.fromClass(
 	class {
 		lintTime: number;
-		timeout: ReturnType<typeof setTimeout>;
+		timer: { win: Window; id: number };
 		set = true;
 
 		constructor(readonly view: EditorView) {
 			const { delay } = view.state.facet(lintConfig);
 			this.lintTime = Date.now() + delay;
-			this.run = this.run.bind(this);
-			this.timeout = setTimeout(this.run, delay);
+			this.timer = this.schedule(delay);
 		}
 
 		run() {
-			clearTimeout(this.timeout);
+			this.timer.win.clearTimeout(this.timer.id);
 			const now = Date.now();
 			if (now < this.lintTime - 10) {
-				this.timeout = setTimeout(this.run, this.lintTime - now);
+				this.timer = this.schedule(this.lintTime - now);
 			} else {
 				this.set = false;
 				const { state } = this.view;
@@ -356,7 +355,7 @@ const lintPlugin = ViewPlugin.fromClass(
 				this.lintTime = Date.now() + config.delay;
 				if (!this.set) {
 					this.set = true;
-					this.timeout = setTimeout(this.run, config.delay);
+					this.timer = this.schedule(config.delay);
 				}
 			}
 		}
@@ -368,8 +367,13 @@ const lintPlugin = ViewPlugin.fromClass(
 			}
 		}
 
+		private schedule(delay: number) {
+			const win = this.view.dom.ownerDocument.defaultView ?? window;
+			return { win, id: win.setTimeout(() => this.run(), delay) };
+		}
+
 		destroy() {
-			clearTimeout(this.timeout);
+			this.timer.win.clearTimeout(this.timer.id);
 		}
 	},
 );
