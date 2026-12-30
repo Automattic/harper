@@ -4,7 +4,7 @@ import { type Dialect, LocalLinter, SuggestionKind, WorkerLinter } from 'harper.
 import { slimBinaryInlined } from 'harper.js/slimBinaryInlined';
 import { minimatch } from 'minimatch';
 import type { MarkdownFileInfo } from 'obsidian';
-import { type Action, type DiagnosticsListener, linter } from './lint';
+import { type Action, linter } from './lint';
 import { lintKindClass } from './lintKindColor';
 
 export type Settings = {
@@ -40,16 +40,12 @@ export default class State {
 
 	/** @param saveDataCallback A callback which will be used to save data on disk.
 	 * @param onExtensionChange A callback this class will run when the extension array is modified.
-	 * @param _editorInfoField Provides the active file path for exclusions.
-	 * @param ui Optional host hooks for rendering and sidebar updates. */
+	 * @param editorViewField Needed to provide support for ignoring files based on path.*/
 	constructor(
 		saveDataCallback: (data: Settings) => Promise<void>,
 		onExtensionChange: () => void,
 		_editorInfoField?: StateField<MarkdownFileInfo>,
-		private readonly ui: {
-			renderHtml?: (html: string) => DocumentFragment;
-			onDiagnostics?: DiagnosticsListener;
-		} = {},
+		private readonly renderHtml?: (html: string) => DocumentFragment,
 	) {
 		this.harper = new WorkerLinter({ binary: slimBinaryInlined });
 		this.delay = DEFAULT_DELAY;
@@ -127,7 +123,7 @@ export default class State {
 
 	/** Construct the linter plugin that actually shows the errors. */
 	private constructEditorLinter(): Extension {
-		const { renderHtml, onDiagnostics } = this.ui;
+		const { renderHtml } = this;
 		return linter(
 			async (view) => {
 				const ignoredGlobs = this.ignoredGlobs ?? [];
@@ -248,7 +244,6 @@ export default class State {
 			},
 			{
 				delay: this.delay,
-				onDiagnostics,
 			},
 		);
 	}

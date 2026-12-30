@@ -49,11 +49,7 @@ export default class HarperPlugin extends Plugin {
 				(n) => this.saveData(n),
 				() => this.app.workspace.updateOptions(),
 				editorInfoField,
-				{
-					renderHtml: sanitizeHTMLToDom,
-					onDiagnostics: (results, view) =>
-						this.app.workspace.trigger('harper:lint-updated', results, view),
-				},
+				sanitizeHTMLToDom,
 			);
 
 			this.registerEditorExtension(this.state.getCMEditorExtensions());

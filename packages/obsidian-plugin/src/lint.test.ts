@@ -1,6 +1,6 @@
 import { EditorView } from '@codemirror/view';
 import { expect, test, vi } from 'vitest';
-import { canApplySuggestionFromVisibleTooltip, forceLinting, linter } from './lint';
+import { canApplySuggestionFromVisibleTooltip, linter } from './lint';
 
 test('canApplySuggestionFromVisibleTooltip handles null tooltip entries', () => {
 	const mockView = {
@@ -39,26 +39,5 @@ test('Destroying a lint view cancels its timer in the editor window', () => {
 		vi.restoreAllMocks();
 		frame.remove();
 		host.destroy();
-	}
-});
-
-test('The sidebar receives only diagnostics for the current document', async () => {
-	let finish!: (diagnostics: []) => void;
-	const result = new Promise<[]>((resolve) => {
-		finish = resolve;
-	});
-	const onDiagnostics = vi.fn();
-	const view = new EditorView({ extensions: [linter(() => result, { onDiagnostics })] });
-	try {
-		forceLinting(view);
-		view.dispatch({ changes: { from: 0, insert: 'text' } });
-		finish([]);
-		await result;
-		await Promise.resolve();
-		expect(onDiagnostics).not.toHaveBeenCalled();
-		forceLinting(view);
-		await vi.waitFor(() => expect(onDiagnostics).toHaveBeenCalledWith([], view));
-	} finally {
-		view.destroy();
 	}
 });
