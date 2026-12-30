@@ -231,6 +231,7 @@ use super::once_or_twice::OnceOrTwice;
 use super::one_and_the_same::OneAndTheSame;
 use super::one_of_the_singular::OneOfTheSingular;
 use super::ones_own_accord::OnesOwnAccord;
+use super::only_just_a_few::OnlyJustAFew;
 use super::open_compounds::OpenCompounds;
 use super::open_the_light::OpenTheLight;
 use super::orthographic_consistency::OrthographicConsistency;
@@ -882,6 +883,7 @@ impl LintGroup {
         insert_expr_rule!(OneAndTheSame);
         insert_expr_rule_with_dict!(OneOfTheSingular);
         insert_expr_rule!(OnesOwnAccord);
+        insert_expr_rule!(OnlyJustAFew);
         insert_expr_rule!(OpenCompounds);
         insert_expr_rule!(OpenTheLight);
         insert_expr_rule!(OrthographicConsistency);
