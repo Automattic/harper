@@ -10,11 +10,7 @@ import type State from './State.js';
 import { effectiveLintConfig, type Settings } from './State.js';
 import { linesToString, stringToLines } from './textUtils';
 
-/** Obsidian 1.13 introduced update() for declarative tabs. Older hosts call display(). */
-function refreshTab(tab: { update?(): void; display(): void }) {
-	if (tab.update) tab.update();
-	else tab.display();
-}
+const LintSettingId = 'HarperLintSettings';
 
 export class HarperSettingTab extends PluginSettingTab {
 	private settings?: Settings;
@@ -25,7 +21,6 @@ export class HarperSettingTab extends PluginSettingTab {
 	private currentRuleSearchQuery = '';
 	private plugin: HarperPlugin;
 	private toggleAllButton?: ButtonComponent;
-	private ruleList?: HTMLElement;
 	private expandedGroups = new Set<string>();
 
 	private get state(): State | null {
@@ -48,7 +43,7 @@ export class HarperSettingTab extends PluginSettingTab {
 				state.getDefaultLintConfig(),
 				state.getStructuredLintConfig(),
 			]);
-		refreshTab(this);
+		this.display();
 	}
 
 	setSettings(settings: Settings) {
@@ -68,236 +63,227 @@ export class HarperSettingTab extends PluginSettingTab {
 		};
 	}
 
-	/** Both Obsidian settings search and the legacy display path use the same controls. */
-	getSettingDefinitions() {
-		const setting = (
-			name: string,
-			desc: string,
-			build: (row: Setting, settings: Settings) => void,
-		) => ({
-			name,
-			desc,
-			render: (row: Setting) => {
-				if (this.settings) build(row, this.settings);
-				else row.setDesc('Loading Harper settings...');
-			},
+	display() {
+		const { containerEl } = this;
+		containerEl.empty();
+
+		if (!this.settings) {
+			containerEl.createEl('p', { text: 'Loading Harper settings...' });
+			return;
+		}
+
+		const settings = this.settings;
+
+		new Setting(containerEl)
+			.setName('Use Web Worker')
+			.setDesc(
+				'Whether to run the Harper engine in a separate thread. Improves stability and speed at the cost of memory.',
+			)
+			.addToggle((toggle) =>
+				toggle.setValue(settings.useWebWorker).onChange(
+					this.change(async (value) => {
+						settings.useWebWorker = value;
+						await this.state?.initializeFromSettings(settings);
+					}),
+				),
+			);
+
+		new Setting(containerEl).setName('English Dialect').addDropdown((dropdown) => {
+			dropdown
+				.addOption(Dialect.American.toString(), 'American')
+				.addOption(Dialect.Canadian.toString(), 'Canadian')
+				.addOption(Dialect.British.toString(), 'British')
+				.addOption(Dialect.Australian.toString(), 'Australian')
+				.addOption(Dialect.Indian.toString(), 'Indian')
+				.setValue((settings.dialect ?? Dialect.American).toString())
+				.onChange(
+					this.change(async (value) => {
+						const dialect = Number.parseInt(value, 10);
+						settings.dialect = dialect;
+						await this.state?.initializeFromSettings(settings);
+						this.plugin.updateStatusBar(dialect);
+					}),
+				);
 		});
 
-		return [
-			setting(
-				'Use Web Worker',
-				'Whether to run the Harper engine in a separate thread. Improves stability and speed at the cost of memory.',
-				(row, settings) => {
-					row.addToggle((toggle) =>
-						toggle.setValue(settings.useWebWorker).onChange(
-							this.change(async (value) => {
-								settings.useWebWorker = value;
-								await this.state?.initializeFromSettings(settings);
-							}),
-						),
-					);
-				},
-			),
-			setting('English Dialect', '', (row, settings) => {
-				row.addDropdown((dropdown) => {
-					dropdown
-						.addOption(Dialect.American.toString(), 'American')
-						.addOption(Dialect.Canadian.toString(), 'Canadian')
-						.addOption(Dialect.British.toString(), 'British')
-						.addOption(Dialect.Australian.toString(), 'Australian')
-						.addOption(Dialect.Indian.toString(), 'Indian')
-						.setValue((settings.dialect ?? Dialect.American).toString())
-						.onChange(
-							this.change(async (value) => {
-								const dialect = Number.parseInt(value, 10);
-								settings.dialect = dialect;
-								await this.state?.initializeFromSettings(settings);
-								this.plugin.updateStatusBar(dialect);
-							}),
-						);
-				});
-			}),
-			setting('Activate Harper', 'Enable or disable Harper with this option.', (row, settings) => {
-				row.addToggle((toggle) =>
-					toggle.setValue(settings.lintEnabled ?? true).onChange(
-						this.change(async (_value) => {
-							await this.state?.toggleAutoLint();
-							this.plugin.updateStatusBar();
-						}),
-					),
-				);
-			}),
-			setting(
-				'Use Web-Style Lints',
+		new Setting(containerEl)
+			.setName('Activate Harper')
+			.setDesc('Enable or disable Harper with this option.')
+			.addToggle((toggle) =>
+				toggle.setValue(settings.lintEnabled ?? true).onChange(
+					this.change(async (_value) => {
+						await this.state?.toggleAutoLint();
+						this.plugin.updateStatusBar();
+					}),
+				),
+			);
+
+		new Setting(containerEl)
+			.setName('Use Web-Style Lints')
+			.setDesc(
 				'Use a straight underline with a background color instead of the default squiggly underline.',
-				(row, settings) => {
-					row.addToggle((toggle) =>
-						toggle.setValue(settings.useWebStyleLints ?? false).onChange(
-							this.change(async (value) => {
-								settings.useWebStyleLints = value;
-								await this.state?.initializeFromSettings(settings);
-							}),
-						),
-					);
-				},
-			),
-			setting(
-				'Mask',
+			)
+			.addToggle((toggle) =>
+				toggle.setValue(settings.useWebStyleLints ?? false).onChange(
+					this.change(async (value) => {
+						settings.useWebStyleLints = value;
+						await this.state?.initializeFromSettings(settings);
+					}),
+				),
+			);
+
+		new Setting(containerEl)
+			.setName('Mask')
+			.setDesc(
 				"Hide certain text from Harper's pedantic gaze with a regular expression. Follows the standard Rust syntax.",
-				(row, settings) => {
-					row.addTextArea((ta) =>
-						ta.setValue(settings.regexMask ?? '').onChange(
-							this.change(async (value) => {
-								settings.regexMask = value;
-								await this.state?.initializeFromSettings(settings);
-							}),
-						),
-					);
-				},
-			),
-			setting(
-				'Personal Dictionary',
+			)
+			.addTextArea((ta) =>
+				ta.setValue(settings.regexMask ?? '').onChange(
+					this.change(async (value) => {
+						settings.regexMask = value;
+						await this.state?.initializeFromSettings(settings);
+					}),
+				),
+			);
+
+		new Setting(containerEl)
+			.setName('Personal Dictionary')
+			.setDesc(
 				'Make edits to your personal dictionary. Add names, places, or terms you use often. Each line should contain its own word.',
-				(row, settings) => {
-					row.addTextArea((ta) => {
-						ta.inputEl.cols = 20;
-						ta.inputEl.rows = 10;
-						ta.setValue(linesToString(settings.userDictionary ?? [''])).onChange(
-							this.change(async (v) => {
-								const dict = stringToLines(v);
-								settings.userDictionary = dict;
-								await this.state?.initializeFromSettings(settings);
-							}),
-						);
-					});
-				},
-			),
-			setting(
-				'Ignored Files',
+			)
+			.addTextArea((ta) => {
+				ta.inputEl.cols = 20;
+				ta.inputEl.rows = 10;
+				ta.setValue(linesToString(settings.userDictionary ?? [''])).onChange(
+					this.change(async (v) => {
+						const dict = stringToLines(v);
+						settings.userDictionary = dict;
+						await this.state?.initializeFromSettings(settings);
+					}),
+				);
+			});
+
+		new Setting(containerEl)
+			.setName('Ignored Files')
+			.setDesc(
 				'Instruct Harper to ignore certain files in your vault. Accepts glob matches (`folder/**`, etc.). When ignoring a single file, do not forget to include the file extension (`journal_entry.md`, etc.).',
-				(row, settings) => {
-					row.addTextArea((ta) => {
-						ta.inputEl.cols = 20;
-						ta.setValue(linesToString(settings.ignoredGlobs ?? [''])).onChange(
-							this.change(async (v) => {
-								const lines = stringToLines(v);
-								settings.ignoredGlobs = lines;
-								await this.state?.initializeFromSettings(settings);
-							}),
-						);
-					});
-				},
-			),
-			setting(
-				'Delay',
+			)
+			.addTextArea((ta) => {
+				ta.inputEl.cols = 20;
+				ta.setValue(linesToString(settings.ignoredGlobs ?? [''])).onChange(
+					this.change(async (v) => {
+						const lines = stringToLines(v);
+						settings.ignoredGlobs = lines;
+						await this.state?.initializeFromSettings(settings);
+					}),
+				);
+			});
+
+		new Setting(containerEl)
+			.setName('Delay')
+			.setDesc(
 				'Set the delay (in milliseconds) before Harper checks your work after you make a change. Set to -1 for no delay.',
-				(row, settings) => {
-					row.addSlider((slider) => {
-						slider
-							.setDynamicTooltip()
-							.setLimits(-1, 10000, 50)
-							.setValue(settings.delay ?? -1)
-							.onChange(
-								this.change(async (value) => {
-									settings.delay = value;
-									await this.state?.initializeFromSettings(settings);
-								}),
-							);
+			)
+			.addSlider((slider) => {
+				slider
+					.setDynamicTooltip()
+					.setLimits(-1, 10000, 50)
+					.setValue(settings.delay ?? -1)
+					.onChange(
+						this.change(async (value) => {
+							settings.delay = value;
+							await this.state?.initializeFromSettings(settings);
+						}),
+					);
+			});
+
+		new Setting(containerEl).setName('The Danger Zone').addButton((button) => {
+			button
+				.setButtonText('Forget Ignored Suggestions')
+				.onClick(
+					this.change(async () => {
+						settings.ignoredLints = undefined;
+						await this.state?.initializeFromSettings(settings);
+					}),
+				)
+				.setWarning();
+		});
+
+		new Setting(containerEl)
+			.setName('Rules')
+			.setDesc('Search for a specific Harper rule.')
+			.addSearch((search) => {
+				search
+					.setValue(this.currentRuleSearchQuery)
+					.setPlaceholder('Search for a rule...')
+					.onChange((query) => {
+						this.currentRuleSearchQuery = query;
+						this.rerenderLintSettings();
 					});
-				},
-			),
-			setting('The Danger Zone', '', (row, settings) => {
-				row.addButton((button) => {
-					button
-						.setButtonText('Forget Ignored Suggestions')
-						.onClick(
-							this.change(async () => {
-								settings.ignoredLints = undefined;
-								await this.state?.initializeFromSettings(settings);
-							}),
-						)
-						.setWarning();
-				});
-			}),
-			setting('Rules', 'Search for a specific Harper rule.', (row) => {
-				row.addSearch((search) => {
-					search
-						.setValue(this.currentRuleSearchQuery)
-						.setPlaceholder('Search for a rule...')
-						.onChange((query) => {
-							this.currentRuleSearchQuery = query;
-							this.rerenderLintSettings();
-						});
-				});
-			}),
-			setting(
-				'Reset Rules to Defaults',
+			});
+
+		// Global reset for rule overrides
+		new Setting(containerEl)
+			.setName('Reset Rules to Defaults')
+			.setDesc(
 				'Restore all rule overrides back to their default values. This does not affect other settings.',
-				(row) => {
-					row.addButton((button) => {
-						button
-							.setButtonText('Reset All to Defaults')
-							.onClick(
-								this.change(async () => {
-									const confirmed = await ConfirmModal.ask(
-										this.app,
-										'Reset all rule overrides to their defaults? This cannot be undone.',
-										'Reset rules',
-									);
-									if (!confirmed) return;
-									await this.state?.resetAllRulesToDefaults();
-									this.rerenderLintSettings();
-									this.updateToggleAllRulesButton();
-									new Notice('Harper rules reset to defaults');
-								}),
-							)
-							.setWarning();
-					});
-				},
-			),
-			setting(
-				'Toggle All Rules',
+			)
+			.addButton((button) => {
+				button
+					.setButtonText('Reset All to Defaults')
+					.onClick(
+						this.change(async () => {
+							const confirmed = await ConfirmModal.ask(
+								this.app,
+								'Reset all rule overrides to their defaults? This cannot be undone.',
+								'Reset rules',
+							);
+							if (!confirmed) return;
+							await this.state?.resetAllRulesToDefaults();
+							this.rerenderLintSettings();
+							this.updateToggleAllRulesButton();
+							new Notice('Harper rules reset to defaults');
+						}),
+					)
+					.setWarning();
+			});
+
+		// Single bulk toggle button: If any rules are enabled, turn all off; otherwise turn all on.
+		new Setting(containerEl)
+			.setName('Toggle All Rules')
+			.setDesc(
 				'Enable or disable all rules in bulk. Overrides individual rule settings until changed again.',
-				(row) => {
-					row.addButton((button) => {
-						this.toggleAllButton = button;
-						this.updateToggleAllRulesButton();
-						button.setWarning().onClick(
-							this.change(async () => {
-								const anyEnabledNow = await this.state?.areAnyRulesEnabled();
-								const action = anyEnabledNow ? 'Disable' : 'Enable';
-								const confirmed = await ConfirmModal.ask(
-									this.app,
-									`${action} all rules? This will override individual settings.`,
-									`${action} all`,
-								);
-								if (!confirmed) return;
-
-								await this.state?.setAllRulesEnabled(!anyEnabledNow);
-								this.rerenderLintSettings();
-								this.updateToggleAllRulesButton();
-								new Notice(`All Harper rules ${anyEnabledNow ? 'disabled' : 'enabled'}`);
-							}),
+			)
+			.addButton((button) => {
+				this.toggleAllButton = button;
+				this.updateToggleAllRulesButton();
+				button.setWarning().onClick(
+					this.change(async () => {
+						const anyEnabledNow = await this.state?.areAnyRulesEnabled();
+						const action = anyEnabledNow ? 'Disable' : 'Enable';
+						const confirmed = await ConfirmModal.ask(
+							this.app,
+							`${action} all rules? This will override individual settings.`,
+							`${action} all`,
 						);
-					});
-					row.settingEl.addClass('harper-rules');
-					this.ruleList = row.settingEl.createDiv({ cls: 'harper-rule-list' });
-					this.rerenderLintSettings();
-				},
-			),
-		];
-	}
+						if (!confirmed) return;
 
-	display() {
-		this.containerEl.empty();
-		for (const { name, desc, render } of this.getSettingDefinitions()) {
-			const row = new Setting(this.containerEl).setName(name).setDesc(desc);
-			render(row);
-		}
+						await this.state?.setAllRulesEnabled(!anyEnabledNow);
+						this.rerenderLintSettings();
+						this.updateToggleAllRulesButton();
+						new Notice(`All Harper rules ${anyEnabledNow ? 'disabled' : 'enabled'}`);
+					}),
+				);
+			});
+
+		const lintSettings = containerEl.createDiv();
+		lintSettings.id = LintSettingId;
+
+		this.rerenderLintSettings();
 	}
 
 	private rerenderLintSettings() {
-		const el = this.ruleList;
+		const el = this.containerEl.querySelector<HTMLElement>(`#${LintSettingId}`);
 		if (!el || !this.settings) return;
 		const effective = effectiveLintConfig(this.defaultLintConfig, this.settings.lintSettings);
 		this.renderLintSettings(this.currentRuleSearchQuery, el, effective);

@@ -69,12 +69,3 @@ button.harper-error-action {
 .harper-rule-group {
 	margin-left: 1.5rem;
 }
-
-.harper-rules {
-	flex-wrap: wrap;
-}
-
-.harper-rule-list {
-	flex-basis: 100%;
-	min-width: 0;
-}
