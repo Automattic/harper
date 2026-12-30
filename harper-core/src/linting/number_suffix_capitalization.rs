@@ -44,7 +44,7 @@ impl Linter for NumberSuffixCapitalization {
 #[cfg(test)]
 mod tests {
     use super::NumberSuffixCapitalization;
-    use crate::linting::tests::assert_lint_count;
+    use crate::linting::tests::{assert_lint_count, assert_no_lints};
 
     #[test]
     fn detects_uppercase_suffix() {
@@ -58,6 +58,6 @@ mod tests {
 
     #[test]
     fn passes_correct_case() {
-        assert_lint_count("2nd", NumberSuffixCapitalization, 0);
+        assert_no_lints("2nd", NumberSuffixCapitalization);
     }
 }

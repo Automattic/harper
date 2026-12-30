@@ -119,7 +119,7 @@ fn is_full_sentence(toks: &[Token]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::super::tests::assert_lint_count;
+    use super::super::tests::{assert_lint_count, assert_no_lints};
     use super::SentenceCapitalization;
     use crate::spell::FstDictionary;
 
@@ -152,19 +152,17 @@ mod tests {
 
     #[test]
     fn start_with_number() {
-        assert_lint_count(
+        assert_no_lints(
             "53 is the length of the longest word.",
             SentenceCapitalization::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn ignores_unlintable() {
-        assert_lint_count(
+        assert_no_lints(
             "[`misspelled_word`] is assumed to be quite small (n < 100). ",
             SentenceCapitalization::new(FstDictionary::curated()),
-            0,
         )
     }
 
@@ -197,20 +195,18 @@ mod tests {
 
     #[test]
     fn issue_228_allows_labels() {
-        assert_lint_count(
+        assert_no_lints(
             "python lsp (fork of pyright)",
             SentenceCapitalization::new(FstDictionary::curated()),
-            0,
         )
     }
 
     #[test]
     fn allow_camel_case_trademarks() {
         // Some words are marked as proper nouns in `dictionary.dict` but are lower camel case.
-        assert_lint_count(
+        assert_no_lints(
             "macOS 16 could be called something like Redwood or Shasta",
             SentenceCapitalization::new(FstDictionary::curated()),
-            0,
         )
     }
 
@@ -228,33 +224,30 @@ mod tests {
     fn allow_lowercase_proper_nouns() {
         // A very few words are marked as proper nouns even though they're all lowercase.
         // https://css-tricks.com/start-sentence-npm/
-        assert_lint_count(
+        assert_no_lints(
             concat!(
                 "npm is the world's largest software registry. Open source developers from every ",
                 "continent use npm to share and borrow packages, and many organizations use npm to ",
                 "manage private development as well."
             ),
             SentenceCapitalization::new(FstDictionary::curated()),
-            0,
         )
     }
 
     #[test]
     fn doesnt_flag_after_esp_issue_2753() {
-        assert_lint_count(
+        assert_no_lints(
             "I'll go, esp. if it's a free event.",
             SentenceCapitalization::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn allow_lower_camel_case_non_proper_nouns() {
         // A very few words are not considered proper nouns but still start with a lowercase letter that shouldn't be uppercased at the start of a sentence.
-        assert_lint_count(
+        assert_no_lints(
             "mRNA is synthesized from the coding sequence of a gene during the transcriptional process.",
             SentenceCapitalization::new(FstDictionary::curated()),
-            0,
         )
     }
 }

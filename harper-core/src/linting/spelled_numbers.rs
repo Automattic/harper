@@ -109,7 +109,7 @@ fn spell_out_number(num: u64) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::assert_suggestion_result;
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::{SpelledNumbers, spell_out_number};
 
@@ -138,7 +138,7 @@ mod tests {
 
     #[test]
     fn does_not_correct_ten() {
-        assert_suggestion_result("There are 10 pigs.", SpelledNumbers, "There are 10 pigs.");
+        assert_no_lints("There are 10 pigs.", SpelledNumbers);
     }
 
     /// Check that the algorithm won't stack overflow or return `None` for any numbers within the specified range.

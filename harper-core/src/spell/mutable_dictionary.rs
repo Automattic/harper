@@ -290,8 +290,8 @@ mod tests {
     use hashbrown::HashSet;
     use itertools::Itertools;
 
+    use crate::DictWordMetadata;
     use crate::spell::{Dictionary, MutableDictionary};
-    use crate::{DictWordMetadata, char_string::char_string};
 
     #[test]
     fn curated_contains_no_duplicates() {

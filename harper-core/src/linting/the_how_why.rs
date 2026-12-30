@@ -92,7 +92,7 @@ impl ExprLinter for TheHowWhy {
 #[cfg(test)]
 mod tests {
     use super::TheHowWhy;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn basic_the_how() {
@@ -114,19 +114,17 @@ mod tests {
 
     #[test]
     fn skip_how_to() {
-        assert_lint_count(
+        assert_no_lints(
             "I'd like to explain the how to install this properly.",
             TheHowWhy::default(),
-            0,
         );
     }
 
     #[test]
     fn skip_whos_who() {
-        assert_lint_count(
+        assert_no_lints(
             "We covered the who's who of corporate leadership last time.",
             TheHowWhy::default(),
-            0,
         );
     }
 
@@ -159,10 +157,9 @@ mod tests {
 
     #[test]
     fn no_false_positive() {
-        assert_lint_count(
+        assert_no_lints(
             "These tips examine the how to fix your code quickly, plus the what's next.",
             TheHowWhy::default(),
-            0,
         );
     }
 }

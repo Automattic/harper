@@ -57,7 +57,7 @@ impl ExprLinter for HyphenateNumberDay {
 #[cfg(test)]
 mod tests {
     use super::HyphenateNumberDay;
-    use crate::linting::tests::assert_suggestion_result;
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_three_day_training() {
@@ -88,10 +88,9 @@ mod tests {
 
     #[test]
     fn does_not_correct_when_not_adjective() {
-        assert_suggestion_result(
+        assert_no_lints(
             "The seminar lasts for 2 days.",
             HyphenateNumberDay::default(),
-            "The seminar lasts for 2 days.",
         );
     }
 
@@ -130,10 +129,6 @@ mod tests {
 
     #[test]
     fn ignores_spelled_out_numbers() {
-        assert_suggestion_result(
-            "We had a three day holiday.",
-            HyphenateNumberDay::default(),
-            "We had a three day holiday.",
-        );
+        assert_no_lints("We had a three day holiday.", HyphenateNumberDay::default());
     }
 }

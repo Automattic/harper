@@ -52,7 +52,7 @@ impl ExprLinter for FirstAidKit {
 #[cfg(test)]
 mod tests {
     use super::FirstAidKit;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_first_aid_kid() {
@@ -92,10 +92,9 @@ mod tests {
 
     #[test]
     fn does_not_flag_kid_in_other_contexts() {
-        assert_lint_count(
+        assert_no_lints(
             "The kid ran through the aid station.",
             FirstAidKit::default(),
-            0,
         );
     }
 }

@@ -216,7 +216,7 @@ impl ExprLinter for GetAccessAt {
 #[cfg(test)]
 mod tests {
     use super::GetAccessAt;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn test_get_access_at_cpu() {
@@ -258,67 +258,59 @@ mod tests {
 
     #[test]
     fn ignore_access_at_all() {
-        assert_lint_count(
+        assert_no_lints(
             "I didn't manage to get access at all.",
             GetAccessAt::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_access_at_least() {
-        assert_lint_count(
+        assert_no_lints(
             "Is it possible to get access at least to the file content?",
             GetAccessAt::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_access_at_this_time() {
-        assert_lint_count(
+        assert_no_lints(
             "The quickest method to get access at this time is to submit a form.",
             GetAccessAt::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_access_at_url() {
-        assert_lint_count(
+        assert_no_lints(
             "Get access at https://example.com/login",
             GetAccessAt::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_access_at_bare_hostname() {
-        assert_lint_count("Get access at example.com today", GetAccessAt::default(), 0);
+        assert_no_lints("Get access at example.com today", GetAccessAt::default());
     }
 
     #[test]
     fn ignore_access_at_www_hostname() {
-        assert_lint_count("Get access at www.example.com", GetAccessAt::default(), 0);
+        assert_no_lints("Get access at www.example.com", GetAccessAt::default());
     }
 
     #[test]
     fn ignore_access_at_hostname_with_path() {
-        assert_lint_count(
-            "Get access at github.com/org/repo",
-            GetAccessAt::default(),
-            0,
-        );
+        assert_no_lints("Get access at github.com/org/repo", GetAccessAt::default());
     }
 
     #[test]
     fn ignore_access_at_hostname_with_uncommon_tld() {
-        assert_lint_count("Get access at example.ai", GetAccessAt::default(), 0);
+        assert_no_lints("Get access at example.ai", GetAccessAt::default());
     }
 
     #[test]
     fn ignore_access_at_subdomain_with_uncommon_tld() {
-        assert_lint_count("Get access at docs.example.dev", GetAccessAt::default(), 0);
+        assert_no_lints("Get access at docs.example.dev", GetAccessAt::default());
     }
 
     #[test]
@@ -382,7 +374,7 @@ mod tests {
             "They can get open access at a later stage.",
             "You can gain limited access at the next stage.",
         ] {
-            assert_lint_count(text, GetAccessAt::default(), 0);
+            assert_no_lints(text, GetAccessAt::default());
         }
     }
 
@@ -426,37 +418,27 @@ mod tests {
 
     #[test]
     fn test_ignore_get_access_at_the_level() {
-        assert_lint_count(
+        assert_no_lints(
             "Getting access at the disk level would not normally be called a mount.",
             GetAccessAt::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_access_at_device_path_level() {
-        assert_lint_count(
+        assert_no_lints(
             "Getting access at the /dev/disk2 level would not normally be called a mount.",
             GetAccessAt::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_access_at_clock_time() {
-        assert_lint_count(
-            "Visitors gain access at 9:30 AM.",
-            GetAccessAt::default(),
-            0,
-        );
+        assert_no_lints("Visitors gain access at 9:30 AM.", GetAccessAt::default());
     }
 
     #[test]
     fn ignore_access_at_stranded_preposition() {
-        assert_lint_count(
-            "Which library can I get access at?",
-            GetAccessAt::default(),
-            0,
-        );
+        assert_no_lints("Which library can I get access at?", GetAccessAt::default());
     }
 }

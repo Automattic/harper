@@ -1,0 +1,18 @@
+id: no-unchanged-suggestion-result
+language: Rust
+rule:
+  any:
+    - pattern: assert_suggestion_result($TEXT, $LINTER, $TEXT)
+    - pattern: assert_first_suggestion_result($TEXT, $LINTER, $TEXT)
+  not:
+    inside:
+      stopBy: end
+      kind: function_item
+      follows:
+        kind: attribute_item
+        regex: '^#\[should_panic\b'
+        stopBy:
+          not:
+            kind: attribute_item
+message: A suggestion must change the input. Use `assert_no_lints(text, linter)` to verify that valid text remains untouched.
+severity: error

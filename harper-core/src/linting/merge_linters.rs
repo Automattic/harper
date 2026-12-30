@@ -39,5 +39,3 @@ macro_rules! merge_linters {
         }
     };
 }
-
-pub(crate) use merge_linters;

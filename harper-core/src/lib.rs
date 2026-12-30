@@ -3,6 +3,7 @@
 
 mod case;
 mod char_ext;
+#[macro_use]
 mod char_string;
 mod currency;
 mod dict_word_metadata;

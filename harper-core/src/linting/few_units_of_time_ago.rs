@@ -67,7 +67,7 @@ impl ExprLinter for FewUnitsOfTimeAgo {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     // Basic unit tests
 
@@ -83,7 +83,7 @@ mod tests {
 
     #[test]
     fn dont_flag_a_few_minutes_ago() {
-        assert_lint_count("A few minutes ago", FewUnitsOfTimeAgo::default(), 0);
+        assert_no_lints("A few minutes ago", FewUnitsOfTimeAgo::default());
     }
 
     #[test]
@@ -97,7 +97,7 @@ mod tests {
 
     #[test]
     fn dont_flag_done_a_few_minutes_ago() {
-        assert_lint_count("Done a few minutes ago", FewUnitsOfTimeAgo::default(), 0);
+        assert_no_lints("Done a few minutes ago", FewUnitsOfTimeAgo::default());
     }
 
     #[test]
@@ -216,109 +216,97 @@ mod tests {
 
     #[test]
     fn dont_flag_centuries() {
-        assert_lint_count(
+        assert_no_lints(
             "Would have been useful a few centuries ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_days() {
-        assert_lint_count(
+        assert_no_lints(
             "A few days ago, I upgraded ComfyUI to the latest version, then the prompt node can't upload prompt list text file in Ubuntu",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_decades() {
-        assert_lint_count(
+        assert_no_lints(
             "With your QA background you may have heard of the IBM black team of testers back a few decades ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_hours() {
-        assert_lint_count(
+        assert_no_lints(
             "It was working well and we could see the installation page a few hours ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_milliseconds() {
-        assert_lint_count(
+        assert_no_lints(
             "It is actually the true motor angle observed a few milliseconds ago (pd latency).",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_minutes() {
-        assert_lint_count(
+        assert_no_lints(
             "Example from DoD The following was circulated a few minutes ago on an IDESG/NSTIC list",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_moments() {
-        assert_lint_count(
+        assert_no_lints(
             "Our microservices started failing a few moments ago when creating new...",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_months() {
-        assert_lint_count(
+        assert_no_lints(
             "A few months ago there was an mixed reality project.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_nights() {
-        assert_lint_count(
+        assert_no_lints(
             "As an example, a few nights ago I was working on my laptop and stuff that had been working stopped working.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_seconds() {
-        assert_lint_count(
+        assert_no_lints(
             "0 - 45 seconds, a few seconds ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_weeks() {
-        assert_lint_count(
+        assert_no_lints(
             "It was all working perfectly till a few weeks ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_years() {
-        assert_lint_count(
+        assert_no_lints(
             "Hello, I've been an intensive user of your dada2 pipeline until a few years ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
@@ -326,82 +314,73 @@ mod tests {
 
     #[test]
     fn dont_flag_decade() {
-        assert_lint_count(
+        assert_no_lints(
             "With your QA background you may have heard of the IBM black team of testers back a few decade ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_hour() {
-        assert_lint_count(
+        assert_no_lints(
             "It was working well and we could see the installation page a few hour ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_millennia() {
-        assert_lint_count(
+        assert_no_lints(
             "A few millennia ago, there was a civilization here",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_minute() {
-        assert_lint_count(
+        assert_no_lints(
             "Example from DoD The following was circulated a few minute ago on an IDESG/NSTIC list",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_moment() {
-        assert_lint_count(
+        assert_no_lints(
             "No problem should be in the updated version pushed a few moment ago will be live in beta in about 10 min.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_month() {
-        assert_lint_count(
+        assert_no_lints(
             "I noticed the same thing a few month ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_second() {
-        assert_lint_count(
+        assert_no_lints(
             "Bug it doesnt even answer me rn, like a few second ago he did",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_week() {
-        assert_lint_count(
+        assert_no_lints(
             "A few week ago, when logging in the usual way",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_year() {
-        assert_lint_count(
+        assert_no_lints(
             "Hello, I've been an intensive user of your dada2 pipeline until a few year ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
@@ -409,37 +388,33 @@ mod tests {
 
     #[test]
     fn dont_flag_days_apos() {
-        assert_lint_count(
+        assert_no_lints(
             "And finally it got released a few day's ago.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_months_apos() {
-        assert_lint_count(
+        assert_no_lints(
             "I had thought that since I had done this process a few month's ago the database could just be updated.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_weeks_apos() {
-        assert_lint_count(
+        assert_no_lints(
             "A few week's ago, I was alerted in Webmin that Webmin was eligible to upgrade to 1.880 which I did through Webmin.",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_years_apos() {
-        assert_lint_count(
+        assert_no_lints(
             "A few year's ago a spammer registered an unused base url",
             FewUnitsOfTimeAgo::default(),
-            0,
         );
     }
 

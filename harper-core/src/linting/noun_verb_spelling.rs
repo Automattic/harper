@@ -154,7 +154,7 @@ impl ExprLinter for NounVerbSpelling {
 mod tests {
     use crate::{
         Dialect,
-        linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result},
+        linting::tests::{assert_no_lints, assert_suggestion_result},
     };
 
     use super::NounVerbSpelling;
@@ -352,10 +352,9 @@ mod tests {
 
     #[test]
     fn allow_american_spellings_in_american() {
-        assert_lint_count(
+        assert_no_lints(
             "I practice daily, have a driving license and need a new tire.",
             NounVerbSpelling::new(Dialect::American),
-            0,
         );
     }
 }
