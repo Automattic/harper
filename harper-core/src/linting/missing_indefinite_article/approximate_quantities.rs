@@ -6,7 +6,7 @@ use crate::{
 
 /// Checks an approximate singular scale number, such as `nearly thousand`.
 /// Ordinary noun countability does not apply to this construction.
-pub(super) struct ApproximateQuantities(pub Dialect);
+pub struct ApproximateQuantities(pub Dialect);
 
 impl Linter for ApproximateQuantities {
     fn lint(&mut self, document: &Document) -> Vec<Lint> {

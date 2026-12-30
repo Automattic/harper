@@ -1,5 +1,3 @@
-use super::merge_linters::merge_linters;
-
 mod general;
 mod proper_noun;
 
@@ -15,7 +13,7 @@ merge_linters!(
 mod tests {
     use super::ItsContraction;
     use crate::linting::pooled_linter::for_tests::create_test_pool;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     create_test_pool!(ItsContraction, ItsContraction, ItsContraction::default());
 
@@ -57,24 +55,19 @@ mod tests {
 
     #[test]
     fn ignore_correct_contraction() {
-        assert_lint_count("It's been a long year for everyone.", test_linter(), 0);
+        assert_no_lints("It's been a long year for everyone.", test_linter());
     }
 
     #[test]
     fn ignore_possessive() {
-        assert_lint_count(
-            "The company revised its policies last week.",
-            test_linter(),
-            0,
-        );
+        assert_no_lints("The company revised its policies last week.", test_linter());
     }
 
     #[test]
     fn ignore_coroutine() {
-        assert_lint_count(
+        assert_no_lints(
             "Launch each task within its own child coroutine.",
             test_linter(),
-            0,
         );
     }
 
@@ -85,29 +78,23 @@ mod tests {
 
     #[test]
     fn ignore_nominal_progressive() {
-        assert_lint_count(
+        assert_no_lints(
             "The class preserves its existing properties.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     #[ignore = "past participles are not always adjectives ('cared' for instance)"]
     fn ignore_nominal_perfect() {
-        assert_lint_count(
-            "The robot followed its predetermined route.",
-            test_linter(),
-            0,
-        );
+        assert_no_lints("The robot followed its predetermined route.", test_linter());
     }
 
     #[test]
     fn ignore_nominal_long() {
-        assert_lint_count(
+        assert_no_lints(
             "I think of its exploding marvelous spectacular output.",
             test_linter(),
-            0,
         );
     }
 
@@ -232,22 +219,22 @@ mod tests {
 
     #[test]
     fn ignores_existing_contraction() {
-        assert_lint_count("I think it's Google.", test_linter(), 0);
+        assert_no_lints("I think it's Google.", test_linter());
     }
 
     #[test]
     fn ignores_possessive_noun_after_name() {
-        assert_lint_count("I think its Google product launch.", test_linter(), 0);
+        assert_no_lints("I think its Google product launch.", test_linter());
     }
 
     #[test]
     fn ignores_without_opinion_verb() {
-        assert_lint_count("Its Google Pixel lineup is impressive.", test_linter(), 0);
+        assert_no_lints("Its Google Pixel lineup is impressive.", test_linter());
     }
 
     #[test]
     fn ignores_common_noun_target() {
-        assert_lint_count("We hope its accuracy improves.", test_linter(), 0);
+        assert_no_lints("We hope its accuracy improves.", test_linter());
     }
 
     #[test]

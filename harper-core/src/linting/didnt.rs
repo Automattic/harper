@@ -48,7 +48,7 @@ impl ExprLinter for Didnt {
 #[cfg(test)]
 mod tests {
     use super::Didnt;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_i_dint() {
@@ -125,6 +125,6 @@ mod tests {
 
     #[test]
     fn does_not_flag_past_tense_with_not() {
-        assert_lint_count("I did not lock the gate.", Didnt::default(), 0);
+        assert_no_lints("I did not lock the gate.", Didnt::default());
     }
 }

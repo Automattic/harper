@@ -1,5 +1,3 @@
-use super::merge_linters::merge_linters;
-
 mod avoid_contraction;
 mod should_contract;
 
@@ -11,7 +9,7 @@ merge_linters! {PronounContraction => ShouldContract, AvoidContraction => "Choos
 #[cfg(test)]
 mod tests {
     use super::PronounContraction;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn issue_225() {
@@ -51,25 +49,22 @@ mod tests {
 
     #[test]
     fn allows_you_are_still() {
-        assert_lint_count(
+        assert_no_lints(
             "In case you're still not convinced.",
             PronounContraction::default(),
-            0,
         );
     }
 
     #[test]
     fn issue_576() {
-        assert_lint_count(
+        assert_no_lints(
             "If you're not happy you try again.",
             PronounContraction::default(),
-            0,
         );
-        assert_lint_count("No you're not.", PronounContraction::default(), 0);
-        assert_lint_count(
+        assert_no_lints("No you're not.", PronounContraction::default());
+        assert_no_lints(
             "Even if you're not fluent in arm assembly, you surely noticed this.",
             PronounContraction::default(),
-            0,
         );
     }
 }

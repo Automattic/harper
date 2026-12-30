@@ -138,7 +138,7 @@ impl<'a> ExprLinter for UpdatePlaceNames<'a> {
 #[cfg(test)]
 mod tests {
     use crate::linting::{
-        tests::{assert_lint_count, assert_suggestion_result},
+        tests::{assert_lint_count, assert_no_lints, assert_suggestion_result},
         update_place_names::UpdatePlaceNames,
     };
 
@@ -184,12 +184,12 @@ mod tests {
 
     #[test]
     fn dont_flag_multiword_name_with_non_space() {
-        assert_lint_count("The, Olgas", UpdatePlaceNames::default(), 0);
+        assert_no_lints("The, Olgas", UpdatePlaceNames::default());
     }
 
     #[test]
     fn dont_flag_multiword_name_with_hyphen() {
-        assert_lint_count("The-Olgas", UpdatePlaceNames::default(), 0);
+        assert_no_lints("The-Olgas", UpdatePlaceNames::default());
     }
 
     // TODO: when both old and new names contain whitespace we don't copy the whitespace
@@ -249,10 +249,9 @@ mod tests {
 
     #[test]
     fn dont_flag_czech_republic() {
-        assert_lint_count(
+        assert_no_lints(
             "The Czech Republic is in Europe.",
             UpdatePlaceNames::default(),
-            0,
         );
     }
 

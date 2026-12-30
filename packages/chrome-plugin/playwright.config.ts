@@ -14,7 +14,7 @@ export default defineConfig({
 	fullyParallel: true,
 	/* GitHub's Linux runners have four CPUs. This is the total across projects: a project's own
 	   `workers` setting can only lower it, never raise it. */
-	workers: process.env.CI ? 4 : '50%',
+	workers: process.env.CI ? 4 : '65%',
 	/* Fail the build on CI if you accidentally left test.only in the source code. */
 	forbidOnly: !!process.env.CI,
 	/** Extremely important to avoid flaky tests. DO NOT CHANGE or I will kill you. */

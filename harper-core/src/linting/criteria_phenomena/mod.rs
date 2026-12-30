@@ -1,7 +1,6 @@
 mod plural_criterion_phenomenon;
 mod singular_criteria_phenomena;
 
-use super::merge_linters::merge_linters;
 use plural_criterion_phenomenon::PluralCriterionPhenomenon;
 use singular_criteria_phenomena::SingularCriteriaPhenomena;
 

@@ -120,7 +120,7 @@ mod tests {
         assert_suggestion_result(
             "This repo has been created, but it is bare-bone.",
             BareBones::default(),
-            "This repo has been created, but it is bare-bone.",
+            "This repo has been created, but it is bare-bones.",
         )
     }
 }

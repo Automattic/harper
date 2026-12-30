@@ -19,7 +19,7 @@ pub struct MassNouns<D> {
 impl<D: Dictionary + Clone> MassNouns<D> {
     pub fn new(dict: D) -> Self {
         Self {
-            mass_plurals: MassPlurals::new(dict.clone()),
+            mass_plurals: MassPlurals::new(dict),
             noun_countability: NounCountability::default(),
         }
     }
@@ -45,7 +45,7 @@ impl<D: Dictionary> Linter for MassNouns<D> {
 #[cfg(test)]
 mod tests {
     use crate::{
-        linting::tests::{assert_lint_count, assert_suggestion_result},
+        linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result},
         spell::FstDictionary,
     };
 
@@ -80,10 +80,9 @@ mod tests {
 
     #[test]
     fn ignore_a_fun_and_fantastic() {
-        assert_lint_count(
+        assert_no_lints(
             "It was such a fun and fantastic adventure together that ...",
             MassNouns::new(FstDictionary::curated()),
-            0,
         );
     }
 }

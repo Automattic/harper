@@ -47,7 +47,7 @@ impl Linter for CapitalizePersonalPronouns {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::CapitalizePersonalPronouns;
 
@@ -76,10 +76,9 @@ mod tests {
 
     #[test]
     fn issue_365() {
-        assert_lint_count(
+        assert_no_lints(
             "access will succeed, unlike with UDEREF/i386.",
             CapitalizePersonalPronouns,
-            0,
         );
     }
 

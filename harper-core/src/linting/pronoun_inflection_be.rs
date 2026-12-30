@@ -111,7 +111,7 @@ impl PronounInflectionBe {
                 TokenKind::is_first_person_singular_pronoun,
                 TokenKind::is_third_person_singular_pronoun,
             )
-            .then_optional(mod_term.clone())
+            .then_optional(mod_term)
             .t_ws()
             .t_aco("were")
             .t_any()
@@ -176,7 +176,7 @@ mod tests {
         PronounInflectionBe,
         PronounInflectionBe::default()
     );
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::PronounInflectionBe;
 
@@ -209,7 +209,7 @@ mod tests {
 
     #[test]
     fn allows_they_are() {
-        assert_lint_count("They are my best friend.", test_linter(), 0);
+        assert_no_lints("They are my best friend.", test_linter());
     }
 
     #[test]
@@ -247,37 +247,37 @@ mod tests {
 
     #[test]
     fn allows_he_is() {
-        assert_lint_count("He is my best friend.", test_linter(), 0);
+        assert_no_lints("He is my best friend.", test_linter());
     }
 
     #[test]
     fn allows_she_is_lowercase() {
-        assert_lint_count("she is excited to go.", test_linter(), 0);
+        assert_no_lints("she is excited to go.", test_linter());
     }
 
     #[test]
     fn allows_it_is() {
-        assert_lint_count("It is what it is.", test_linter(), 0);
+        assert_no_lints("It is what it is.", test_linter());
     }
 
     #[test]
     fn allows_they_are_negation() {
-        assert_lint_count("They are not interested.", test_linter(), 0);
+        assert_no_lints("They are not interested.", test_linter());
     }
 
     #[test]
     fn allows_they_were() {
-        assert_lint_count("They were already here.", test_linter(), 0);
+        assert_no_lints("They were already here.", test_linter());
     }
 
     #[test]
     fn allows_asdf_is() {
-        assert_lint_count("asdf is not a word", test_linter(), 0);
+        assert_no_lints("asdf is not a word", test_linter());
     }
 
     #[test]
     fn no_subject() {
-        assert_lint_count("is set", test_linter(), 0);
+        assert_no_lints("is set", test_linter());
     }
 
     #[test]
@@ -309,7 +309,7 @@ mod tests {
 
     #[test]
     fn allows_you_were() {
-        assert_lint_count("You were my best friend.", test_linter(), 0);
+        assert_no_lints("You were my best friend.", test_linter());
     }
 
     #[test]
@@ -324,12 +324,12 @@ mod tests {
 
     #[test]
     fn allows_he_was() {
-        assert_lint_count("He was here.", test_linter(), 0);
+        assert_no_lints("He was here.", test_linter());
     }
 
     #[test]
     fn allows_we_were() {
-        assert_lint_count("We were excited.", test_linter(), 0);
+        assert_no_lints("We were excited.", test_linter());
     }
 
     #[test]
@@ -344,12 +344,12 @@ mod tests {
 
     #[test]
     fn allows_he_isnt() {
-        assert_lint_count("He isn't ready.", test_linter(), 0);
+        assert_no_lints("He isn't ready.", test_linter());
     }
 
     #[test]
     fn allows_they_arent() {
-        assert_lint_count("They aren't coming.", test_linter(), 0);
+        assert_no_lints("They aren't coming.", test_linter());
     }
 
     #[test]

@@ -255,7 +255,6 @@ mod tests {
     // }
 
     #[test]
-    // #[ignore]
     fn noble_peace_prizes_across_years() {
         assert_suggestion_result(
             "Stories mention the Noble Peace Prizes across years.",

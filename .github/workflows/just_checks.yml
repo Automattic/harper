@@ -86,5 +86,7 @@ jobs:
         run: cargo binstall cargo-hack --force --no-confirm
       - name: Install `tauri-cli`
         run: cargo binstall tauri-cli --force --no-confirm
+      - name: Install `ast-grep`
+        run: cargo binstall ast-grep --force --no-confirm
       - name: Run `${{ matrix.task }}`
         run: just ${{ matrix.task }}
