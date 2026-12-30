@@ -1,6 +1,6 @@
 import { EditorView } from '@codemirror/view';
 import { Dialect } from 'harper.js';
-import { addIcon, editorInfoField, MarkdownView, Menu, Notice, Plugin } from 'obsidian';
+import { addIcon, editorInfoField, MarkdownView, Menu, Notice, Plugin, setIcon } from 'obsidian';
 import logoSvg from '../logo.svg?raw';
 import logoSvgDisabled from '../logo-disabled.svg?raw';
 import { HarperSettingTab } from './HarperSettingTab';
@@ -32,6 +32,7 @@ export default class HarperPlugin extends Plugin {
 		}
 
 		addIcon('harper-logo', logoSvg);
+		addIcon('harper-logo-disabled', logoSvgDisabled);
 
 		this.app.workspace.onLayoutReady(async () => {
 			this.state = new State(
@@ -131,8 +132,8 @@ export default class HarperPlugin extends Plugin {
 
 		const logo = document.createElement('span');
 		logo.style.width = '24px';
-		logo.innerHTML = state.hasEditorLinter() ? logoSvg : logoSvgDisabled;
 		this.logo = logo;
+		this.updateStatusBar();
 		button.appendChild(logo);
 
 		const dialect = document.createElement('span');
@@ -316,7 +317,7 @@ export default class HarperPlugin extends Plugin {
 
 	public updateStatusBar(dialect?: Dialect) {
 		if (this.logo != null && this.state != null) {
-			this.logo.innerHTML = this.state.hasEditorLinter() ? logoSvg : logoSvgDisabled;
+			setIcon(this.logo, this.state.hasEditorLinter() ? 'harper-logo' : 'harper-logo-disabled');
 		}
 		if (typeof dialect !== 'undefined') {
 			if (this.dialectSpan != null) {
