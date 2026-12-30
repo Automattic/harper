@@ -52,7 +52,7 @@ impl ExprLinter for NailOnTheHead {
 #[cfg(test)]
 mod tests {
     use super::NailOnTheHead;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fix_hat() {
@@ -92,6 +92,6 @@ mod tests {
 
     #[test]
     fn ignore_correct() {
-        assert_lint_count("She hit the nail on the head.", NailOnTheHead::default(), 0);
+        assert_no_lints("She hit the nail on the head.", NailOnTheHead::default());
     }
 }

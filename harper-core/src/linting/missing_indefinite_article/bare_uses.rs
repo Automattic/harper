@@ -5,7 +5,7 @@ use harper_brill::UPOS;
 /// Recognizes bare temporal expressions, names, and explicit template slots.
 /// These checks concern the complete phrase, not membership of its head in a
 /// global exception list: an ordinary "old station" must remain eligible.
-pub(super) fn allows_bare(tokens: &[Token], phrase: &ArticlePhrase<'_>, source: &[char]) -> bool {
+pub fn allows_bare(tokens: &[Token], phrase: &ArticlePhrase<'_>, source: &[char]) -> bool {
     let head = phrase.head.get_ch(source);
     let modifiers = &tokens[phrase.start..phrase.end];
     let named = phrase.first.span != phrase.head.span

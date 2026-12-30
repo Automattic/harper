@@ -555,8 +555,8 @@ mod tests {
         );
     }
 
-    #[test]
     // NOTE suggests "mans" and "manes" due to how the dictionary & annotations work
+    #[test]
     fn question_pres_sg() {
         assert_good_and_bad_suggestions(
             "are there man",
@@ -775,9 +775,9 @@ mod tests {
 
     // there is plural: don't flag
 
-    #[test]
     // NOTE: This actually does pass because "who" is marked as a noun
     // NOTE:   because the dictionary is case-folded and "WHO" is a proper noun.
+    #[test]
     #[ignore = "TODO: abort if next word is a relative pronoun like `who`"]
     fn dont_flag_there_is_people_who_have_done_xyz() {
         assert_no_lints(
@@ -1033,8 +1033,8 @@ mod tests {
 
     // there were sg: don't flag
 
-    #[test]
     // "two" is a technically a singular noun, but we avoid flagging numbers
+    #[test]
     fn dont_flag_alice_there_were_two() {
         assert_no_lints(
             "This time there were two little shrieks, and more sounds of broken glass.",

@@ -75,7 +75,7 @@ impl ExprLinter for BeAllowed {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::BeAllowed;
 
@@ -153,28 +153,25 @@ mod tests {
 
     #[test]
     fn leaves_correct_phrase_untouched() {
-        assert_suggestion_result(
+        assert_no_lints(
             "They will not be allowed to park here during events.",
             BeAllowed::default(),
-            "They will not be allowed to park here during events.",
         );
     }
 
     #[test]
     fn leaves_other_verbs_alone() {
-        assert_lint_count(
+        assert_no_lints(
             "We will not allow visitors after nine.",
             BeAllowed::default(),
-            0,
         );
     }
 
     #[test]
     fn leaves_similar_sequence_without_to() {
-        assert_lint_count(
+        assert_no_lints(
             "They won't be allowed to park here during events.",
             BeAllowed::default(),
-            0,
         );
     }
 }

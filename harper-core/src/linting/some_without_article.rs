@@ -52,7 +52,7 @@ impl ExprLinter for SomeWithoutArticle {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::SomeWithoutArticle;
 
@@ -94,28 +94,25 @@ mod tests {
 
     #[test]
     fn ignores_already_correct_some() {
-        assert_lint_count(
+        assert_no_lints(
             "We interviewed some candidates today.",
             SomeWithoutArticle::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_the_same() {
-        assert_lint_count(
+        assert_no_lints(
             "We kept the same approach from last year.",
             SomeWithoutArticle::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_the_something() {
-        assert_lint_count(
+        assert_no_lints(
             "We interviewed the something else entirely.",
             SomeWithoutArticle::default(),
-            0,
         );
     }
 

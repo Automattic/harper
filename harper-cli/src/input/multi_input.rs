@@ -8,7 +8,7 @@ use crate::input::single_input::{FileInput, SingleInput};
 use super::InputTrait;
 
 #[enum_dispatch]
-pub(crate) trait MultiInputTrait: InputTrait {
+trait MultiInputTrait: InputTrait {
     /// Get an iterator of [`SingleInput`] from this `MultiInput`.
     ///
     /// For instance, if this is a directory input, the returned inputs might correspond to the
@@ -19,14 +19,14 @@ pub(crate) trait MultiInputTrait: InputTrait {
 
 #[derive(Clone, EnumTryAs)]
 #[enum_dispatch(MultiInputTrait, InputTrait)]
-pub(crate) enum MultiInput {
+pub enum MultiInput {
     /// A directory.
     Dir(DirInput),
 }
 impl MultiInput {
     /// Try to parse a `MultiInput` from the provided string. This might fail if the provided
     /// string cannot be parsed as a supported `MultiInput`.
-    pub(crate) fn try_parse_string(input_string: &str) -> anyhow::Result<Self> {
+    pub fn try_parse_string(input_string: &str) -> anyhow::Result<Self> {
         let metadata = std::fs::metadata(input_string);
         if metadata?.is_dir() {
             // Input is a valid directory path.
@@ -45,13 +45,13 @@ impl MultiInput {
 
 /// A directory.
 #[derive(Clone)]
-pub(crate) struct DirInput {
+pub struct DirInput {
     /// The path pointing to the directory.
     path: PathBuf,
 }
 impl DirInput {
     /// An iterator of the files inside the directory, as [`FileInput`].
-    pub(crate) fn iter_files(&self) -> anyhow::Result<impl Iterator<Item = FileInput>> {
+    pub fn iter_files(&self) -> anyhow::Result<impl Iterator<Item = FileInput>> {
         let iter = std::fs::read_dir(&self.path)?
             .flatten()
             .map(|e| e.path())

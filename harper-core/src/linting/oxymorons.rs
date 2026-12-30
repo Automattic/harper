@@ -80,7 +80,7 @@ impl ExprLinter for Oxymorons {
 #[cfg(test)]
 mod tests {
     use super::Oxymorons;
-    use crate::linting::tests::assert_lint_count;
+    use crate::linting::tests::{assert_lint_count, assert_no_lints};
 
     #[test]
     fn detects_amateur_expert() {
@@ -121,7 +121,7 @@ mod tests {
 
     #[test]
     fn does_not_flag_clean_text() {
-        assert_lint_count("The expert provided clear advice.", Oxymorons::new(), 0);
+        assert_no_lints("The expert provided clear advice.", Oxymorons::new());
     }
 
     #[test]

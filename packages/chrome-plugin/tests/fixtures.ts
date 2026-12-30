@@ -2,17 +2,33 @@ import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { test as base, expect } from '@playwright/test';
 import { withExtension } from 'playwright-webextext';
+import { withXvfb } from './xvfb';
 
-const pathToExtension = path.join(import.meta.dirname, '../build');
 const welcomeUrl = 'https://writewithharper.com/install-browser-extension';
 
-const test = base.extend({
-	context: [
-		async ({ playwright, browserName, contextOptions, launchOptions, headless }, use, testInfo) => {
-			if (browserName === 'chromium' && headless) {
-				throw new Error('Chromium extensions require headed mode');
+const test = base.extend<Record<never, never>, { pathToExtension: string }>({
+	launchOptions: [
+		async ({ launchOptions }, use, { project }) => {
+			const headless = project.use.headless ?? launchOptions.headless ?? true;
+			if (process.platform !== 'linux' || headless) {
+				await use(launchOptions);
+				return;
 			}
 
+			const { WAYLAND_DISPLAY: _, ...env } = launchOptions.env ?? process.env;
+			await withXvfb((display) =>
+				use({ ...launchOptions, env: { ...env, ...display, XDG_SESSION_TYPE: 'x11' } }),
+			);
+		},
+		{ scope: 'worker' },
+	],
+	pathToExtension: [path.join(import.meta.dirname, '../build'), { scope: 'worker' }],
+	context: [
+		async (
+			{ playwright, browserName, contextOptions, launchOptions, headless, pathToExtension },
+			use,
+			testInfo,
+		) => {
 			const profile = testInfo.outputPath('browser-profile');
 			await mkdir(profile, { recursive: true });
 
@@ -20,6 +36,10 @@ const test = base.extend({
 			const context = await browserType.launchPersistentContext(profile, {
 				...contextOptions,
 				...launchOptions,
+				// The full Chromium browser supports extensions in headless mode.
+				...(browserName === 'chromium' && headless
+					? { channel: 'chromium', executablePath: undefined }
+					: {}),
 				headless,
 			});
 

@@ -1,5 +1,3 @@
-use super::merge_linters::merge_linters;
-
 mod to_hop;
 mod to_hope;
 use to_hop::ToHop;
@@ -10,7 +8,7 @@ merge_linters!(HopHope => ToHop, ToHope => "Handles common errors involving `hop
 #[cfg(test)]
 mod tests {
     use super::HopHope;
-    use crate::linting::tests::assert_suggestion_result;
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_hop_to_hope() {
@@ -23,11 +21,7 @@ mod tests {
 
     #[test]
     fn does_not_correct_unrelated_use() {
-        assert_suggestion_result(
-            "I hop on one foot for fun.",
-            HopHope::default(),
-            "I hop on one foot for fun.",
-        );
+        assert_no_lints("I hop on one foot for fun.", HopHope::default());
     }
 
     #[test]
@@ -68,10 +62,9 @@ mod tests {
 
     #[test]
     fn does_not_correct_unrelated_context() {
-        assert_suggestion_result(
+        assert_no_lints(
             "I hope everything goes well with your project.",
             HopHope::default(),
-            "I hope everything goes well with your project.",
         );
     }
 

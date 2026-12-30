@@ -90,7 +90,7 @@ impl ExprLinter for ItWouldBe {
 #[cfg(test)]
 mod tests {
     use super::ItWouldBe;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn flags_simple_shame() {
@@ -121,19 +121,14 @@ mod tests {
 
     #[test]
     fn ignores_correct_it() {
-        assert_lint_count(
+        assert_no_lints(
             "I think it would be a shame if this happened.",
             ItWouldBe::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_first_person_statement() {
-        assert_lint_count(
-            "I would be a good fit for the role.",
-            ItWouldBe::default(),
-            0,
-        );
+        assert_no_lints("I would be a good fit for the role.", ItWouldBe::default());
     }
 }

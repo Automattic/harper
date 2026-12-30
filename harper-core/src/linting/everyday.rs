@@ -50,7 +50,7 @@ impl Default for Everyday {
 
         // (Do you actually improve if you draw) everyday?
         let everyday_punctuation_after = All::new(vec![
-            Box::new(SequenceExpr::with(everyday.clone()).then_punctuation()),
+            Box::new(SequenceExpr::with(everyday).then_punctuation()),
             Box::new(SequenceExpr::anything().then_kind_where(|kind| {
                 matches!(
                     kind,
@@ -64,7 +64,7 @@ impl Default for Everyday {
         // (However, the message goes far beyond) every day things.
         let every_day_noun_after_then_punctuation = All::new(vec![
             Box::new(
-                SequenceExpr::with(every_day.clone())
+                SequenceExpr::with(every_day)
                     .t_ws()
                     .then_plural_noun()
                     .then_punctuation(),
@@ -191,18 +191,18 @@ impl ExprLinter for Everyday {
 mod tests {
     use super::Everyday;
     use crate::linting::create_test_pool;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     create_test_pool!(Everyday, Everyday, Everyday::default());
 
     #[test]
     fn dont_flag_lone_adjective() {
-        assert_lint_count("everyday", test_linter(), 0);
+        assert_no_lints("everyday", test_linter());
     }
 
     #[test]
     fn dont_flag_lone_adverb() {
-        assert_lint_count("every day", test_linter(), 0);
+        assert_no_lints("every day", test_linter());
     }
 
     #[test]
@@ -235,25 +235,20 @@ mod tests {
 
     #[test]
     fn dont_flag_everyday_adjective_before_dev() {
-        assert_lint_count(
+        assert_no_lints(
             "At everyday dev, engineering isn't just a job - it's our passion.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_everyday_adjective_before_present_participle() {
-        assert_lint_count("Everyday coding projects.", test_linter(), 0);
+        assert_no_lints("Everyday coding projects.", test_linter());
     }
 
     #[test]
     fn dont_flag_everyday_adjective_before_plural_noun() {
-        assert_lint_count(
-            "Exploring Everyday Things with R and Ruby",
-            test_linter(),
-            0,
-        );
+        assert_no_lints("Exploring Everyday Things with R and Ruby", test_linter());
     }
 
     #[test]
@@ -267,29 +262,27 @@ mod tests {
 
     #[test]
     fn dont_flag_every_day_at_start_of_sentence_before_comma() {
-        assert_lint_count(
+        assert_no_lints(
             "Every day, a new concept or improvement will be shared",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_every_day_at_start_of_sentence_before_copula() {
-        assert_lint_count("Every day is worth remembering...", test_linter(), 0);
+        assert_no_lints("Every day is worth remembering...", test_linter());
     }
 
     #[test]
     fn dont_flag_every_day_at_end_of_sentence_after_noun() {
-        assert_lint_count("You learn new stuff every day.", test_linter(), 0);
+        assert_no_lints("You learn new stuff every day.", test_linter());
     }
 
     #[test]
     fn dont_flag_every_day_after_noun_before_conjunction() {
-        assert_lint_count(
+        assert_no_lints(
             "Pick a different test item every day and confirm it is present.",
             test_linter(),
-            0,
         );
     }
 
@@ -305,47 +298,40 @@ mod tests {
 
     #[test]
     fn dont_flag_everyday_before_unknown_word() {
-        assert_lint_count("It's just a normal everyday splorg.", test_linter(), 0);
+        assert_no_lints("It's just a normal everyday splorg.", test_linter());
     }
 
     #[test]
     fn dont_flag_every_day_at_end_of_chunk_after_adverb() {
-        assert_lint_count(
+        assert_no_lints(
             "I use the same amount of energy basically every day",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_every_day_after_verb_before_if() {
-        assert_lint_count(
-            "This would happen every day if left alone.",
-            test_linter(),
-            0,
-        );
+        assert_no_lints("This would happen every day if left alone.", test_linter());
     }
 
     #[test]
     fn dont_flag_every_day_after_noun_before_preposition() {
-        assert_lint_count(
+        assert_no_lints(
             "An animal can do training and inference every day of its existence until the day of its death.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_every_day_after_time() {
-        assert_lint_count("Can I take a picture at 12:00 every day?", test_linter(), 0);
+        assert_no_lints("Can I take a picture at 12:00 every day?", test_linter());
     }
 
     #[test]
     fn dont_flag_every_day_at_start_of_chunk_before_np() {
-        assert_lint_count(
+        assert_no_lints(
             "Every day the application crashes several times on macOS Sequoia version 15.3",
             test_linter(),
-            0,
         );
     }
 

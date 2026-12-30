@@ -50,7 +50,7 @@ impl ExprLinter for WasAloud {
 #[cfg(test)]
 mod tests {
     use super::WasAloud;
-    use crate::linting::tests::assert_suggestion_result;
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_was_aloud() {
@@ -72,20 +72,15 @@ mod tests {
 
     #[test]
     fn does_not_correct_proper_use_of_aloud() {
-        assert_suggestion_result(
+        assert_no_lints(
             "She read the passage aloud to the class.",
             WasAloud::default(),
-            "She read the passage aloud to the class.",
         );
     }
 
     #[test]
     fn does_not_flag_unrelated_text() {
-        assert_suggestion_result(
-            "The concert was loud and exciting.",
-            WasAloud::default(),
-            "The concert was loud and exciting.",
-        );
+        assert_no_lints("The concert was loud and exciting.", WasAloud::default());
     }
 
     #[test]

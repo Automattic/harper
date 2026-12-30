@@ -164,7 +164,7 @@ mod tests {
         assert_suggestion_result(
             "We have been affected 4 different times the last months due to upgrades coming from \"async\" mode",
             TheLastDays::default(),
-            "We have been affected 4 different times the last months due to upgrades coming from \"async\" mode",
+            "We have been affected 4 different times the last few months due to upgrades coming from \"async\" mode",
         );
     }
 
