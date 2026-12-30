@@ -26,7 +26,7 @@ impl Default for ThrowBabyWithBathwater {
             .then_any_of([
                 Box::new(the_sp_baby_sp.clone()) as Box<dyn Expr>,
                 Box::new(SequenceExpr::with(away_sp.clone()).then(the_sp_baby_sp.clone())),
-                Box::new(SequenceExpr::with(the_sp_baby_sp.clone()).then(away_sp)),
+                Box::new(SequenceExpr::with(the_sp_baby_sp).then(away_sp)),
             ])
             .then_word_seq(&["with", "the"])
             .t_ws()

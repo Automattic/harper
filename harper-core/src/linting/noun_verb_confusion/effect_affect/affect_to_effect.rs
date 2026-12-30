@@ -8,7 +8,7 @@ use crate::{
     patterns::{ModalVerb, Pattern, UPOSSet},
 };
 
-pub(super) struct AffectToEffect {
+pub struct AffectToEffect {
     expr: ExprMap<usize>,
 }
 

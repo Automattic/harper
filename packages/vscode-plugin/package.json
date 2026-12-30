@@ -2,7 +2,7 @@
 	"name": "harper",
 	"displayName": "Harper - Grammar / Spell Checking",
 	"description": "The grammar checker for developers",
-	"version": "3.4.0",
+	"version": "3.5.0",
 	"private": true,
 	"author": "Elijah Potter",
 	"publisher": "elijah-potter",
@@ -711,6 +711,12 @@
 					"default": true,
 					"description": "Fixes the mistake `at lest` when the intended expression is `at least`."
 				},
+				"harper.linters.AtRecordSpeed": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "Corrects `in record speed` to `at record speed`"
+				},
 				"harper.linters.AtTheBestOfTimes": {
 					"scope": "resource",
 					"type": "boolean",
@@ -1155,6 +1161,12 @@
 					"default": true,
 					"description": "Corrects mistakenly using similar-sounding words in the idiom `catch 22`."
 				},
+				"harper.linters.CatsOutOfTheBag": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "Corrects plural `cats` to the contraction `cat's` in the idiom `the cat's out of the bag`."
+				},
 				"harper.linters.CauseItIsBecause": {
 					"scope": "resource",
 					"type": "boolean",
@@ -1497,6 +1509,12 @@
 					"default": true,
 					"description": "Looks for incorrect spacing inside the closed compound `deadlift`."
 				},
+				"harper.linters.DeathKnell": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "A collection of linters that can be run as one."
+				},
 				"harper.linters.DefiniteArticle": {
 					"scope": "resource",
 					"type": "boolean",
@@ -1665,6 +1683,12 @@
 					"default": true,
 					"description": "Normalizes the common two-word form `double check` to `double-check`."
 				},
+				"harper.linters.DoubleChecked": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "Corrects `doubled checked` to `double checked`."
+				},
 				"harper.linters.DoubleClick": {
 					"scope": "resource",
 					"type": "boolean",
@@ -1694,6 +1718,12 @@
 					"type": "boolean",
 					"default": true,
 					"description": "Replaces the determiner `no` with `any` when it follows the auxiliary `didn't/did not` plus a main verb (e.g., have, need, want, make, take, get) so the clause contains only one negation."
+				},
+				"harper.linters.DoubleParked": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "Corrects `doubled parked` to `double parked`."
 				},
 				"harper.linters.DoublePossessiveNounPhrase": {
 					"scope": "resource",
@@ -3099,6 +3129,12 @@
 					"default": true,
 					"description": "Corrects the slip `I've go to` to the idiomatic `I've got to`."
 				},
+				"harper.linters.Jailbreak": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "Looks for incorrect spacing inside the closed compound `jailbreak`."
+				},
 				"harper.linters.JawDropping": {
 					"scope": "resource",
 					"type": "boolean",
@@ -4149,6 +4185,12 @@
 					"default": true,
 					"description": "A linter for the idiom `out (of) the window`."
 				},
+				"harper.linters.OutOfTheWoodwork": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "Corrects nonstandard variants of the idiom `out of the woodwork`."
+				},
 				"harper.linters.OverPlus": {
 					"scope": "resource",
 					"type": "boolean",
@@ -4202,6 +4244,12 @@
 					"type": "boolean",
 					"default": true,
 					"description": "Corrects variants of the idiom \"pale by/in comparison\" where pale is incorrectly used as an adjective instead of a verb."
+				},
+				"harper.linters.PandorasBox": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "Corrects `pandoras box` to `pandora's box`."
 				},
 				"harper.linters.PartsOfSpeech": {
 					"scope": "resource",
@@ -5163,6 +5211,12 @@
 					"default": true,
 					"description": "Encourages pairing medicine-related nouns with verbs like `take` or `swallow` instead of `eat`."
 				},
+				"harper.linters.TakeOnALifeOfItsOwn": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "Corrects `take on a life on its own` to `take on a life of its own`."
+				},
 				"harper.linters.TakePrideIn": {
 					"scope": "resource",
 					"type": "boolean",
@@ -5678,6 +5732,12 @@
 					"type": "boolean",
 					"default": true,
 					"description": "Fixes the mistake in the phrase `turn it off`."
+				},
+				"harper.linters.Twofold": {
+					"scope": "resource",
+					"type": "boolean",
+					"default": true,
+					"description": "Looks for incorrect spacing inside the closed compound `twofold`."
 				},
 				"harper.linters.USUniversities": {
 					"scope": "resource",

@@ -1,6 +1,6 @@
 import { packWeirpackFiles } from 'harper.js';
 import { expect, test } from './fixtures';
-import { clickHarperHighlight, openExtensionPage } from './testUtils';
+import { clickHarperHighlight, getTextarea, openExtensionPage } from './testUtils';
 
 test('pending rewrites cannot edit text or close the popup, but other controls remain active', async ({
 	context,
@@ -40,7 +40,7 @@ let becomes "missing"`,
 	await expect(page.getByRole('button', { name: 'Remove DeferredRewrite' })).toBeVisible();
 
 	await page.goto('http://localhost:8081/simple_textarea.html');
-	const editor = page.locator('textarea');
+	const editor = getTextarea(page);
 	await editor.fill('banana');
 	expect(await clickHarperHighlight(page)).toBe(true);
 	const pending = page.getByRole('menuitem', { name: 'Generating a rewrite...' });

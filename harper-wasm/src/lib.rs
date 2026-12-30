@@ -666,7 +666,7 @@ pub enum SuggestionKind {
 
 #[wasm_bindgen]
 impl Suggestion {
-    pub(crate) fn new(inner: harper_core::linting::Suggestion) -> Self {
+    fn new(inner: harper_core::linting::Suggestion) -> Self {
         Self { inner }
     }
 
@@ -710,7 +710,7 @@ pub struct Lint {
 
 #[wasm_bindgen]
 impl Lint {
-    pub(crate) fn new(
+    fn new(
         inner: harper_core::linting::Lint,
         span: Span,
         problem_text: String,

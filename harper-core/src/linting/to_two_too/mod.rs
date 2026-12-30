@@ -8,7 +8,6 @@ mod to_too_eos;
 mod to_too_pronoun_end;
 mod too_to;
 
-use super::merge_linters::merge_linters;
 use super::{ExprLinter, Lint, LintKind, Suggestion};
 use to_too_adjective_end::ToTooAdjectiveEnd;
 use to_too_adjective_punct::ToTooAdjectivePunct;
@@ -69,6 +68,14 @@ mod tests {
     #[test]
     fn no_lint_on_proper_too() {
         assert_no_lints("I am too hungry.", test_linter());
+    }
+
+    #[test]
+    fn no_lint_on_to_medium() {
+        assert_no_lints(
+            "Once dutch oven is hot enough, add short ribs and increase heat to medium.",
+            test_linter(),
+        );
     }
 
     #[test]

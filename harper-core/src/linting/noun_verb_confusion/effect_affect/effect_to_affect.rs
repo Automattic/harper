@@ -7,7 +7,7 @@ use crate::{
     linting::{ExprLinter, Lint, LintKind, Suggestion},
 };
 
-pub(super) struct EffectToAffect {
+pub struct EffectToAffect {
     expr: ExprMap<usize>,
 }
 

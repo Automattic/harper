@@ -62,7 +62,7 @@ impl ExprLinter for HopeYoure {
 #[cfg(test)]
 mod tests {
     use super::HopeYoure;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_excited_here() {
@@ -138,29 +138,24 @@ mod tests {
 
     #[test]
     fn no_lint_with_contraction() {
-        assert_lint_count("I hope you're excited here.", HopeYoure::default(), 0);
+        assert_no_lints("I hope you're excited here.", HopeYoure::default());
     }
 
     #[test]
     fn no_lint_without_adjective() {
-        assert_lint_count("I hope your trip went well.", HopeYoure::default(), 0);
+        assert_no_lints("I hope your trip went well.", HopeYoure::default());
     }
 
     #[test]
     fn no_lint_with_following_clause() {
-        assert_lint_count(
-            "I hope your friends are well there.",
-            HopeYoure::default(),
-            0,
-        );
+        assert_no_lints("I hope your friends are well there.", HopeYoure::default());
     }
 
     #[test]
     fn no_lint_when_possessive_context() {
-        assert_lint_count(
+        assert_no_lints(
             "I hope your advice on punctuation is helpful.",
             HopeYoure::default(),
-            0,
         );
     }
 }

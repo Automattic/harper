@@ -5,7 +5,7 @@ import {
 	LocalLinter,
 	unpackWeirpackBytes,
 } from 'harper.js';
-import { type UnpackedLintGroups, unpackLint } from 'lint-framework';
+import { SuggestionAction, type UnpackedLintGroups, unpackLint } from 'lint-framework';
 import { deleteUpload, withUploadStore, withWeirpackStore } from '../indexedDBUtilities';
 import type { PopupState } from '../PopupState';
 import {
@@ -61,6 +61,10 @@ import {
 	type SetIsolateEnglishRequest,
 	type SetReviewedRequest,
 	type SetUserDictionaryRequest,
+	type SubmitSuggestionActionRequest,
+	type SubmitSuggestionActionResponse,
+	type SubmitSuggestionFeedbackRequest,
+	type SubmitSuggestionFeedbackResponse,
 	type UnitResponse,
 	type WeirpackMeta,
 } from '../protocol';
@@ -310,6 +314,10 @@ function handleRequest(message: Request, sender?: chrome.runtime.MessageSender):
 			return Promise.resolve(createUnitResponse());
 		case 'postFormData':
 			return handlePostFormData(message);
+		case 'submitSuggestionAction':
+			return handleSubmitSuggestionAction(message);
+		case 'submitSuggestionFeedback':
+			return handleSubmitSuggestionFeedback(message);
 		case 'getInstalledOn':
 			return handleGetInstalledOn(message);
 		case 'getReviewed':
@@ -690,6 +698,95 @@ async function handlePostFormData(req: PostFormDataRequest): Promise<PostFormDat
 	} catch (error) {
 		console.error('Failed to post form data', error);
 		return { kind: 'postFormData', success: false };
+	}
+}
+
+/** Fingerprint the original archive bytes, not its filename or Base64 representation. */
+async function hashWeirpack(bytes: BufferSource): Promise<string> {
+	const digest = await crypto.subtle.digest('SHA-256', bytes);
+	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Build the fields shared by both suggestion analytics requests. */
+async function suggestionMetadata(
+	ruleId: string,
+	commit: string,
+	context: unknown,
+): Promise<FormData> {
+	const packs = await getStoredWeirpacks();
+	const hashes = await Promise.all(
+		packs.map(async ({ id }) => hashWeirpack(await readInstalledWeirpack(id))),
+	);
+	const body = new FormData();
+	body.set('rule_id', ruleId);
+	body.set('commit_hash', commit);
+	body.set('weirpack_hashes', JSON.stringify(hashes.sort()));
+	if (__SUGGESTION_FEEDBACK__?.includeContext && typeof context === 'string' && context.trim()) {
+		body.set('context', context);
+	}
+	return body;
+}
+
+async function postSuggestionAnalytics(
+	endpoint: 'suggestion-feedback' | 'suggestion-action',
+	body: FormData,
+): Promise<boolean> {
+	const response = await fetch(`https://writewithharper.com/api/${endpoint}`, {
+		method: 'POST',
+		body,
+		credentials: 'omit',
+		redirect: 'error',
+	});
+	return response.ok;
+}
+
+async function handleSubmitSuggestionAction(
+	req: SubmitSuggestionActionRequest,
+): Promise<SubmitSuggestionActionResponse> {
+	const kind = 'submitSuggestionAction';
+	const { ruleId, action } = req;
+	if (
+		!__SUGGESTION_FEEDBACK__?.suggestionActionsEnabled ||
+		typeof ruleId !== 'string' ||
+		!ruleId.trim() ||
+		!Object.values(SuggestionAction).includes(action)
+	)
+		return { kind, success: false };
+
+	try {
+		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit, req.context);
+		body.set('action', action);
+		return { kind, success: await postSuggestionAnalytics('suggestion-action', body) };
+	} catch {
+		return { kind, success: false };
+	}
+}
+
+/** Send only the disclosed metadata and the feedback fields reviewed before submission. */
+async function handleSubmitSuggestionFeedback(
+	req: SubmitSuggestionFeedbackRequest,
+): Promise<SubmitSuggestionFeedbackResponse> {
+	const kind = 'submitSuggestionFeedback';
+	const { ruleId, rating, comment } = req;
+	if (
+		!__SUGGESTION_FEEDBACK__?.starRatingOdds ||
+		typeof ruleId !== 'string' ||
+		!ruleId.trim() ||
+		!Number.isInteger(rating) ||
+		rating < 1 ||
+		rating > 5 ||
+		typeof comment !== 'string'
+	)
+		return { kind, success: false };
+
+	try {
+		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit, req.context);
+		body.set('rating', String(rating));
+		const trimmedComment = comment.trim();
+		if (trimmedComment) body.set('comment', trimmedComment);
+		return { kind, success: await postSuggestionAnalytics('suggestion-feedback', body) };
+	} catch {
+		return { kind, success: false };
 	}
 }
 
@@ -1091,15 +1188,19 @@ async function getStoredWeirpacks(): Promise<WeirpackMeta[]> {
 	return Array.isArray(value) ? value : [];
 }
 
+async function readInstalledWeirpack(id: string): Promise<ArrayBuffer> {
+	const file = await withWeirpackStore('installed', 'readonly', (store) => store.get(id));
+	if (!(file instanceof Blob)) throw new Error('Installed Weirpack not found.');
+	return file.arrayBuffer();
+}
+
 async function loadStoredWeirpacksIntoLinter(): Promise<void> {
 	const weirpacks = await getStoredWeirpacks();
 	for (const weirpack of weirpacks) {
 		try {
-			const file = await withWeirpackStore('installed', 'readonly', (store) =>
-				store.get(weirpack.id),
+			const failures = await linter.loadWeirpackFromBytes(
+				new Uint8Array(await readInstalledWeirpack(weirpack.id)),
 			);
-			if (!(file instanceof Blob)) throw new Error('Installed Weirpack not found.');
-			const failures = await linter.loadWeirpackFromBytes(new Uint8Array(await file.arrayBuffer()));
 			if (failures !== undefined) {
 				console.error(`Stored Weirpack ${weirpack.name} failed tests`, failures);
 			}

@@ -50,7 +50,7 @@ impl ExprLinter for TypographicTheyreToTheir {
 #[cfg(test)]
 mod tests {
     use super::TypographicTheyreToTheir;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_smart_apostrophe_possessive() {
@@ -63,39 +63,34 @@ mod tests {
 
     #[test]
     fn ignores_ascii_form_for_existing_rule() {
-        assert_lint_count(
+        assert_no_lints(
             "I think they're house is the blue one.",
             TypographicTheyreToTheir::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_non_possessive_usage() {
-        assert_lint_count(
+        assert_no_lints(
             "I think they’re coming tonight.",
             TypographicTheyreToTheir::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_contraction_examples_from_books() {
-        assert_lint_count("No, they’re not.", TypographicTheyreToTheir::default(), 0);
-        assert_lint_count(
+        assert_no_lints("No, they’re not.", TypographicTheyreToTheir::default());
+        assert_no_lints(
             "I don’t know what they’re like.",
             TypographicTheyreToTheir::default(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "They’re all over crumbs.",
             TypographicTheyreToTheir::default(),
-            0,
         );
-        assert_lint_count(
+        assert_no_lints(
             "They’re done with blacking, I believe.",
             TypographicTheyreToTheir::default(),
-            0,
         );
     }
 }

@@ -1,6 +1,5 @@
 use harper_brill::UPOS;
 
-use crate::char_string::char_string;
 use crate::expr::{Expr, ExprMap, SequenceExpr};
 use crate::patterns::UPOSSet;
 use crate::{CharString, Token, TokenStringExt};

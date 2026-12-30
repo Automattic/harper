@@ -60,7 +60,7 @@ impl ExprLinter for WinPrize {
 #[cfg(test)]
 mod tests {
     use super::WinPrize;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fix_price_singular() {
@@ -100,10 +100,9 @@ mod tests {
 
     #[test]
     fn ignore_correct_prize() {
-        assert_lint_count(
+        assert_no_lints(
             "Miranda won the grand prize last year.",
             WinPrize::default(),
-            0,
         );
     }
 

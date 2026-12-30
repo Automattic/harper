@@ -74,7 +74,7 @@ impl Default for RegimenRegiment {
                         .then(regimen_sgpl.clone()),
                 ),
                 Box::new(
-                    SequenceExpr::with(regimen_sgpl.clone())
+                    SequenceExpr::with(regimen_sgpl)
                         .t_ws()
                         .t_aco("for")
                         .t_ws()

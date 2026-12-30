@@ -1,6 +1,6 @@
 /// Build a lookup table that maps every byte offset in `source` to its
 /// corresponding character offset.
-pub(crate) fn build_byte_to_char_map(source: &str) -> Vec<usize> {
+pub fn build_byte_to_char_map(source: &str) -> Vec<usize> {
     let mut byte_to_char = vec![0; source.len() + 1];
     let mut char_idx = 0;
 

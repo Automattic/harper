@@ -52,7 +52,7 @@ impl ExprLinter for Confident {
 #[cfg(test)]
 mod tests {
     use super::Confident;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn describing_person_incorrect() {
@@ -65,10 +65,9 @@ mod tests {
 
     #[test]
     fn describing_person_correct() {
-        assert_lint_count(
+        assert_no_lints(
             "She felt confident about her presentation.",
             Confident::default(),
-            0,
         );
     }
 
@@ -83,10 +82,9 @@ mod tests {
 
     #[test]
     fn certainty_correct() {
-        assert_lint_count(
+        assert_no_lints(
             "I am confident the test results are accurate.",
             Confident::default(),
-            0,
         );
     }
 
@@ -101,10 +99,9 @@ mod tests {
 
     #[test]
     fn demeanor_correct() {
-        assert_lint_count(
+        assert_no_lints(
             "He walked to the stage with a confident stride.",
             Confident::default(),
-            0,
         );
     }
 
@@ -119,10 +116,9 @@ mod tests {
 
     #[test]
     fn professional_correct() {
-        assert_lint_count(
+        assert_no_lints(
             "You should sound confident during job interviews.",
             Confident::default(),
-            0,
         );
     }
 
@@ -137,10 +133,9 @@ mod tests {
 
     #[test]
     fn assured_tone_correct() {
-        assert_lint_count(
+        assert_no_lints(
             "Present your argument in a confident, persuasive manner.",
             Confident::default(),
-            0,
         );
     }
 

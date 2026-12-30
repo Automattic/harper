@@ -1,10 +1,13 @@
 [package]
 name = "harper-context-ranker"
-version = "3.4.0"
+version = "3.5.0"
 edition = "2024"
 description = "Orders Harper's spelling suggestions by the words around a misspelled word."
 license = "Apache-2.0"
 repository = "https://github.com/automattic/harper"
+
+[lints]
+workspace = true
 
 [dependencies]
 hashbrown = "0.16.1"
