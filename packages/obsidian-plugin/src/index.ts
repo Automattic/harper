@@ -1,4 +1,4 @@
-import type { EditorView } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import { Dialect } from 'harper.js';
 import { addIcon, editorInfoField, MarkdownView, Menu, Notice, Plugin } from 'obsidian';
 import logoSvg from '../logo.svg?raw';
@@ -287,10 +287,9 @@ export default class HarperPlugin extends Plugin {
 		};
 	}
 
-	private getActiveEditorView(): EditorView | null {
-		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
-		if (!view) return null;
-		return (view.editor as any).cm as EditorView;
+	private getActiveEditorView() {
+		const editor = this.app.workspace.getActiveViewOfType(MarkdownView)?.editor;
+		return editor && 'cm' in editor && editor.cm instanceof EditorView ? editor.cm : null;
 	}
 
 	/** Trigger the flow for ignoring all files in a document, including a confirmation modal. */
