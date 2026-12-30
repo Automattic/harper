@@ -29,11 +29,6 @@ import {
 import { SidebarView } from './SidebarView';
 import State, { type Settings } from './State';
 
-function reportError(error: unknown) {
-	console.error('Harper:', error);
-	new Notice('Harper could not complete this action.');
-}
-
 export default class HarperPlugin extends Plugin {
 	state: State | null = null;
 	private dialectSpan: HTMLSpanElement | null = null;
@@ -114,9 +109,9 @@ export default class HarperPlugin extends Plugin {
 		await this.state.initializeFromSettings(data, save);
 
 		if (!(data?.lintEnabled ?? true)) {
-			await this.state.disableEditorLinter(false);
+			this.state.disableEditorLinter(false);
 		} else {
-			await this.state.enableEditorLinter(false);
+			this.state.enableEditorLinter(false);
 		}
 
 		this.settings?.update();
@@ -164,7 +159,7 @@ export default class HarperPlugin extends Plugin {
 					.setTitle(`${state.hasEditorLinter() ? 'Disable' : 'Enable'} automatic checking`)
 					.setIcon('documents')
 					.onClick(() => {
-						this.toggleAutoLint().catch(reportError);
+						this.toggleAutoLint();
 					}),
 			);
 
@@ -182,8 +177,8 @@ export default class HarperPlugin extends Plugin {
 	}
 
 	/** Preferred over directly calling `this.state.toggleAutoLint()` */
-	private async toggleAutoLint() {
-		await this.state?.toggleAutoLint();
+	private toggleAutoLint() {
+		this.state?.toggleAutoLint();
 		this.updateStatusBar();
 	}
 
@@ -204,7 +199,7 @@ export default class HarperPlugin extends Plugin {
 			id: 'harper-toggle-auto-lint',
 			name: 'Toggle automatic grammar checking',
 			callback: () => {
-				this.toggleAutoLint().catch(reportError);
+				this.toggleAutoLint();
 			},
 		});
 
