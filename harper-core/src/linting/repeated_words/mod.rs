@@ -2,7 +2,6 @@ mod go_the_the;
 mod repeated_words_general;
 mod the_the_to_that_the;
 
-use super::merge_linters::merge_linters;
 use go_the_the::GoTheThe;
 use repeated_words_general::RepeatedWordsGeneral;
 use the_the_to_that_the::TheTheToThatThe;
@@ -117,7 +116,7 @@ mod tests {
     #[test]
     fn dont_flag_repeated_laughter() {
         for source in ["ha ha", "Ha ha", "hah hah", "ha ha ha"] {
-            assert_lint_count(source, RepeatedWordsGeneral::default(), 0);
+            assert_no_lints(source, RepeatedWordsGeneral::default());
         }
     }
 

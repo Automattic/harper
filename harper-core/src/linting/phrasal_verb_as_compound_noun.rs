@@ -598,10 +598,9 @@ mod tests {
 
     #[test]
     fn dont_flag_thanks_a_lot_linter_description() {
-        assert_lint_count(
+        assert_no_lints(
             "Thanks a lot` is the fixed, widely accepted form, while variants like `thanks lot` or `thanks alot` are non-standard and can jar readers.",
             test_linter(),
-            0,
         );
     }
 

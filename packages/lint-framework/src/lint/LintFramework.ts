@@ -7,6 +7,8 @@ import { getCaretPosition, getCMRoot } from './editorUtils';
 import { getGoogleDocsLintWindows, MAX_LINT_TEXT_LENGTH } from './googleDocsLintWindows';
 import Highlights from './Highlights';
 import PopupHandler from './PopupHandler';
+import type { SuggestionAction } from './SuggestionAction';
+import type { FeedbackConfig } from './SuggestionFeedback';
 import { remapLintToCurrentSource } from './spanMapping';
 import type { UnpackedLint, UnpackedLintGroups } from './unpackLint';
 
@@ -25,6 +27,12 @@ type FrameworkActions = {
 	getHotkey?: () => Promise<Hotkey>;
 	getDelay?: () => Promise<number>;
 	openOptions?: () => Promise<void>;
+	feedback?: FeedbackConfig;
+	submitSuggestionAction?: (
+		ruleId: string,
+		action: SuggestionAction,
+		lint: UnpackedLint,
+	) => Promise<void>;
 	addToUserDictionary?: (words: string[]) => Promise<void>;
 	reportError?: (lint: UnpackedLint, ruleId: string) => Promise<void>;
 	setRuleEnabled?: (ruleId: string, enabled: boolean) => Promise<void> | void;
@@ -88,6 +96,8 @@ export default class LintFramework {
 		this.popupHandler = new PopupHandler({
 			getActivationKey: actions.getActivationKey,
 			openOptions: actions.openOptions,
+			feedback: actions.feedback,
+			submitSuggestionAction: actions.submitSuggestionAction,
 			addToUserDictionary: actions.addToUserDictionary,
 			reportError: actions.reportError,
 			setRuleEnabled: actions.setRuleEnabled,

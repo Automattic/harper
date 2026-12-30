@@ -132,7 +132,7 @@ impl ExprLinter for SoonToBe {
 #[cfg(test)]
 mod tests {
     use super::SoonToBe;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn hyphenates_possessive_phrase() {
@@ -209,11 +209,7 @@ mod tests {
 
     #[test]
     fn ignores_misaligned_verb_chain() {
-        assert_lint_count(
-            "They will soon to be moving overseas.",
-            SoonToBe::default(),
-            0,
-        );
+        assert_no_lints("They will soon to be moving overseas.", SoonToBe::default());
     }
 
     #[test]

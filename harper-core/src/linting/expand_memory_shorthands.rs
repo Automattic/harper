@@ -22,7 +22,7 @@ impl ExpandMemoryShorthands {
         Self {
             expr: SequenceExpr::with(ImpliesQuantity).then_longest_of(vec![
                 Box::new(SequenceExpr::with(hotwords.clone())),
-                Box::new(SequenceExpr::default().t_ws_h().then(hotwords.clone())),
+                Box::new(SequenceExpr::default().t_ws_h().then(hotwords)),
             ]),
         }
     }
@@ -129,7 +129,7 @@ impl ExprLinter for ExpandMemoryShorthands {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::ExpandMemoryShorthands;
 
@@ -250,10 +250,9 @@ mod tests {
 
     #[test]
     fn doesnt_handle_wrong_kb_cases() {
-        assert_lint_count(
+        assert_no_lints(
             "48kb and 64 KB were common in the 8-bit era.",
             ExpandMemoryShorthands::new(),
-            0,
         );
     }
 

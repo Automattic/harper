@@ -49,7 +49,7 @@ impl ExprLinter for LeftRightHand {
 #[cfg(test)]
 mod tests {
     use super::LeftRightHand;
-    use crate::linting::tests::assert_suggestion_result;
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_left_hand_side() {
@@ -71,10 +71,6 @@ mod tests {
 
     #[test]
     fn does_not_correct_noun_usage() {
-        assert_suggestion_result(
-            "She raised her right hand.",
-            LeftRightHand::default(),
-            "She raised her right hand.",
-        );
+        assert_no_lints("She raised her right hand.", LeftRightHand::default());
     }
 }

@@ -323,10 +323,9 @@ mod tests {
 
     #[test]
     fn no_preference_by_default_in_american() {
-        assert_lint_count(
+        assert_no_lints(
             "We organize events.",
             LintGroup::new_curated(FstDictionary::curated(), Dialect::American),
-            0,
         );
     }
 }

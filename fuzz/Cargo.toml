@@ -1,11 +1,14 @@
 [package]
 name = "fuzz"
-version = "3.4.0"
+version = "3.5.0"
 publish = false
 edition = "2024"
 
 [package.metadata]
 cargo-fuzz = true
+
+[lints]
+workspace = true
 
 [dependencies]
 libfuzzer-sys = "0.4"

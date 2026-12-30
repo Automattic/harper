@@ -780,7 +780,7 @@ impl ExprLinter for Regionalisms {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn us_to_uk_zip_code() {
@@ -811,19 +811,17 @@ mod tests {
 
     #[test]
     fn dont_flag_postal_code() {
-        assert_lint_count(
+        assert_no_lints(
             "What is your postal code?",
             Regionalisms::new(Dialect::British),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_zip_code_in_american() {
-        assert_lint_count(
+        assert_no_lints(
             "What is your zip code?",
             Regionalisms::new(Dialect::American),
-            0,
         );
     }
 
@@ -902,10 +900,9 @@ mod tests {
 
     #[test]
     fn caravan_doesnt_always_mean_trailer() {
-        assert_lint_count(
+        assert_no_lints(
             "A caravan (from Persian کاروان kârvân) is a group of people traveling together, often on a trade expedition. Caravans were used mainly in desert areas.",
             Regionalisms::new(Dialect::British),
-            0,
         )
     }
 
@@ -938,10 +935,9 @@ mod tests {
 
     #[test]
     fn dont_flag_update_or_updation_for_indian() {
-        assert_lint_count(
+        assert_no_lints(
             "Hey, the colab notebook which you have provided, required lot of updations, Can you pls update it.",
             Regionalisms::new(Dialect::Indian),
-            0,
         )
     }
 
@@ -956,10 +952,9 @@ mod tests {
 
     #[test]
     fn dont_flag_lakh_or_crore_for_indian() {
-        assert_lint_count(
+        assert_no_lints(
             "There are 100 lakhs in one crore.",
             Regionalisms::new(Dialect::Indian),
-            0,
         )
     }
 

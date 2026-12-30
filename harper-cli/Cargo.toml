@@ -1,9 +1,12 @@
 [package]
 name = "harper-cli"
-version = "3.4.0"
+version = "3.5.0"
 edition = "2024"
 publish = false
 repository = "https://github.com/automattic/harper"
+
+[lints]
+workspace = true
 
 [dependencies]
 anyhow = "1.0.102"

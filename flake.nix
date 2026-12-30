@@ -21,6 +21,8 @@
           mkShell {
             buildInputs = [
               just
+              jq
+              ast-grep
               bash
               parallel
               rustup

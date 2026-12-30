@@ -69,7 +69,7 @@ impl ExprLinter for NoMatchFor {
 #[cfg(test)]
 pub mod tests {
     use super::NoMatchFor;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fix_against() {
@@ -145,10 +145,9 @@ pub mod tests {
 
     #[test]
     fn dont_fix_for() {
-        assert_lint_count(
+        assert_no_lints(
             "Type to search appears even there is no match for search term when autoFocus is true.",
             NoMatchFor::default(),
-            0,
         );
     }
 }
