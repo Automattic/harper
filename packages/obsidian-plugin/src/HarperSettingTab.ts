@@ -119,12 +119,9 @@ export class HarperSettingTab extends PluginSettingTab {
 			}),
 			setting('Activate Harper', 'Enable or disable Harper with this option.', (row, settings) => {
 				row.addToggle((toggle) =>
-					toggle.setValue(settings.lintEnabled ?? true).onChange(
-						this.change(async (_value) => {
-							await this.state?.toggleAutoLint();
-							this.plugin.updateStatusBar();
-						}),
-					),
+					toggle
+						.setValue(settings.lintEnabled ?? true)
+						.onChange(this.change(() => this.plugin.toggleAutoLint())),
 				);
 			}),
 			setting(

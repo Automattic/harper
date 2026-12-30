@@ -178,9 +178,12 @@ export default class HarperPlugin extends Plugin {
 	}
 
 	/** Preferred over directly calling `this.state.toggleAutoLint()` */
-	private async toggleAutoLint() {
-		await this.state?.toggleAutoLint();
-		this.updateStatusBar();
+	public async toggleAutoLint() {
+		try {
+			await this.state?.toggleAutoLint();
+		} finally {
+			this.updateStatusBar();
+		}
 	}
 
 	private async toggleSidebar() {
