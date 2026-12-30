@@ -364,7 +364,6 @@ export default class State {
 			this.lintEnabled = true;
 			this.onExtensionChange();
 			if (reinit) this.reinitialize();
-			console.log('Enabled');
 		}
 	}
 
@@ -376,7 +375,6 @@ export default class State {
 		this.lintEnabled = false;
 		this.onExtensionChange();
 		if (reinit) this.reinitialize();
-		console.log('Disabled');
 	}
 
 	public hasEditorLinter(): boolean {
