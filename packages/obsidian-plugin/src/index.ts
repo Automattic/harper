@@ -27,7 +27,7 @@ import {
 	navigateDiagnostic,
 } from './lint';
 import { SidebarView } from './SidebarView';
-import State, { type Settings } from './State';
+import State from './State';
 
 export default class HarperPlugin extends Plugin {
 	state: State | null = null;
@@ -97,7 +97,7 @@ export default class HarperPlugin extends Plugin {
 	}
 
 	private async reloadSettingsFromDisk(save = true) {
-		const data = (await this.loadData()) as Settings | null;
+		const data = await this.loadData();
 		if (this.state == null) {
 			return;
 		}
