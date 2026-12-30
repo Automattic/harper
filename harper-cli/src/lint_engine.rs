@@ -3,8 +3,9 @@ use std::{collections::BTreeMap, path::Path, sync::Arc};
 use hashbrown::HashMap;
 
 use harper_core::{
+    RegexMasker,
     linting::{Lint, LintGroup, LintKind},
-    parsers::MarkdownOptions,
+    parsers::{MarkdownOptions, Mask, Parser},
     remove_overlaps_map,
     spell::MergedDictionary,
     weirpack::Weirpack,
@@ -46,6 +47,7 @@ pub fn lint_one_input(
         format: _,
         quiet: _,
         no_parallel: _,
+        regex_mask,
     } = lint_options;
 
     let mut lint_kinds: HashMap<LintKind, usize> = HashMap::new();
@@ -71,7 +73,11 @@ pub fn lint_one_input(
             }
         }
 
-        match single_input.load(markdown_options, &merged_dictionary) {
+        let parser = masked_parser(
+            single_input.get_parser(markdown_options),
+            regex_mask.as_deref(),
+        );
+        match single_input.load_with_parser(&parser, &merged_dictionary) {
             Err(err) => {
                 eprintln!("{}", err);
                 if matches!(report_mode, ReportStyle::Json) {
@@ -178,6 +184,16 @@ pub fn lint_one_input(
         spellos,
         json,
     })
+}
+
+fn masked_parser(parser: Box<dyn Parser>, regex_mask: Option<&str>) -> Box<dyn Parser> {
+    match regex_mask
+        .filter(|regex| !regex.is_empty())
+        .and_then(|regex| RegexMasker::new(regex, true))
+    {
+        Some(masker) => Box::new(Mask::new(masker, parser)),
+        None => parser,
+    }
 }
 
 fn configure_lint_group(

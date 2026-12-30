@@ -15,7 +15,7 @@ use harper_core::{
     parsers::MarkdownOptions,
     spell::{Dictionary, MergedDictionary, MutableDictionary},
     weirpack::Weirpack,
-    {Dialect, DictWordMetadata, Document},
+    {Dialect, DictWordMetadata, Document, RegexMasker},
 };
 
 use crate::input::{
@@ -95,6 +95,7 @@ pub struct LintOptions {
     pub format: OutputFormat,
     pub quiet: bool,
     pub no_parallel: bool,
+    pub regex_mask: Option<String>,
 }
 
 pub enum ReportStyle {
@@ -186,8 +187,15 @@ pub fn lint(
         dialect,
         ref weirpack_inputs,
         no_parallel,
+        ref regex_mask,
         ..
     } = lint_options;
+
+    if let Some(regex) = regex_mask
+        && RegexMasker::new(regex, true).is_none()
+    {
+        anyhow::bail!("--regex-mask is not a valid regular expression: {regex}");
+    }
 
     // Zero or more inputs, default to stdin if not provided
     if inputs.is_empty() {
