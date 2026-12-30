@@ -38,7 +38,7 @@ export default class HarperPlugin extends Plugin {
 	state: State | null = null;
 	private dialectSpan: HTMLSpanElement | null = null;
 	private logo: HTMLSpanElement | null = null;
-	private settingsTab: HarperSettingTab | null = null;
+	private settings: HarperSettingTab | null = null;
 
 	async onload() {
 		if (typeof Response === 'undefined') {
@@ -53,7 +53,7 @@ export default class HarperPlugin extends Plugin {
 			this.state = new State(
 				async (settings) => {
 					await this.saveData(settings);
-					this.settingsTab?.setSettings(settings);
+					this.settings?.setSettings(settings);
 				},
 				() => this.app.workspace.updateOptions(),
 				editorInfoField,
@@ -70,8 +70,8 @@ export default class HarperPlugin extends Plugin {
 			this.reloadSettingsFromDisk().catch(reportError);
 		});
 
-		this.settingsTab = new HarperSettingTab(this.app, this);
-		this.addSettingTab(this.settingsTab);
+		this.settings = new HarperSettingTab(this.app, this);
+		this.addSettingTab(this.settings);
 
 		this.registerView('harper-sidebar-view', (leaf) => new SidebarView(leaf, this));
 
@@ -123,7 +123,7 @@ export default class HarperPlugin extends Plugin {
 			await this.state.enableEditorLinter(false);
 		}
 
-		await this.settingsTab?.reload();
+		await this.settings?.reload();
 		this.updateStatusBar(data?.dialect ?? Dialect.American);
 	}
 
