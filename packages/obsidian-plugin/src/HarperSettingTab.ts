@@ -1,5 +1,5 @@
 import './index.js';
-import type { StructuredLintConfig, StructuredLintSetting } from 'harper.js';
+import type { LintConfig, StructuredLintConfig, StructuredLintSetting } from 'harper.js';
 import { Dialect } from 'harper.js';
 import { startCase } from 'lodash-es';
 import type { ButtonComponent } from 'obsidian';
@@ -7,7 +7,7 @@ import { type App, Notice, PluginSettingTab, Setting, sanitizeHTMLToDom } from '
 import { ConfirmModal } from './ConfirmModal';
 import type HarperPlugin from './index.js';
 import type State from './State.js';
-import type { Settings } from './State.js';
+import { effectiveLintConfig, type Settings } from './State.js';
 import { linesToString, stringToLines } from './textUtils';
 
 const LintSettingId = 'HarperLintSettings';
@@ -15,7 +15,7 @@ const LintSettingId = 'HarperLintSettings';
 export class HarperSettingTab extends PluginSettingTab {
 	private settings?: Settings;
 	private descriptionsHTML: Record<string, string> = {};
-	private defaultLintConfig: Record<string, boolean> = {};
+	private defaultLintConfig: LintConfig = {};
 	private structuredLintConfig?: StructuredLintConfig;
 	private currentRuleSearchQuery = '';
 	private plugin: HarperPlugin;
@@ -56,7 +56,7 @@ export class HarperSettingTab extends PluginSettingTab {
 
 	updateDefaults() {
 		this.state?.getDefaultLintConfig().then((v) => {
-			this.defaultLintConfig = v as unknown as Record<string, boolean>;
+			this.defaultLintConfig = v;
 			this.updateToggleAllRulesButton();
 			this.rerenderLintSettings();
 		});
@@ -207,7 +207,7 @@ export class HarperSettingTab extends PluginSettingTab {
 			.addSearch((search) => {
 				search.setPlaceholder('Search for a rule...').onChange((query) => {
 					this.currentRuleSearchQuery = query;
-					this.renderLintSettingsToId(query, LintSettingId);
+					this.rerenderLintSettings();
 				});
 			});
 
@@ -229,7 +229,7 @@ export class HarperSettingTab extends PluginSettingTab {
 						if (!confirmed) return;
 						await this.state?.resetAllRulesToDefaults();
 						this.settings = await this.state?.getSettings();
-						this.renderLintSettingsToId(this.currentRuleSearchQuery, LintSettingId);
+						this.rerenderLintSettings();
 						this.updateToggleAllRulesButton();
 						new Notice('Harper rules reset to defaults');
 					})
@@ -257,7 +257,7 @@ export class HarperSettingTab extends PluginSettingTab {
 
 					await this.state?.setAllRulesEnabled(!anyEnabledNow);
 					this.settings = await this.state?.getSettings();
-					this.renderLintSettingsToId(this.currentRuleSearchQuery, LintSettingId);
+					this.rerenderLintSettings();
 					this.updateToggleAllRulesButton();
 					new Notice(`All Harper rules ${anyEnabledNow ? 'disabled' : 'enabled'}`);
 				});
@@ -268,28 +268,26 @@ export class HarperSettingTab extends PluginSettingTab {
 
 		Promise.all([this.state?.getDefaultLintConfig(), this.state?.getStructuredLintConfig()]).then(
 			([defaults, structured]) => {
-				this.defaultLintConfig = defaults as unknown as Record<string, boolean>;
+				this.defaultLintConfig = defaults ?? {};
 				this.structuredLintConfig = structured;
-				this.renderLintSettingsToId(this.currentRuleSearchQuery, lintSettings.id);
+				this.rerenderLintSettings();
 			},
 		);
 	}
 
 	private rerenderLintSettings() {
-		this.renderLintSettingsToId(this.currentRuleSearchQuery, LintSettingId);
+		const el = this.containerEl.querySelector<HTMLElement>(`#${LintSettingId}`);
+		if (!el || !this.settings) return;
+		const effective = effectiveLintConfig(this.defaultLintConfig, this.settings.lintSettings);
+		this.renderLintSettings(this.currentRuleSearchQuery, el, effective);
 	}
 
-	private async updateToggleAllRulesButton() {
-		if (!this.toggleAllButton) return;
-		const anyEnabled = await this.state?.areAnyRulesEnabled();
-		this.toggleAllButton.setButtonText(anyEnabled ? 'Disable All Rules' : 'Enable All Rules');
-	}
-
-	async renderLintSettingsToId(searchQuery: string, id: string) {
-		const el = this.containerEl.querySelector<HTMLElement>(`#${id}`);
-		if (!el) return;
-		const effective = await this.state?.getEffectiveLintConfig();
-		this.renderLintSettings(searchQuery, el, effective ?? {});
+	private updateToggleAllRulesButton() {
+		if (!this.toggleAllButton || !this.settings) return;
+		const effective = effectiveLintConfig(this.defaultLintConfig, this.settings.lintSettings);
+		this.toggleAllButton.setButtonText(
+			Object.values(effective).some(Boolean) ? 'Disable All Rules' : 'Enable All Rules',
+		);
 	}
 
 	private renderLintSettings(
@@ -583,7 +581,7 @@ export class HarperSettingTab extends PluginSettingTab {
 						settings.lintSettings[setting] = v === 'enable';
 						await this.state?.initializeFromSettings(settings);
 						this.settings = await this.state?.getSettings();
-						this.renderLintSettingsToId(this.currentRuleSearchQuery, LintSettingId);
+						this.rerenderLintSettings();
 						this.updateToggleAllRulesButton();
 					});
 			});
@@ -622,7 +620,7 @@ export class HarperSettingTab extends PluginSettingTab {
 
 				await this.state?.initializeFromSettings(settings);
 				this.settings = await this.state?.getSettings();
-				this.renderLintSettingsToId(this.currentRuleSearchQuery, LintSettingId);
+				this.rerenderLintSettings();
 				this.updateToggleAllRulesButton();
 			});
 		});

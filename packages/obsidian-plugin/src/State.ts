@@ -20,6 +20,15 @@ export type Settings = {
 	useWebStyleLints?: boolean;
 };
 
+/** Resolve inherited rules without replacing an explicit false override. */
+export function effectiveLintConfig(defaults: LintConfig, overrides: LintConfig) {
+	const effective: Record<string, boolean> = {};
+	for (const key of Object.keys(defaults)) {
+		effective[key] = overrides[key] ?? defaults[key] ?? false;
+	}
+	return effective;
+}
+
 const DEFAULT_DELAY = -1;
 
 /** The centralized state for the entire Obsidian plugin.
@@ -333,30 +342,15 @@ export default class State {
 
 	/** Effective config: merges defaults with overrides (null/undefined uses default). */
 	public async getEffectiveLintConfig(): Promise<Record<string, boolean>> {
-		const defaults = (await this.getDefaultLintConfig()) as Record<string, boolean>;
-		const overrides = (await this.getSettings()).lintSettings as Record<
-			string,
-			boolean | null | undefined
-		>;
-		const effective: Record<string, boolean> = {};
-		for (const key of Object.keys(defaults)) {
-			const v = overrides[key];
-			effective[key] = v === null || v === undefined ? defaults[key] : Boolean(v);
-		}
-		return effective;
+		return effectiveLintConfig(
+			await this.getDefaultLintConfig(),
+			(await this.getSettings()).lintSettings,
+		);
 	}
 
-	/** Determine if any rules are effectively enabled, considering defaults. */
+	/** Determine if any rules are enabled, considering defaults. */
 	public async areAnyRulesEnabled(): Promise<boolean> {
-		const settings = await this.getSettings();
-		const defaults = await this.getDefaultLintConfig();
-		for (const key of Object.keys(settings.lintSettings)) {
-			const v = settings.lintSettings[key] as boolean | null | undefined;
-			const def = (defaults as Record<string, boolean | undefined>)[key];
-			const effective = v === null || v === undefined ? def : v;
-			if (effective) return true;
-		}
-		return false;
+		return Object.values(await this.getEffectiveLintConfig()).some(Boolean);
 	}
 
 	/** Get a reference to the CM editor extensions.
