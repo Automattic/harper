@@ -111,7 +111,7 @@ impl ExprLinter for TakeMedicine {
 #[cfg(test)]
 mod tests {
     use super::TakeMedicine;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn swaps_ate_antibiotics() {
@@ -214,19 +214,14 @@ mod tests {
 
     #[test]
     fn ignores_correct_usage() {
-        assert_lint_count(
-            "She took antibiotics last winter.",
-            TakeMedicine::default(),
-            0,
-        );
+        assert_no_lints("She took antibiotics last winter.", TakeMedicine::default());
     }
 
     #[test]
     fn ignores_unrelated_eat() {
-        assert_lint_count(
+        assert_no_lints(
             "They ate dinner after taking medicine.",
             TakeMedicine::default(),
-            0,
         );
     }
 }

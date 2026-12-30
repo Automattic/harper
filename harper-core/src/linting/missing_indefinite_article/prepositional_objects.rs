@@ -6,7 +6,7 @@ use crate::{
 use harper_brill::UPOS;
 
 /// Checks prepositional objects, preserving institutional bare nouns and idioms.
-pub(super) struct PrepositionalObjects(pub Dialect);
+pub struct PrepositionalObjects(pub Dialect);
 
 impl Linter for PrepositionalObjects {
     fn lint(&mut self, document: &Document) -> Vec<Lint> {

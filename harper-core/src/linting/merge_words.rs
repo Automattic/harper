@@ -126,7 +126,8 @@ impl Linter for MergeWords {
 #[cfg(test)]
 mod tests {
     use crate::linting::tests::{
-        assert_first_suggestion_result, assert_lint_count, assert_suggestion_result,
+        assert_first_suggestion_result, assert_lint_count, assert_no_lints,
+        assert_suggestion_result,
     };
 
     use super::MergeWords;
@@ -189,30 +190,30 @@ mod tests {
             "The letter 's' is lowercase.",
             "The letter ’s’ is lowercase.",
         ] {
-            assert_lint_count(text, MergeWords::default(), 0);
+            assert_no_lints(text, MergeWords::default());
         }
     }
 
     #[test]
     fn allows_joined_suffixes() {
-        assert_lint_count("That's the carrier's family.", MergeWords::default(), 0);
+        assert_no_lints("That's the carrier's family.", MergeWords::default());
     }
 
     #[test]
     fn allows_other_suffixes() {
         for text in ["We 're ready.", "I 'll leave.", "They 've finished."] {
-            assert_lint_count(text, MergeWords::default(), 0);
+            assert_no_lints(text, MergeWords::default());
         }
     }
 
     #[test]
     fn allows_line_break_before_quoted_s() {
-        assert_lint_count("Huntington\n's", MergeWords::default(), 0);
+        assert_no_lints("Huntington\n's", MergeWords::default());
     }
 
     #[test]
     fn allows_unrecognized_merged_word() {
-        assert_lint_count("and 's", MergeWords::default(), 0);
+        assert_no_lints("and 's", MergeWords::default());
     }
 
     #[test]
@@ -226,10 +227,9 @@ mod tests {
 
     #[test]
     fn clean() {
-        assert_lint_count(
+        assert_no_lints(
             "When referring to the political party, make sure to treat them as a proper noun.",
             MergeWords::default(),
-            0,
         );
     }
 
@@ -254,8 +254,8 @@ mod tests {
 
     #[test]
     fn allows_issue_722() {
-        assert_lint_count("Leaving S and K alone.", MergeWords::default(), 0);
-        assert_lint_count("Similarly an S with a line.", MergeWords::default(), 0);
+        assert_no_lints("Leaving S and K alone.", MergeWords::default());
+        assert_no_lints("Similarly an S with a line.", MergeWords::default());
     }
 
     #[test]

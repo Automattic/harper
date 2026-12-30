@@ -65,7 +65,7 @@ impl ExprLinter for RightClick {
 #[cfg(test)]
 mod tests {
     use super::RightClick;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn hyphenates_basic_command() {
@@ -141,15 +141,11 @@ mod tests {
 
     #[test]
     fn allows_hyphenated_form() {
-        assert_lint_count("Right-click the icon.", RightClick::default(), 0);
+        assert_no_lints("Right-click the icon.", RightClick::default());
     }
 
     #[test]
     fn ignores_unrelated_right_and_click() {
-        assert_lint_count(
-            "Click the right button to continue.",
-            RightClick::default(),
-            0,
-        );
+        assert_no_lints("Click the right button to continue.", RightClick::default());
     }
 }

@@ -1,7 +1,6 @@
 mod let_us_redundancy;
 mod no_contraction_with_verb;
 
-use super::merge_linters::merge_linters;
 use let_us_redundancy::LetUsRedundancy;
 use no_contraction_with_verb::NoContractionWithVerb;
 
@@ -14,7 +13,7 @@ merge_linters!(LetsConfusion => LetUsRedundancy, NoContractionWithVerb => "It's 
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::LetsConfusion;
 
@@ -70,30 +69,47 @@ mod tests {
 
     #[test]
     fn issue_548() {
-        assert_lint_count(
+        assert_no_lints(
             "A simple web app that lets you fetch random issues.",
             LetsConfusion::default(),
-            0,
         );
     }
 
     #[test]
     fn issue_4037_all() {
-        assert_lint_count("Let's all go home.", LetsConfusion::default(), 0);
+        assert_no_lints("Let's all go home.", LetsConfusion::default());
     }
 
     #[test]
     fn issue_4037_both() {
-        assert_lint_count("Let's both try again.", LetsConfusion::default(), 0);
+        assert_no_lints("Let's both try again.", LetsConfusion::default());
     }
 
     #[test]
     fn issue_4037_everyone() {
-        assert_lint_count("Let's everyone take a seat.", LetsConfusion::default(), 0);
+        assert_no_lints("Let's everyone take a seat.", LetsConfusion::default());
     }
 
     #[test]
     fn issue_4037_everybody() {
-        assert_lint_count("Let's everybody take a seat.", LetsConfusion::default(), 0);
+        assert_no_lints("Let's everybody take a seat.", LetsConfusion::default());
+    }
+
+    #[test]
+    fn issue_4392_curly_apostrophe_them() {
+        assert_suggestion_result(
+            "As far as EULA let’s them, you can most likely still sue them.",
+            LetsConfusion::default(),
+            "As far as EULA lets them, you can most likely still sue them.",
+        );
+    }
+
+    #[test]
+    fn issue_4392_straight_apostrophe_them() {
+        assert_suggestion_result(
+            "As far as EULA let's them, you can most likely still sue them.",
+            LetsConfusion::default(),
+            "As far as EULA lets them, you can most likely still sue them.",
+        );
     }
 }

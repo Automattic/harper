@@ -172,7 +172,7 @@ impl<D: Dictionary> ExprLinter for WillNonLemma<D> {
 #[cfg(test)]
 mod tests {
     use super::WillNonLemma;
-    use crate::linting::tests::{assert_good_and_bad_suggestions, assert_lint_count};
+    use crate::linting::tests::{assert_good_and_bad_suggestions, assert_no_lints};
     use crate::spell::FstDictionary;
 
     #[test]
@@ -207,20 +207,18 @@ mod tests {
     #[test]
     fn ignore_shall_vessels() {
         // "nor" + shall + (3rd person singular present == plural noun)
-        assert_lint_count(
+        assert_no_lints(
             "No Preference shall be given by any Regulation of Commerce or Revenue to the Ports of one State over those of another; nor shall Vessels bound to, or from, one State, be obliged to enter, clear, or pay Duties in another.",
             WillNonLemma::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn ignore_will_tools() {
         // "free will" + (3rd person singular present == plural noun)
-        assert_lint_count(
+        assert_no_lints(
             "Give your AI free will tools.",
             WillNonLemma::new(FstDictionary::curated()),
-            0,
         );
     }
 
@@ -256,46 +254,41 @@ mod tests {
 
     #[test]
     fn ignore_will_was_read_pr_review() {
-        assert_lint_count(
+        assert_no_lints(
             "Around November 2023, shortly after the will was read, Eleanor started asking about using the cottage.",
             WillNonLemma::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn ignore_will_was_straightforward_pr_review() {
-        assert_lint_count(
+        assert_no_lints(
             "Vivian’s will was straightforward. The house, all its contents, and her savings were to be left to me.",
             WillNonLemma::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn ignore_will_specifies_equal_responsibility() {
-        assert_lint_count(
+        assert_no_lints(
             "I also reminded her that the will specifies equal responsibility",
             WillNonLemma::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn ignore_will_reflected_that() {
-        assert_lint_count(
+        assert_no_lints(
             "She meticulously planned everything, and her will reflected that.",
             WillNonLemma::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn ignore_will_stipulates_everything() {
-        assert_lint_count(
+        assert_no_lints(
             "Now, his will stipulates everything is split 50/50.",
             WillNonLemma::new(FstDictionary::curated()),
-            0,
         );
     }
 }

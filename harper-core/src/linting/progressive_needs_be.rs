@@ -101,7 +101,7 @@ mod tests {
     );
     use super::ProgressiveNeedsBe;
     use crate::linting::tests::{
-        assert_good_and_bad_suggestions, assert_lint_count, assert_suggestion_result,
+        assert_good_and_bad_suggestions, assert_no_lints, assert_suggestion_result,
     };
 
     #[test]
@@ -134,27 +134,27 @@ mod tests {
 
     #[test]
     fn allows_ive_looked() {
-        assert_lint_count("I've looked into it.", test_linter(), 0);
+        assert_no_lints("I've looked into it.", test_linter());
     }
 
     #[test]
     fn allows_ive_been_looking() {
-        assert_lint_count("I've been looking into it.", test_linter(), 0);
+        assert_no_lints("I've been looking into it.", test_linter());
     }
 
     #[test]
     fn allows_ive_seen() {
-        assert_lint_count("I've seen the results.", test_linter(), 0);
+        assert_no_lints("I've seen the results.", test_linter());
     }
 
     #[test]
     fn allows_ive_long_been_looking() {
-        assert_lint_count("I've long been looking into it.", test_linter(), 0);
+        assert_no_lints("I've long been looking into it.", test_linter());
     }
 
     #[test]
     fn no_match_with_punctuation_between() {
-        assert_lint_count("I've, looking into it.", test_linter(), 0);
+        assert_no_lints("I've, looking into it.", test_linter());
     }
 
     #[test]
@@ -208,12 +208,12 @@ mod tests {
 
     #[test]
     fn allows_i_have_been_looking() {
-        assert_lint_count("I have been looking into it.", test_linter(), 0);
+        assert_no_lints("I have been looking into it.", test_linter());
     }
 
     #[test]
     fn allows_i_have_looked() {
-        assert_lint_count("I have looked into it.", test_linter(), 0);
+        assert_no_lints("I have looked into it.", test_linter());
     }
 
     // Additional generalized cases
@@ -782,32 +782,33 @@ mod tests {
     }
 
     // Non-match and allowed-form checks
+    #[test]
     fn no_match_punctuation_contracted() {
-        assert_lint_count("I've, working today.", test_linter(), 0);
+        assert_no_lints("I've, working today.", test_linter());
     }
     #[test]
     fn no_match_punctuation_non_contracted() {
-        assert_lint_count("I have, working today.", test_linter(), 0);
+        assert_no_lints("I have, working today.", test_linter());
     }
     #[test]
     fn no_match_adverb_interruption() {
-        assert_lint_count("I have quickly working today.", test_linter(), 0);
+        assert_no_lints("I have quickly working today.", test_linter());
     }
     #[test]
     fn allowed_contracted_have_been() {
-        assert_lint_count("You've been studying today.", test_linter(), 0);
+        assert_no_lints("You've been studying today.", test_linter());
     }
     #[test]
     fn allowed_non_contracted_have_been() {
-        assert_lint_count("You have been studying today.", test_linter(), 0);
+        assert_no_lints("You have been studying today.", test_linter());
     }
     #[test]
     fn allowed_they_have_been() {
-        assert_lint_count("They have been testing today.", test_linter(), 0);
+        assert_no_lints("They have been testing today.", test_linter());
     }
     #[test]
     fn allowed_theyve_been() {
-        assert_lint_count("They've been testing today.", test_linter(), 0);
+        assert_no_lints("They've been testing today.", test_linter());
     }
 
     #[test]

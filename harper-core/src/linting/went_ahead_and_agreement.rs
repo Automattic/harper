@@ -148,7 +148,7 @@ mod tests {
         assert_suggestion_result(
             "I went ahead and build out creating a shiny input from a json schema as as separate package using reactR and react-jsonschema-form",
             WentAheadAndAgreement::new(FstDictionary::curated()),
-            "I went ahead and build out creating a shiny input from a json schema as as separate package using reactR and react-jsonschema-form",
+            "I went ahead and built out creating a shiny input from a json schema as as separate package using reactR and react-jsonschema-form",
         );
     }
 

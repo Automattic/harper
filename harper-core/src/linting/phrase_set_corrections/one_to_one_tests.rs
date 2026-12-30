@@ -1,6 +1,6 @@
 use super::LintGroup;
 use crate::linting::pooled_linter::for_tests::create_test_pool;
-use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
 use super::lint_group;
 
@@ -378,10 +378,9 @@ fn corrects_conforms_that() {
 #[test]
 #[ignore = "False positive not yet handled."]
 fn dont_flag_conforming_that() {
-    assert_lint_count(
+    assert_no_lints(
         "is there any example of a case that isn't fully conforming that is supported today?",
         test_linter(),
-        0,
     );
 }
 
@@ -435,11 +434,10 @@ fn corrects_constituting_as_example() {
 #[test]
 #[ignore = "Not sure if this would be a false positive or a true positive"]
 fn ambiguous_constituting_as() {
-    assert_suggestion_result(
+    // Maybe this one was supposed to be "contributing"?
+    assert_no_lints(
         "Note that spinning up a Client is a non-trivial operation, constituting as much as a millisecond of overhead.",
         test_linter(),
-        // Maybe this one was supposed to be "contributing"?
-        "Note that spinning up a Client is a non-trivial operation, constituting as much as a millisecond of overhead.",
     );
 }
 
@@ -525,10 +523,9 @@ fn corrects_dose_it() {
 #[test]
 #[ignore = "would be a false positive in a naive implementation"]
 fn dont_flag_excessive_dose_it_might() {
-    assert_lint_count(
+    assert_no_lints(
         "it should be noted that in an excessive dose it might have an opposite effect",
         test_linter(),
-        0,
     );
 }
 
@@ -536,10 +533,9 @@ fn dont_flag_excessive_dose_it_might() {
 #[test]
 #[ignore = "would be a false positive in a naive implementation"]
 fn dont_flag_second_dose_it_is_not() {
-    assert_lint_count(
+    assert_no_lints(
         "When the person receives a prescribed second dose it is not counted ttwice",
         test_linter(),
-        0,
     );
 }
 
@@ -547,17 +543,16 @@ fn dont_flag_second_dose_it_is_not() {
 #[test]
 #[ignore = "would be a false positive in a naive implementation"]
 fn dont_flag_a_dose_it_was() {
-    assert_lint_count("At that small a dose it was pleasent.", test_linter(), 0);
+    assert_no_lints("At that small a dose it was pleasent.", test_linter());
 }
 
 // I do not know (what dose) (it takes) to trip out, but I don't think I could stay awake to find out.
 #[test]
 #[ignore = "would be a false positive in a naive implementation"]
 fn dont_flag_what_dose_it_takes() {
-    assert_lint_count(
+    assert_no_lints(
         "I do not know what dose it takes to trip out, but I don't think I could stay awake to find out.",
         test_linter(),
-        0,
     );
 }
 
@@ -566,30 +561,27 @@ fn dont_flag_what_dose_it_takes() {
 #[test]
 #[ignore = "would be a false positive in a naive implementation"]
 fn dont_flag_to_dose_it() {
-    assert_lint_count(
+    assert_no_lints(
         "And then I have to re-add the salts back to it to dose it back up to drinkable.",
         test_linter(),
-        0,
     );
 }
 
 #[test]
 #[ignore = "would be a false positive in a naive implementation"]
 fn dont_flag_dont_dose_it_too_high() {
-    assert_lint_count(
+    assert_no_lints(
         "So my conclusion is: don't dose it too high or it actually is dangerous and not pleasant at all",
         test_linter(),
-        0,
     );
 }
 
 #[test]
 #[ignore = "would be a false positive in a naive implementation"]
 fn dont_flag_to_dose_it_off() {
-    assert_lint_count(
+    assert_no_lints(
         "the only solution the other hopefully-dominant-reasonable-adult-human mind can find, is to dose it off, hoping the drowsiness can keep the fear at bay",
         test_linter(),
-        0,
     );
 }
 
@@ -645,10 +637,9 @@ fn corrects_how_dose() {
 #[test]
 #[ignore = "false positive not yet detected"]
 fn dont_fix_how_dose_false_positive() {
-    assert_lint_count(
+    assert_no_lints(
         "Work in progress exploration of how dose modifications throughout a trial can also induce bias in the exposure-response relationships.",
         test_linter(),
-        0,
     );
 }
 
@@ -708,21 +699,20 @@ fn corrects_what_dose_the() {
 
 #[test]
 fn allows_what_dose_of() {
-    assert_lint_count("What dose of vitamin d should I take?", test_linter(), 0);
+    assert_no_lints("What dose of vitamin d should I take?", test_linter());
 }
 
 #[test]
 fn allows_what_dose_is() {
-    assert_lint_count("What dose is considered safe?", test_linter(), 0);
+    assert_no_lints("What dose is considered safe?", test_linter());
 }
 
 #[test]
 #[ignore = "false positive not yet detected"]
 fn dont_fix_what_dose_it_false_positive() {
-    assert_lint_count(
+    assert_no_lints(
         "I do not know what dose it takes to trip out, but I don't think I could stay awake to find out.",
         test_linter(),
-        0,
     );
 }
 
@@ -738,10 +728,9 @@ fn corrects_when_dose() {
 #[test]
 #[ignore = "false positive not yet detected"]
 fn dont_fix_when_dose_false_positive() {
-    assert_lint_count(
+    assert_no_lints(
         "Should we remove the dose when dose has been applied",
         test_linter(),
-        0,
     );
 }
 
@@ -757,10 +746,9 @@ fn corrects_where_dose() {
 #[test]
 #[ignore = "false positive not yet detected"]
 fn dont_fix_where_dose_false_positive() {
-    assert_lint_count(
+    assert_no_lints(
         "added some better error handling for the weird case where dose files have no dose...",
         test_linter(),
-        0,
     );
 }
 
@@ -987,6 +975,7 @@ fn corrects_params() {
 
 // ExpandPointer
 
+#[test]
 fn correct_ptr() {
     assert_suggestion_result(
         "How else would you construct a slice from a ptr and a length?",
@@ -995,6 +984,7 @@ fn correct_ptr() {
     );
 }
 
+#[test]
 fn correct_ptrs() {
     assert_suggestion_result(
         "FixedBufferAllocator.free not freeing ptrs",
@@ -2023,6 +2013,7 @@ fn fix_seam_to_be() {
 }
 
 //-seams to be-
+#[test]
 fn fix_seams_to_be() {
     assert_suggestion_result(
         "Problem: Docker image is seriously broken and everything seams to be related to trivial things like creating directory or dumping key",

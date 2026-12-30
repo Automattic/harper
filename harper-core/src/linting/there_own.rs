@@ -64,7 +64,7 @@ impl ExprLinter for ThereOwn {
 #[cfg(test)]
 mod tests {
     use super::ThereOwn;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_there_own() {
@@ -104,26 +104,25 @@ mod tests {
 
     #[test]
     fn does_not_flag_correct_their_own() {
-        assert_lint_count("They manage their own servers.", ThereOwn::default(), 0);
+        assert_no_lints("They manage their own servers.", ThereOwn::default());
     }
 
     #[test]
     fn does_not_flag_there_without_own() {
-        assert_lint_count(
+        assert_no_lints(
             "Put the chairs over there by the window.",
             ThereOwn::default(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_verb_own_after_noun() {
-        assert_lint_count("People there own nice cars.", ThereOwn::default(), 0);
+        assert_no_lints("People there own nice cars.", ThereOwn::default());
     }
 
     #[test]
     fn does_not_flag_verb_own_with_determiner() {
-        assert_lint_count("Companies there own the property.", ThereOwn::default(), 0);
+        assert_no_lints("Companies there own the property.", ThereOwn::default());
     }
 
     // Examples from issue #3276 — feature request author's positive cases.
@@ -186,7 +185,7 @@ mod tests {
 
     #[test]
     fn issue_3276_false_positive_expensive_cars() {
-        assert_lint_count("People there own expensive cars.", ThereOwn::default(), 0);
+        assert_no_lints("People there own expensive cars.", ThereOwn::default());
     }
 
     // Sentence-initial "There own" stays a true positive (no preceding word, so

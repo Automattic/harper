@@ -60,7 +60,7 @@ impl ExprLinter for FindFine {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::FindFine;
 
@@ -85,10 +85,9 @@ mod tests {
 
     #[test]
     fn dont_flag_is_find_someone_3255() {
-        assert_lint_count(
+        assert_no_lints(
             "Generally speaking what you want to try and do is find someone to replace you before you leave.",
             FindFine::default(),
-            0,
         );
     }
 }

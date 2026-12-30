@@ -63,7 +63,7 @@ impl ExprLinter for AskNoPreposition {
 #[cfg(test)]
 mod tests {
     use super::AskNoPreposition;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn flags_ask() {
@@ -94,10 +94,9 @@ mod tests {
 
     #[test]
     fn ignores_correct_usage() {
-        assert_lint_count(
+        assert_no_lints(
             "She asked her mentor a difficult question.",
             AskNoPreposition::default(),
-            0,
         );
     }
 
@@ -175,33 +174,30 @@ mod tests {
 
     #[test]
     fn ignores_ask_question() {
-        assert_lint_count(
+        assert_no_lints(
             "Ask her the question directly.",
             AskNoPreposition::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_told_to_leave() {
-        assert_lint_count(
+        assert_no_lints(
             "He was told to leave immediately.",
             AskNoPreposition::default(),
-            0,
         );
     }
 
     #[test]
     fn ignores_tell_us() {
-        assert_lint_count("Please tell us your name.", AskNoPreposition::default(), 0);
+        assert_no_lints("Please tell us your name.", AskNoPreposition::default());
     }
 
     #[test]
     fn ignores_ask_about() {
-        assert_lint_count(
+        assert_no_lints(
             "They asked about the schedule.",
             AskNoPreposition::default(),
-            0,
         );
     }
 }

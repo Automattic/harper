@@ -321,7 +321,7 @@ mod tests {
         assert_suggestion_result(
             "Automatically adding a month-summery row at the end of each month?",
             SummarySummery::default(),
-            "Automatically adding a month-summery row at the end of each month?",
+            "Automatically adding a month-summary row at the end of each month?",
         );
     }
 

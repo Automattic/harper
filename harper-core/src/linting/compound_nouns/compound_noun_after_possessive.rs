@@ -98,28 +98,26 @@ mod tests {
         CompoundNounAfterPossessive::default()
     );
     use super::CompoundNounAfterPossessive;
-    use crate::linting::tests::assert_lint_count;
+    use crate::linting::tests::assert_no_lints;
 
     #[test]
     fn lets_is_not_possessive() {
-        assert_lint_count("Let's check out this article.", test_linter(), 0);
+        assert_no_lints("Let's check out this article.", test_linter());
     }
 
     #[test]
     fn lets_is_not_possessive_typographic_apostrophe() {
-        assert_lint_count(
+        assert_no_lints(
             "“Let’s go on with the game,” the Queen said to Alice;",
             test_linter(),
-            0,
         )
     }
 
     #[test]
     fn thats_is_not_possessive() {
-        assert_lint_count(
+        assert_no_lints(
             "And you might not be thinking that that's a very big issue, but ...",
             test_linter(),
-            0,
         );
     }
 }

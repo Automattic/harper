@@ -33,7 +33,7 @@ impl<T> Span<T> {
     pub const ZERO: Self = Self::empty(0);
 
     /// A [`Span`] of `usize::MIN..usize::MAX`.
-    pub(crate) const FULL: Self = Self {
+    pub const FULL: Self = Self {
         start: usize::MIN,
         end: usize::MAX,
         span_type: PhantomData,

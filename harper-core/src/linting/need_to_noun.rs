@@ -1,5 +1,4 @@
 use crate::Token;
-use crate::char_string::char_string;
 use crate::expr::{All, Expr, LongestMatchOf, OwnedExprExt, SequenceExpr, UnlessStep};
 use crate::patterns::DerivedFrom;
 use crate::patterns::WordSet;
@@ -92,7 +91,7 @@ mod tests {
 
     create_test_pool!(NeedToNoun, NeedToNoun, NeedToNoun::default());
     use super::NeedToNoun;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn flags_need_to_noun() {
@@ -105,93 +104,79 @@ mod tests {
 
     #[test]
     fn allows_need_to_verb() {
-        assert_lint_count("I need to leave now.", test_linter(), 0);
+        assert_no_lints("I need to leave now.", test_linter());
     }
 
     #[test]
     fn allows_need_to_finish() {
-        assert_lint_count(
-            "I need to finish this report by tomorrow.",
-            test_linter(),
-            0,
-        );
+        assert_no_lints("I need to finish this report by tomorrow.", test_linter());
     }
 
     #[test]
     fn allows_need_to_call() {
-        assert_lint_count("You need to call your mother tonight.", test_linter(), 0);
+        assert_no_lints("You need to call your mother tonight.", test_linter());
     }
 
     #[test]
     fn allows_need_to_talk() {
-        assert_lint_count("We need to talk about the budget.", test_linter(), 0);
+        assert_no_lints("We need to talk about the budget.", test_linter());
     }
 
     #[test]
     fn allows_need_to_leave() {
-        assert_lint_count(
+        assert_no_lints(
             "They need to leave early to catch the train.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn allows_need_to_practice() {
-        assert_lint_count(
+        assert_no_lints(
             "She needs to practice her German more often.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn allows_need_to_fix() {
-        assert_lint_count(
+        assert_no_lints(
             "He needs to fix his bike before the weekend.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn allows_need_to_decide() {
-        assert_lint_count(
-            "We need to decide where to go for dinner.",
-            test_linter(),
-            0,
-        );
+        assert_no_lints("We need to decide where to go for dinner.", test_linter());
     }
 
     #[test]
     fn allows_need_to_update() {
-        assert_lint_count("You need to update your password.", test_linter(), 0);
+        assert_no_lints("You need to update your password.", test_linter());
     }
 
     #[test]
     fn allows_need_to_take() {
-        assert_lint_count(
+        assert_no_lints(
             "I need to take a break and get some fresh air.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn allows_need_to_clean() {
-        assert_lint_count(
+        assert_no_lints(
             "They need to clean the house before guests arrive.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn avoids_false_positive_for_need_to_verify() {
-        assert_lint_count(
+        assert_no_lints(
             "I need to verify the expenses before submission.",
             test_linter(),
-            0,
         );
     }
 
@@ -297,10 +282,9 @@ mod tests {
 
     #[test]
     fn avoids_false_positive_for_needs_to_coordinate() {
-        assert_lint_count(
+        assert_no_lints(
             "She needs to collaborate with everyone on the plan.",
             test_linter(),
-            0,
         );
     }
 
@@ -315,7 +299,7 @@ mod tests {
 
     #[test]
     fn allows_needs_to_finalize() {
-        assert_lint_count("She needs to finalize the schedule.", test_linter(), 0);
+        assert_no_lints("She needs to finalize the schedule.", test_linter());
     }
 
     #[test]
@@ -328,10 +312,9 @@ mod tests {
 
     #[test]
     fn avoids_false_positive_for_needed_to_explain() {
-        assert_lint_count(
+        assert_no_lints(
             "They needed to explain the new policy carefully.",
             test_linter(),
-            0,
         );
     }
 
@@ -346,10 +329,9 @@ mod tests {
 
     #[test]
     fn allows_needed_to_file() {
-        assert_lint_count(
+        assert_no_lints(
             "They needed to file the paperwork before noon.",
             test_linter(),
-            0,
         );
     }
 
@@ -364,10 +346,9 @@ mod tests {
 
     #[test]
     fn avoids_false_positive_for_needing_to_calibrate() {
-        assert_lint_count(
+        assert_no_lints(
             "Needing to calibrate the equipment delayed us slightly.",
             test_linter(),
-            0,
         );
     }
 
@@ -382,11 +363,7 @@ mod tests {
 
     #[test]
     fn allows_needing_to_call() {
-        assert_lint_count(
-            "Needing to call your mother is stressful.",
-            test_linter(),
-            0,
-        );
+        assert_no_lints("Needing to call your mother is stressful.", test_linter());
     }
 
     #[test]

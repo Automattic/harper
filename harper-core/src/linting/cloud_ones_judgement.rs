@@ -83,10 +83,9 @@ mod tests {
 
     #[test]
     fn cloning_my_judgement() {
-        assert_suggestion_result(
+        assert_no_lints(
             "...cloning my judgement knew the genius would rise...",
             CloudOnesJudgement::default(),
-            "...cloning my judgement knew the genius would rise...",
         );
     }
 

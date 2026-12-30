@@ -91,7 +91,7 @@ impl ExprLinter for PronounAre {
 #[cfg(test)]
 mod tests {
     use super::PronounAre;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn fixes_you_r() {
@@ -167,16 +167,16 @@ mod tests {
 
     #[test]
     fn does_not_flag_contraction() {
-        assert_lint_count("You're looking great.", PronounAre::default(), 0);
+        assert_no_lints("You're looking great.", PronounAre::default());
     }
 
     #[test]
     fn does_not_flag_full_form() {
-        assert_lint_count("They are excited about it.", PronounAre::default(), 0);
+        assert_no_lints("They are excited about it.", PronounAre::default());
     }
 
     #[test]
     fn ignores_similar_word() {
-        assert_lint_count("Your results impressed everyone.", PronounAre::default(), 0);
+        assert_no_lints("Your results impressed everyone.", PronounAre::default());
     }
 }

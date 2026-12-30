@@ -57,7 +57,7 @@ impl ExprLinter for HelloGreeting {
 #[cfg(test)]
 mod tests {
     use super::HelloGreeting;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_basic_greeting() {
@@ -100,19 +100,17 @@ mod tests {
 
     #[test]
     fn no_lint_for_optical_term() {
-        assert_lint_count(
+        assert_no_lints(
             "The halo around the moon glowed softly.",
             HelloGreeting::default(),
-            0,
         );
     }
 
     #[test]
     fn no_lint_mid_sentence() {
-        assert_lint_count(
+        assert_no_lints(
             "They shouted hello, not Halo, during rehearsal.",
             HelloGreeting::default(),
-            0,
         );
     }
 
