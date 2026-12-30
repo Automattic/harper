@@ -1,6 +1,15 @@
 import { EditorView } from '@codemirror/view';
 import { Dialect } from 'harper.js';
-import { addIcon, editorInfoField, MarkdownView, Menu, Notice, Plugin, setIcon } from 'obsidian';
+import {
+	addIcon,
+	editorInfoField,
+	MarkdownView,
+	Menu,
+	Notice,
+	Plugin,
+	sanitizeHTMLToDom,
+	setIcon,
+} from 'obsidian';
 import logoSvg from '../logo.svg?raw';
 import logoSvgDisabled from '../logo-disabled.svg?raw';
 import { HarperSettingTab } from './HarperSettingTab';
@@ -39,6 +48,7 @@ export default class HarperPlugin extends Plugin {
 				(n) => this.saveData(n),
 				() => this.app.workspace.updateOptions(),
 				editorInfoField,
+				sanitizeHTMLToDom,
 			);
 
 			this.registerEditorExtension(this.state.getCMEditorExtensions());
