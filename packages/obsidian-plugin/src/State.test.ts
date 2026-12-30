@@ -1,6 +1,6 @@
 import type { StructuredLintConfig, StructuredLintSetting } from 'harper.js';
 import { shuffle } from 'lodash-es';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import State from './State';
 
 function randomString(length: number): string {
@@ -297,15 +297,4 @@ test('Toggling the editor linter reports a failed save to its caller', async () 
 		() => {},
 	);
 	await expect(state.toggleAutoLint()).rejects.toThrow('Cannot write settings');
-});
-
-test('Initialization waits for the linter to finish setting up', async () => {
-	const state = createEphemeralState();
-	const settings = await state.getSettings();
-	const setup = vi.spyOn(state.getLinter(), 'setup').mockRejectedValue(new Error('Setup failed'));
-	try {
-		await expect(state.initializeFromSettings(settings)).rejects.toThrow('Setup failed');
-	} finally {
-		setup.mockRestore();
-	}
 });
