@@ -12,6 +12,7 @@ import {
 } from 'obsidian';
 import logoSvg from '../logo.svg?raw';
 import logoSvgDisabled from '../logo-disabled.svg?raw';
+import { ConfirmModal } from './ConfirmModal';
 import { HarperSettingTab } from './HarperSettingTab';
 import {
 	addWordToDictionaryFromVisibleTooltip,
@@ -304,8 +305,10 @@ export default class HarperPlugin extends Plugin {
 			const text = await this.app.vault.read(file);
 
 			const lints = await state.getLinter().lint(text);
-			const confirmation = confirm(
-				`Are you sure you want to ignore ${lints.length} errors from Harper?`,
+			const confirmation = await ConfirmModal.ask(
+				this.app,
+				`Ignore ${lints.length} errors in ${file.name}?`,
+				'Ignore all',
 			);
 
 			if (confirmation) {
