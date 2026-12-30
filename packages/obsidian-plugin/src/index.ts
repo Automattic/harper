@@ -166,7 +166,7 @@ export default class HarperPlugin extends Plugin {
 					.setTitle('Ignore all errors in file')
 					.setIcon('eraser')
 					.onClick(() => {
-						this.doIgnoreAllFlow().catch(reportError);
+						this.doIgnoreAllFlow();
 					}),
 			);
 
@@ -212,8 +212,8 @@ export default class HarperPlugin extends Plugin {
 		this.addCommand({
 			id: 'harper-ignore-all-in-buffer',
 			name: 'Ignore all errors in the open file',
-			callback: () => {
-				this.doIgnoreAllFlow().catch(reportError);
+			callback: async () => {
+				await this.doIgnoreAllFlow();
 			},
 		});
 
