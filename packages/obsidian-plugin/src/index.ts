@@ -85,7 +85,7 @@ export default class HarperPlugin extends Plugin {
 			type: 'harper-sidebar-view',
 			active: true,
 		});
-		await this.app.workspace.revealLeaf(leaf);
+		this.app.workspace.revealLeaf(leaf);
 		this.updateSidebar();
 	}
 
@@ -205,7 +205,7 @@ export default class HarperPlugin extends Plugin {
 			id: 'harper-toggle-sidebar',
 			name: 'Toggle spellcheck sidebar',
 			callback: () => {
-				this.toggleSidebar().catch(reportError);
+				this.toggleSidebar();
 			},
 		});
 
