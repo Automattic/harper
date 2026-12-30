@@ -157,11 +157,11 @@ function findDiagnostic(
 	return found;
 }
 
-interface HarperTooltipMeta {
-	harperLint?: true;
-	harperSource?: 'hover' | 'keyboard';
-	harperDiagnostics?: readonly Diagnostic[];
-	harperDiagnostic?: Diagnostic;
+interface HarperTooltip extends Tooltip {
+	harperLint: true;
+	harperSource: 'hover' | 'keyboard';
+	harperDiagnostics: readonly Diagnostic[];
+	harperDiagnostic: Diagnostic;
 }
 
 function hideTooltip(tr: Transaction, tooltip: Tooltip) {
@@ -233,7 +233,7 @@ function createLintTooltip(
 	from: number,
 	to: number,
 	source: 'hover' | 'keyboard',
-): Tooltip {
+): HarperTooltip {
 	return {
 		pos: from,
 		end: to,
@@ -246,7 +246,7 @@ function createLintTooltip(
 		harperSource: source,
 		harperDiagnostics: diagnostics,
 		harperDiagnostic: diagnostics[0],
-	} as Tooltip & HarperTooltipMeta;
+	};
 }
 
 function lintTooltip(view: EditorView, pos: number, side: -1 | 1) {
@@ -886,12 +886,8 @@ function getActiveTooltipMatch(view: EditorView): SelectedDiagnostic | null {
 		return lState.commandTooltip;
 	}
 
-	const active = view.state.facet(showTooltip) as
-		| readonly ((Tooltip & HarperTooltipMeta) | null)[]
-		| null;
-	if (!active) return null;
-	for (const tooltip of active) {
-		if (!tooltip || tooltip.harperLint !== true) continue;
+	for (const tooltip of view.state.facet(showTooltip)) {
+		if (!tooltip || !('harperLint' in tooltip) || tooltip.harperLint !== true) continue;
 		const from = tooltip.pos;
 		const to = tooltip.end ?? from;
 		const matched = getDiagnosticForTooltipRange(lState.diagnostics, from, to);
