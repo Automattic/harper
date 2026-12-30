@@ -1,4 +1,4 @@
-import { EditorView } from '@codemirror/view';
+import type { EditorView } from '@codemirror/view';
 import { Dialect } from 'harper.js';
 import {
 	addIcon,
@@ -288,9 +288,10 @@ export default class HarperPlugin extends Plugin {
 		};
 	}
 
-	private getActiveEditorView() {
-		const editor = this.app.workspace.getActiveViewOfType(MarkdownView)?.editor;
-		return editor && 'cm' in editor && editor.cm instanceof EditorView ? editor.cm : null;
+	private getActiveEditorView(): EditorView | null {
+		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
+		if (!view) return null;
+		return (view.editor as any).cm as EditorView;
 	}
 
 	/** Trigger the flow for ignoring all files in a document, including a confirmation modal. */
