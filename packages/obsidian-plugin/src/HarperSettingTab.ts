@@ -478,13 +478,8 @@ export class HarperSettingTab extends PluginSettingTab {
 	}
 
 	private setButtonHoverText(button: ButtonComponent, text: string) {
-		const maybeTooltipButton = button as ButtonComponent & {
-			setTooltip?: (text: string) => ButtonComponent;
-			buttonEl?: HTMLButtonElement;
-		};
-
-		maybeTooltipButton.setTooltip?.(text);
-		maybeTooltipButton.buttonEl?.setAttribute('title', text);
+		button.setTooltip(text);
+		button.buttonEl.setAttribute('title', text);
 	}
 
 	private setDropdownHoverText(dropdown: { selectEl?: HTMLSelectElement }, text: string) {
