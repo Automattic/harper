@@ -309,3 +309,17 @@ test('Initialization waits for the linter to finish setting up', async () => {
 		setup.mockRestore();
 	}
 });
+
+test('A failed dictionary import does not overwrite saved settings', async () => {
+	const save = vi.fn(() => Promise.resolve());
+	const state = new State(save, () => {});
+	const importWords = vi
+		.spyOn(state.getLinter(), 'importWords')
+		.mockRejectedValue(new Error('Import failed'));
+	try {
+		await expect(state.addWord('Harper')).rejects.toThrow('Import failed');
+		expect(save).not.toHaveBeenCalled();
+	} finally {
+		importWords.mockRestore();
+	}
+});

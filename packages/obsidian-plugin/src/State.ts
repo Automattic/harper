@@ -49,6 +49,7 @@ export default class State {
 		private readonly ui: {
 			renderHtml?: (html: string) => DocumentFragment;
 			onDiagnostics?: DiagnosticsListener;
+			onError?: (error: unknown) => void;
 		} = {},
 	) {
 		this.harper = new WorkerLinter({ binary: slimBinaryInlined });
@@ -214,8 +215,7 @@ export default class State {
 											anchor: to,
 										},
 									});
-									this.harper.importWords([word]);
-									this.reinitialize();
+									this.addWord(word).catch(this.ui.onError ?? console.error);
 								},
 							});
 						}
@@ -250,6 +250,12 @@ export default class State {
 				onDiagnostics,
 			},
 		);
+	}
+
+	/** Import the word before taking the settings snapshot that persists the dictionary. */
+	public async addWord(word: string) {
+		await this.harper.importWords([word]);
+		await this.reinitialize();
 	}
 
 	/** Use this method instead of interacting with the linter directly. */
