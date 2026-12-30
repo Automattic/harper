@@ -51,10 +51,7 @@ export default class HarperPlugin extends Plugin {
 
 		this.app.workspace.onLayoutReady(() => {
 			this.state = new State(
-				async (settings) => {
-					await this.saveData(settings);
-					this.settings?.setSettings(settings);
-				},
+				(n) => this.saveData(n),
 				() => this.app.workspace.updateOptions(),
 				editorInfoField,
 				{
@@ -123,7 +120,7 @@ export default class HarperPlugin extends Plugin {
 			await this.state.enableEditorLinter(false);
 		}
 
-		await this.settings?.reload();
+		this.settings?.update();
 		this.updateStatusBar(data?.dialect ?? Dialect.American);
 	}
 

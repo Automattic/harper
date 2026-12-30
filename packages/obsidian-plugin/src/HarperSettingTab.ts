@@ -31,25 +31,49 @@ export class HarperSettingTab extends PluginSettingTab {
 		this.plugin = plugin;
 	}
 
-	/** Refresh one consistent snapshot before building any controls. */
-	async reload() {
-		const state = this.state;
-		if (!state) return;
-		[this.settings, this.descriptionsHTML, this.defaultLintConfig, this.structuredLintConfig] =
-			await Promise.all([
-				state.getSettings(),
-				state.getDescriptionHTML(),
-				state.getDefaultLintConfig(),
-				state.getStructuredLintConfig(),
-			]);
-		this.display();
+	update() {
+		this.updateDescriptions();
+		this.updateSettings();
+		this.updateDefaults();
+		this.updateStructuredConfig();
 	}
 
-	setSettings(settings: Settings) {
-		this.settings = settings;
+	updateSettings() {
+		this.settings = undefined;
+		this.state?.getSettings().then((v) => {
+			this.settings = v;
+			this.updateToggleAllRulesButton();
+			this.display(false);
+		});
 	}
 
-	display() {
+	updateDescriptions() {
+		this.state?.getDescriptionHTML().then((v) => {
+			this.descriptionsHTML = v;
+			this.rerenderLintSettings();
+		});
+	}
+
+	updateDefaults() {
+		this.state?.getDefaultLintConfig().then((v) => {
+			this.defaultLintConfig = v;
+			this.updateToggleAllRulesButton();
+			this.rerenderLintSettings();
+		});
+	}
+
+	updateStructuredConfig() {
+		this.state?.getStructuredLintConfig().then((v) => {
+			this.structuredLintConfig = v;
+			this.rerenderLintSettings();
+		});
+	}
+
+	display(update = true) {
+		if (update) {
+			this.update();
+		}
+
 		const { containerEl } = this;
 		containerEl.empty();
 
@@ -181,13 +205,10 @@ export class HarperSettingTab extends PluginSettingTab {
 			.setName('Rules')
 			.setDesc('Search for a specific Harper rule.')
 			.addSearch((search) => {
-				search
-					.setValue(this.currentRuleSearchQuery)
-					.setPlaceholder('Search for a rule...')
-					.onChange((query) => {
-						this.currentRuleSearchQuery = query;
-						this.rerenderLintSettings();
-					});
+				search.setPlaceholder('Search for a rule...').onChange((query) => {
+					this.currentRuleSearchQuery = query;
+					this.rerenderLintSettings();
+				});
 			});
 
 		// Global reset for rule overrides
@@ -245,7 +266,13 @@ export class HarperSettingTab extends PluginSettingTab {
 		const lintSettings = containerEl.createDiv();
 		lintSettings.id = LintSettingId;
 
-		this.rerenderLintSettings();
+		Promise.all([this.state?.getDefaultLintConfig(), this.state?.getStructuredLintConfig()]).then(
+			([defaults, structured]) => {
+				this.defaultLintConfig = defaults ?? {};
+				this.structuredLintConfig = structured;
+				this.rerenderLintSettings();
+			},
+		);
 	}
 
 	private rerenderLintSettings() {
