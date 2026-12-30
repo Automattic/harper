@@ -93,12 +93,13 @@ export default class State {
 			settings.useWebWorker !== oldSettings.useWebWorker ||
 			settings.dialect !== oldSettings.dialect
 		) {
-			await this.harper.dispose();
+			const oldLinter = this.harper;
 			if (settings.useWebWorker) {
 				this.harper = new WorkerLinter({ binary: slimBinaryInlined, dialect: settings.dialect });
 			} else {
 				this.harper = new LocalLinter({ binary: slimBinaryInlined, dialect: settings.dialect });
 			}
+			await oldLinter.dispose();
 		} else {
 			await this.harper.clearIgnoredLints();
 		}
