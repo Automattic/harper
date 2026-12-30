@@ -56,7 +56,6 @@ export default class HarperPlugin extends Plugin {
 				editorInfoField,
 				{
 					renderHtml: sanitizeHTMLToDom,
-					onError: reportError,
 					onDiagnostics: (results, view) =>
 						this.app.workspace.trigger('harper:lint-updated', results, view),
 				},
