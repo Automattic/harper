@@ -78,9 +78,7 @@ export class HarperSettingTab extends PluginSettingTab {
 		containerEl.empty();
 
 		if (!this.settings) {
-			const loading = document.createElement('p');
-			loading.textContent = 'Loading Harper settings...';
-			containerEl.appendChild(loading);
+			containerEl.createEl('p', { text: 'Loading Harper settings...' });
 			return;
 		}
 
@@ -265,9 +263,8 @@ export class HarperSettingTab extends PluginSettingTab {
 				});
 			});
 
-		const lintSettings = document.createElement('DIV');
+		const lintSettings = containerEl.createDiv();
 		lintSettings.id = LintSettingId;
-		containerEl.appendChild(lintSettings);
 
 		Promise.all([this.state?.getDefaultLintConfig(), this.state?.getStructuredLintConfig()]).then(
 			([defaults, structured]) => {
@@ -300,7 +297,7 @@ export class HarperSettingTab extends PluginSettingTab {
 		containerEl: HTMLElement,
 		effectiveConfig: Record<string, boolean>,
 	) {
-		containerEl.innerHTML = '';
+		containerEl.empty();
 
 		const queryLower = searchQuery.toLowerCase();
 
@@ -318,9 +315,7 @@ export class HarperSettingTab extends PluginSettingTab {
 		);
 
 		if (rendered === 0) {
-			const empty = document.createElement('p');
-			empty.textContent = 'No rules match your search.';
-			containerEl.appendChild(empty);
+			containerEl.createEl('p', { text: 'No rules match your search.' });
 		}
 	}
 
@@ -344,8 +339,7 @@ export class HarperSettingTab extends PluginSettingTab {
 					(setting.Group.label.toLowerCase().includes(queryLower) ||
 						setting.Group.description.toLowerCase().includes(queryLower));
 
-				const childEl = document.createElement('div');
-				childEl.style.marginLeft = '1.5rem';
+				const childEl = createDiv({ cls: 'harper-rule-group' });
 
 				const childCount = this.renderStructuredSettings(
 					setting.Group.child.settings,

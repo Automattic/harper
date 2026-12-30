@@ -65,3 +65,7 @@ button.harper-error-action {
 	font-size: var(--font-ui-smaller);
 	cursor: var(--cursor);
 }
+
+.harper-rule-group {
+	margin-left: 1.5rem;
+}
