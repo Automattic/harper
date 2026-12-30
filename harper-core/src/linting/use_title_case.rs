@@ -5,8 +5,6 @@ use crate::{
 
 use super::{Lint, LintKind, Linter, Suggestion};
 
-pub const CAPITALIZE_NAMES: &str = "UseTitleCaseCapitalizingNames";
-
 pub struct UseTitleCase<D: Dictionary + 'static> {
     dict: D,
     names: NameAtSentenceStart,

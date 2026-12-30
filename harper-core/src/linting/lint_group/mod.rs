@@ -377,7 +377,6 @@ use super::initialisms;
 use super::phrase_set_corrections;
 use super::proper_noun_capitalization_linters;
 use super::sentence_capital_suggestions::SentenceCapitalSuggestions;
-use super::use_title_case::CAPITALIZE_NAMES;
 use super::weir_rules;
 
 use crate::{
@@ -1076,7 +1075,7 @@ impl LintGroup {
 
         // Uses Dictionary, and a constructor other than `new`
         out.add(
-            CAPITALIZE_NAMES,
+            "UseTitleCaseCapitalizingNames",
             UseTitleCase::new_capitalizing_names(dictionary.clone()),
         );
 
