@@ -143,15 +143,21 @@ class LintState {
 	}
 }
 
+/** Both marker kinds in LintState.init store the diagnostic in CodeMirror's untyped spec. */
+function diagnosticOf(decoration: Decoration): Diagnostic {
+	return (decoration.spec as { diagnostic: Diagnostic }).diagnostic;
+}
+
 function findDiagnostic(
 	diagnostics: DecorationSet,
 	diagnostic: Diagnostic | null = null,
 	after = 0,
 ): SelectedDiagnostic | null {
 	let found: SelectedDiagnostic | null = null;
-	diagnostics.between(after, 1e9, (from, to, { spec }) => {
-		if (diagnostic && spec.diagnostic != diagnostic) return;
-		found = new SelectedDiagnostic(from, to, spec.diagnostic);
+	diagnostics.between(after, 1e9, (from, to, decoration) => {
+		const current = diagnosticOf(decoration);
+		if (diagnostic && current !== diagnostic) return;
+		found = new SelectedDiagnostic(from, to, current);
 		return false;
 	});
 	return found;
@@ -254,17 +260,21 @@ function lintTooltip(view: EditorView, pos: number, side: -1 | 1) {
 	let found: Diagnostic[] = [];
 	let stackStart = 2e8;
 	let stackEnd = 0;
-	diagnostics.between(pos - (side < 0 ? 1 : 0), pos + (side > 0 ? 1 : 0), (from, to, { spec }) => {
-		if (
-			pos >= from &&
-			pos <= to &&
-			(from == to || ((pos > from || side > 0) && (pos < to || side < 0)))
-		) {
-			found.push(spec.diagnostic);
-			stackStart = Math.min(from, stackStart);
-			stackEnd = Math.max(to, stackEnd);
-		}
-	});
+	diagnostics.between(
+		pos - (side < 0 ? 1 : 0),
+		pos + (side > 0 ? 1 : 0),
+		(from, to, decoration) => {
+			if (
+				pos >= from &&
+				pos <= to &&
+				(from == to || ((pos > from || side > 0) && (pos < to || side < 0)))
+			) {
+				found.push(diagnosticOf(decoration));
+				stackStart = Math.min(from, stackStart);
+				stackEnd = Math.max(to, stackEnd);
+			}
+		},
+	);
 
 	const diagnosticFilter = view.state.facet(lintConfig).tooltipFilter;
 	if (diagnosticFilter) found = diagnosticFilter(found, view.state);
@@ -370,7 +380,7 @@ const lintConfig = Facet.define<
 >({
 	combine(input) {
 		return {
-			sources: input.map((i) => i.source).filter((x) => x != null) as readonly LintSource[],
+			sources: input.map((i) => i.source).filter((x) => x != null),
 			...combineConfig(
 				input.map((i) => i.config),
 				{
@@ -847,13 +857,13 @@ export function forEachDiagnostic(
 	const lState = state.field(lintState, false);
 	if (lState?.diagnostics.size)
 		for (let iter = RangeSet.iter([lState.diagnostics]); iter.value; iter.next())
-			f(iter.value.spec.diagnostic, iter.from, iter.to);
+			f(diagnosticOf(iter.value), iter.from, iter.to);
 }
 
 function collectDiagnostics(diagnostics: DecorationSet): SelectedDiagnostic[] {
 	const all: SelectedDiagnostic[] = [];
-	diagnostics.between(0, 1e9, (from, to, { spec }) => {
-		all.push(new SelectedDiagnostic(from, to, spec.diagnostic));
+	diagnostics.between(0, 1e9, (from, to, decoration) => {
+		all.push(new SelectedDiagnostic(from, to, diagnosticOf(decoration)));
 	});
 	return all;
 }
@@ -870,9 +880,9 @@ function getDiagnosticForTooltipRange(
 	to: number,
 ): SelectedDiagnostic | null {
 	let found: SelectedDiagnostic | null = null;
-	diagnostics.between(from, to, (dFrom, dTo, { spec }) => {
+	diagnostics.between(from, to, (dFrom, dTo, decoration) => {
 		if (dFrom <= to && dTo >= from) {
-			found = new SelectedDiagnostic(dFrom, dTo, spec.diagnostic);
+			found = new SelectedDiagnostic(dFrom, dTo, diagnosticOf(decoration));
 			return false;
 		}
 	});
