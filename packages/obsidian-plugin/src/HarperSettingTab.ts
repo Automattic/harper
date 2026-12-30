@@ -16,11 +16,6 @@ function refreshTab(tab: { update?(): void; display(): void }) {
 	else tab.display();
 }
 
-export function reportSaveError(error: unknown) {
-	console.error('Harper settings:', error);
-	new Notice('Harper could not save settings.');
-}
-
 export class HarperSettingTab extends PluginSettingTab {
 	private settings?: Settings;
 	private pending = Promise.resolve();
@@ -43,15 +38,16 @@ export class HarperSettingTab extends PluginSettingTab {
 	}
 
 	/** Refresh one consistent snapshot before building any controls. */
-	async reload(settings: Settings) {
+	async reload() {
 		const state = this.state;
 		if (!state) return;
-		[this.descriptionsHTML, this.defaultLintConfig, this.structuredLintConfig] = await Promise.all([
-			state.getDescriptionHTML(),
-			state.getDefaultLintConfig(),
-			state.getStructuredLintConfig(),
-		]);
-		this.settings = settings;
+		[this.settings, this.descriptionsHTML, this.defaultLintConfig, this.structuredLintConfig] =
+			await Promise.all([
+				state.getSettings(),
+				state.getDescriptionHTML(),
+				state.getDefaultLintConfig(),
+				state.getStructuredLintConfig(),
+			]);
 		refreshTab(this);
 	}
 
@@ -63,7 +59,12 @@ export class HarperSettingTab extends PluginSettingTab {
 	/** Serialize edits from synchronous controls so later input cannot be saved first. */
 	private change<T>(apply: (value: T) => Promise<void>) {
 		return (value: T) => {
-			this.pending = this.pending.then(() => apply(value)).catch(reportSaveError);
+			this.pending = this.pending
+				.then(() => apply(value))
+				.catch((error: unknown) => {
+					console.error('Harper settings:', error);
+					new Notice('Harper could not save settings.');
+				});
 		};
 	}
 
