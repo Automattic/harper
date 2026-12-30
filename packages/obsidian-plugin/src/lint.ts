@@ -75,7 +75,10 @@ export interface Action {
 
 type DiagnosticFilter = (diagnostics: readonly Diagnostic[], state: EditorState) => Diagnostic[];
 
+export type DiagnosticsListener = (diagnostics: readonly Diagnostic[], view: EditorView) => void;
+
 interface LintConfig {
+	onDiagnostics?: DiagnosticsListener | null;
 	/// Time to wait (in milliseconds) after a change before running
 	/// the linter. Defaults to 750ms.
 	delay?: number;
@@ -312,6 +315,7 @@ const lintPlugin = ViewPlugin.fromClass(
 		lintTime: number;
 		timer: { win: Window; id: number };
 		set = true;
+		destroyed = false;
 
 		constructor(readonly view: EditorView) {
 			const { delay } = view.state.facet(lintConfig);
@@ -327,16 +331,14 @@ const lintPlugin = ViewPlugin.fromClass(
 			} else {
 				this.set = false;
 				const { state } = this.view;
-				const { sources } = state.facet(lintConfig);
+				const { sources, onDiagnostics } = state.facet(lintConfig);
 				if (sources.length)
 					Promise.all(sources.map((source) => Promise.resolve(source(this.view)))).then(
 						(annotations) => {
-							const all = annotations.reduce((a, b) => a.concat(b));
-							if ((window as any).app) {
-								(window as any).app.workspace.trigger('harper:lint-updated', all, this.view);
-							}
-							if (this.view.state.doc == state.doc)
-								this.view.dispatch(setDiagnostics(this.view.state, all));
+							if (this.destroyed || this.view.state.doc !== state.doc) return;
+							const all = annotations.flat();
+							this.view.dispatch(setDiagnostics(this.view.state, all));
+							onDiagnostics?.(all, this.view);
 						},
 						(error) => {
 							logException(this.view.state, error);
@@ -373,6 +375,7 @@ const lintPlugin = ViewPlugin.fromClass(
 		}
 
 		destroy() {
+			this.destroyed = true;
 			this.timer.win.clearTimeout(this.timer.id);
 		}
 	},
@@ -389,6 +392,7 @@ const lintConfig = Facet.define<
 				input.map((i) => i.config),
 				{
 					delay: 750,
+					onDiagnostics: null,
 					markerFilter: null,
 					tooltipFilter: null,
 					needsRefresh: null,
