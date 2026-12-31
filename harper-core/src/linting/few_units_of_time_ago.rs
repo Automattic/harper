@@ -1,10 +1,7 @@
-use crate::expr::Expr;
-use crate::expr::SequenceExpr;
-use crate::expr::TimeUnitExpr;
-use crate::linting::expr_linter::Chunk;
 use crate::{
-    Token,
-    linting::{ExprLinter, Lint, Suggestion},
+    Lrc, Token,
+    expr::{AnchorStart, Expr, SequenceExpr, TimeUnitExpr},
+    linting::{ExprLinter, Lint, Suggestion, expr_linter::Chunk},
 };
 
 pub struct FewUnitsOfTimeAgo {
@@ -13,18 +10,28 @@ pub struct FewUnitsOfTimeAgo {
 
 impl Default for FewUnitsOfTimeAgo {
     fn default() -> Self {
-        let units = TimeUnitExpr::default();
+        let few_units_ago = Lrc::new(
+            SequenceExpr::default()
+                .t_aco("few")
+                .then_whitespace()
+                .then(TimeUnitExpr::default())
+                .then_whitespace()
+                .t_aco("ago"),
+        );
 
-        let start = SequenceExpr::default().then_word_except(&["a"]).t_ws();
+        let anchor_branch = SequenceExpr::with(AnchorStart).then(few_units_ago.clone());
 
-        let expr = SequenceExpr::with(start)
-            .t_aco("few")
-            .then_whitespace()
-            .then(units)
-            .then_whitespace()
-            .t_aco("ago");
+        let word_branch = SequenceExpr::default()
+            .then_word_except(&["a"])
+            .t_ws()
+            .then(few_units_ago);
 
-        Self { expr }
+        Self {
+            expr: SequenceExpr::any_of([
+                Box::new(anchor_branch) as Box<dyn Expr>,
+                Box::new(word_branch),
+            ]),
+        }
     }
 }
 
@@ -72,7 +79,6 @@ mod tests {
     // Basic unit tests
 
     #[test]
-    #[ignore = "Needs ^ zero-width anchor that matches the start of a chunk"]
     fn fix_few_minutes_ago() {
         assert_suggestion_result(
             "Few minutes ago",
@@ -101,7 +107,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Needs ^ zero-width anchor that matches the start of a chunk"]
     fn fix_after_space() {
         assert_suggestion_result(
             " Few minutes ago.",
@@ -111,7 +116,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Needs ^ zero-width anchor that matches the start of a chunk"]
     fn fix_2nd_sentence() {
         assert_suggestion_result(
             "Hello World. Few minutes ago I bought your planet.",
@@ -430,7 +434,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Needs ^ zero-width anchor that matches the start of a chunk"]
     fn fix_decade() {
         assert_suggestion_result(
             "few decade ago, African Americans weren't allowed to swim in public",
