@@ -1,0 +1,9 @@
+expr main (youngness)
+
+let message "This word has a more standard, more common synonym."
+let description "Suggests more standard and common synonyms such as `youth`, `immaturity`, or `newness`."
+let kind "WordChoice"
+let becomes ["immaturity", "newness", "youth"]
+
+test "How do you explain your youngness even if the topic is serious?" "How do you explain your youth even if the topic is serious?"
+test "Despite the youngness of the repository, this is the culmination of several years of work, to bring a future-proof Go interpreter..." "Despite the immaturity of the repository, this is the culmination of several years of work, to bring a future-proof Go interpreter..."
