@@ -507,11 +507,11 @@
 					"default": true,
 					"description": "Though `another think coming` is the original phrase, `another thing coming` is now more common."
 				},
-				"harper.linters.AnotherThings": {
+				"harper.linters.AnotherPlural": {
 					"scope": "resource",
 					"type": "boolean",
 					"default": true,
-					"description": "Corrects `another things`."
+					"description": "Flags `another` used with a plural noun (for example, `another axes` or `another things`)."
 				},
 				"harper.linters.AnotherThinkComing": {
 					"scope": "resource",

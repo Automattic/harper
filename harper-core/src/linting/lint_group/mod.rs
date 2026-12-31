@@ -30,6 +30,7 @@ use super::an_a::AnA;
 use super::an_arm_and_a_leg::AnArmAndALeg;
 use super::analog_acoustic_bike::AnalogAcousticBike;
 use super::and_the_like::AndTheLike;
+use super::another_plural::AnotherPlural;
 use super::another_thing_coming::AnotherThingComing;
 use super::another_think_coming::AnotherThinkComing;
 use super::apart_from::ApartFrom;
@@ -687,6 +688,7 @@ impl LintGroup {
         insert_expr_rule!(AnArmAndALeg);
         insert_expr_rule_with_dialect!(AnalogAcousticBike);
         insert_expr_rule!(AndTheLike);
+        insert_expr_rule_with_dict!(AnotherPlural);
         insert_expr_rule!(AnotherThingComing);
         insert_expr_rule!(AnotherThinkComing);
         insert_expr_rule!(ApartFrom);
