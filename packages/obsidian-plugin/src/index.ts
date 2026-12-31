@@ -94,16 +94,16 @@ export default class HarperPlugin extends Plugin {
 	}
 
 	async onExternalSettingsChange() {
-		await this.reloadSettingsFromDisk(false);
+		await this.reloadSettingsFromDisk();
 	}
 
-	private async reloadSettingsFromDisk(save = true) {
+	private async reloadSettingsFromDisk() {
 		const data = await this.loadData();
 		if (this.state == null) {
 			return;
 		}
 
-		await this.state.initializeFromSettings(data, save);
+		await this.state.initializeFromSettings(data, false);
 
 		if (!(data?.lintEnabled ?? true)) {
 			this.state.disableEditorLinter(false);
