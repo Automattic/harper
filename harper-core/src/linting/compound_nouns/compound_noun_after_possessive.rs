@@ -65,6 +65,9 @@ impl ExprLinter for CompoundNounAfterPossessive {
         if word_apostrophe_s == "let's" || word_apostrophe_s == "that's" {
             return None;
         }
+        if super::is_subject_verb_pair(&matched_tokens[2], &matched_tokens[4]) {
+            return None;
+        }
         let span = matched_tokens[2..].span()?;
         // If the pattern matched, this will not return `None`.
         let word =
