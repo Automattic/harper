@@ -713,7 +713,7 @@
 > later the evening    too would be       over    and  casually put     away . It       was  sharply
 # JC/R  D+  N🅪Sg/Vg/J+ R   VXB   NSg/VLXB NSg/J/P VB/C R        NSg/VBP VB/J . NSg/ISg+ VLPt R
 > different from the West      , where   an   evening    was  hurried from phase   to phase  toward
-# NSg/J     P    D+  NPr/VB/J+ . NSg/R/C D/P+ N🅪Sg/Vg/J+ VLPt VP/J    P    NPr/VB+ P  NPr/VB J/P
+# NSg/J     P    D+  NPr/VB/J+ . NSg/R/C D/P+ N🅪Sg/Vg/J+ VLPt VP/J    P    NSg/VB+ P  NSg/VB J/P
 > its     close    , in        a   continually disappointed anticipation or    else    in        sheer    nervous
 # ISg/D$+ NSg/VB/J . NPr/J/R/P D/P R           VP/J         Nᴹ+          NPr/C NSg/J/C NPr/J/R/P NSg/VB/J J
 > dread     of the moment itself .
@@ -733,7 +733,7 @@
 >
 #
 > “ Civilization’s going   to pieces , ” broke     out          Tom     violently . “ I’ve gotten to be       a
-# . NPr$           Nᴹ/Vg/J P  NPl/V3 . . NSg/VPt/J NSg/VB/J/R/P NPr/VB+ R         . . K    VPp/J  P  NSg/VLXB D/P
+# . NSg$           Nᴹ/Vg/J P  NPl/V3 . . NSg/VPt/J NSg/VB/J/R/P NPr/VB+ R         . . K    VPp/J  P  NSg/VLXB D/P
 > terrible pessimist about things . Have    you    read    ‘ The Rise   of the Colored     Empires ’
 # J        NSg       J/P   NPl+   . NSg/VXB ISgPl+ NSg/VBP . D   NSg/VB P  D+  NSg/VP/J/Am NPl+    .
 > by this    man     Goddard ? ”
@@ -785,7 +785,7 @@
 > infinitesimal hesitation he       included Daisy with a   slight   nod    , and  she  winked at
 # NSg/J         NSg+       NPr/ISg+ VP/J     NPr+  P    D/P NSg/VB/J NSg/VB . VB/C ISg+ VP/J   NSg/P
 > me       again . ‘ ‘ — And  we’ve produced all          the things that      go       to make   civilization — oh     ,
-# NPr/ISg+ R     . . . . VB/C K     VP/J     NSg/I/J/C/Dq D   NPl+   I/C/Ddem+ NSg/VB/J P  NSg/VB NPr🅪Sg+      . NPr/VB .
+# NPr/ISg+ R     . . . . VB/C K     VP/J     NSg/I/J/C/Dq D   NPl+   I/C/Ddem+ NSg/VB/J P  NSg/VB N🅪Sg+        . NPr/VB .
 > science and  art        , and  all          that      . Do  you    see    ? ”
 # N🅪Sg/VB VB/C NPr🅪Sg/VB+ . VB/C NSg/I/J/C/Dq I/C/Ddem+ . VXB ISgPl+ NSg/VB . .
 >
@@ -6191,7 +6191,7 @@
 > I       remember the portrait of him  up         in        Gatsby’s bedroom , a   gray           , florid man     with a
 # ISg/#r+ NSg/VB   D   NSg/VB/J P  ISg+ NSg/VB/J/P NPr/J/R/P NPr$     NSg+    . D/P NPr🅪Sg/VB/J/Am . J      NPr/VB+ P    D/P
 > hard     , empty    face    — the pioneer debauchee , who    during one     phase  of American life
-# N🅪Sg/J/R . NSg/VB/J NSg/VB+ . D   NSg/VB+ NSg       . NPr/I+ VB/P   NSg/I/J NPr/VB P  NPr/J    N🅪Sg/VB+
+# N🅪Sg/J/R . NSg/VB/J NSg/VB+ . D   NSg/VB+ NSg       . NPr/I+ VB/P   NSg/I/J NSg/VB P  NPr/J    N🅪Sg/VB+
 > brought back     to the Eastern seaboard the savage    violence of the frontier brothel
 # VP      NSg/VB/J P  D   J       NSg+     D   NPr/VB/J+ Nᴹ/VB    P  D   NSg/VB+  NSg
 > and  saloon . It       was  indirectly due   to Cody that      Gatsby drank   so          little     . Sometimes
@@ -7371,7 +7371,7 @@
 > “ I       read    somewhere that     the sun’s getting hotter    every year , ” said Tom     genially .
 # . ISg/#r+ NSg/VBP R         I/C/Ddem D   NPr$  NSg/Vg  NSg/VB/JC Dq    NSg+ . . VP/J NPr/VB+ R        .
 > “ It       seems that     pretty     soon the earth’s going   to fall    into the sun     — or    wait   a
-# . NSg/ISg+ V3    I/C/Ddem NSg/VB/J/R J/R  D   K       Nᴹ/Vg/J P  N🅪Sg/VB P    D   NPr/VB+ . NPr/C NSg/VB D/P
+# . NSg/ISg+ V3    I/C/Ddem NSg/VB/J/R J/R  D   NPr$    Nᴹ/Vg/J P  N🅪Sg/VB P    D   NPr/VB+ . NPr/C NSg/VB D/P
 > minute    — it’s just the opposite — the sun’s getting colder every year .
 # NSg/VB/J+ . NSg$ J/R  D   NSg/J/P  . D   NPr$  NSg/Vg  JC     Dq    NSg+ .
 >
@@ -8305,7 +8305,7 @@
 > Flushed with his     impassioned gibberish , he       saw     himself standing alone on  the
 # VP/J    P    ISg/D$+ J           NSg/J+    . NPr/ISg+ NSg/VPt ISg+    Nᴹ/Vg/J  J     J/P D
 > last     barrier of civilization .
-# NSg/VB/J NSg/VB  P  NPr🅪Sg+      .
+# NSg/VB/J NSg/VB  P  N🅪Sg+        .
 >
 #
 > “ We’re all          white       here , ” murmured Jordan .
