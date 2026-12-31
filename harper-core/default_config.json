@@ -5250,6 +5250,13 @@
 						},
 						{
 							"Bool": {
+								"name": "FromIllGottenGains",
+								"state": true,
+								"label": "From Ill-gotten Gains"
+							}
+						},
+						{
+							"Bool": {
 								"name": "FuzzyLogic",
 								"state": true,
 								"label": "Fuzzy Logic"
