@@ -269,6 +269,7 @@ use super::redundant_acronyms::RedundantAcronyms;
 use super::redundant_additive_adverbs::RedundantAdditiveAdverbs;
 use super::redundant_almost_nearly::RedundantAlmostNearly;
 use super::redundant_firsts::RedundantFirsts;
+use super::redundant_prefer_more::RedundantPreferMore;
 use super::redundant_progressive_comparative::RedundantProgressiveComparative;
 use super::redundant_self::RedundantSelf;
 use super::regimen_regiment::RegimenRegiment;
@@ -923,6 +924,7 @@ impl LintGroup {
         insert_expr_rule!(RedundantAdditiveAdverbs);
         insert_expr_rule!(RedundantAlmostNearly);
         insert_expr_rule!(RedundantFirsts);
+        insert_expr_rule!(RedundantPreferMore);
         insert_expr_rule!(RedundantProgressiveComparative);
         insert_expr_rule!(RedundantSelf);
         insert_expr_rule!(RegimenRegiment);
