@@ -197,6 +197,10 @@ function scan() {
 		// editor, so treat it the same way we treat Lexical editors: don't skip it purely because
 		// spellcheck is disabled.
 		const isQuillEditor = element.classList.contains('ql-editor');
+		// Hermes disables browser spellcheck because its composer also accepts commands and code.
+		const isHermesComposer = element.matches(
+			'[data-slot="composer-surface"] [data-slot="composer-rich-input"][role="textbox"][contenteditable="true"]',
+		);
 		// Allow Gmail and Outlook compose fields even when they disable browser spellcheck.
 		const isWebmail =
 			window.location.hostname === 'mail.google.com' ||
@@ -209,6 +213,7 @@ function scan() {
 				!isWebmail &&
 				!isLexicalEditor &&
 				!isQuillEditor &&
+				!isHermesComposer &&
 				element.getAttribute('data-language') !== 'markdown')
 		) {
 			return;
