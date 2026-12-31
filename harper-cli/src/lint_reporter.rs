@@ -27,8 +27,8 @@ pub fn single_input_report(
 ) {
     let (report_mode, quiet) = report_info;
 
-    // JSON mode: all output is handled by the caller after collecting results
-    if matches!(report_mode, ReportStyle::Json) {
+    // JSON and SARIF modes: all output is handled by the caller after collecting results
+    if matches!(report_mode, ReportStyle::Json | ReportStyle::Sarif) {
         return;
     }
 

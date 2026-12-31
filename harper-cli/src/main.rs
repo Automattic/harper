@@ -37,6 +37,7 @@ mod input;
 mod lint;
 mod lint_engine;
 mod lint_reporter;
+mod sarif;
 
 use crate::lint::{OutputFormat, lint};
 

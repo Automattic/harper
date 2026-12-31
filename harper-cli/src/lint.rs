@@ -24,6 +24,7 @@ use crate::input::{
     single_input::{SingleInput, StdinInput},
 };
 use crate::lint_engine::lint_one_input;
+use crate::sarif::{SarifFileResult, build_sarif_report};
 
 /// Sync version of harper_dictionary_wordlist::load_dict.
 pub fn load_dict(path: &Path) -> anyhow::Result<MutableDictionary> {
@@ -80,6 +81,8 @@ pub enum OutputFormat {
     Default,
     /// Structured JSON output.
     Json,
+    /// SARIF v2.1.0 JSON output.
+    Sarif,
     /// One line per lint, no source context.
     Compact,
 }
@@ -101,6 +104,7 @@ pub enum ReportStyle {
     FullAriadne,
     BriefCountsOnly,
     Json,
+    Sarif,
     Compact,
 }
 
@@ -250,6 +254,7 @@ pub fn lint(
     // Derive the report style from --format and --count
     let report_mode = match (lint_options.format, count) {
         (OutputFormat::Json, _) => ReportStyle::Json,
+        (OutputFormat::Sarif, _) => ReportStyle::Sarif,
         (OutputFormat::Compact, _) => ReportStyle::Compact,
         (OutputFormat::Default, true) => ReportStyle::BriefCountsOnly,
         (OutputFormat::Default, false) => ReportStyle::FullAriadne,
@@ -316,6 +321,7 @@ pub fn lint(
     };
 
     let mut json_results: Vec<JsonFileResult> = Vec::new();
+    let mut sarif_results: Vec<SarifFileResult> = Vec::new();
 
     for lint_results in per_input_results {
         let lint_results = lint_results?;
@@ -335,6 +341,9 @@ pub fn lint(
         if let Some(json) = lint_results.json {
             json_results.push(json);
         }
+        if let Some(sarif) = lint_results.sarif {
+            sarif_results.push(sarif);
+        }
     }
 
     let has_lints = !all_lint_kinds.is_empty();
@@ -342,6 +351,10 @@ pub fn lint(
     match report_mode {
         ReportStyle::Json => {
             println!("{}", serde_json::to_string_pretty(&json_results)?);
+        }
+        ReportStyle::Sarif => {
+            let sarif_report = build_sarif_report(&sarif_results);
+            println!("{}", serde_json::to_string_pretty(&sarif_report)?);
         }
         ReportStyle::Compact => {}
         _ => {
@@ -370,6 +383,7 @@ pub struct LintOneResult {
     pub lint_kind_rule_pairs: HashMap<(LintKind, String), usize>,
     pub spellos: HashMap<String, usize>,
     pub json: Option<JsonFileResult>,
+    pub sarif: Option<SarifFileResult>,
 }
 
 pub struct FullInputInfo<'a> {
