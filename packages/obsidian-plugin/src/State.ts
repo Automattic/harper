@@ -7,7 +7,10 @@ import type { MarkdownFileInfo } from 'obsidian';
 import { type Action, linter } from './lint';
 import { lintKindClass } from './lintKindColor';
 
+export type StatusBarAppearance = 'flag-and-code' | 'code' | 'logo';
+
 export type Settings = {
+	statusBarAppearance?: StatusBarAppearance;
 	ignoredLints?: string;
 	useWebWorker: boolean;
 	dialect?: Dialect;
@@ -34,6 +37,7 @@ export default class State {
 	private lintEnabled?: boolean;
 	private regexMask?: string;
 	private useWebStyleLints = false;
+	private statusBarAppearance: StatusBarAppearance = 'flag-and-code';
 
 	/** The CodeMirror extension objects that should be inserted by the host. */
 	private editorExtensions: Extension[];
@@ -104,6 +108,7 @@ export default class State {
 		await this.harper.setLintConfig(settings.lintSettings);
 		this.harper.setup();
 
+		this.statusBarAppearance = settings.statusBarAppearance ?? 'flag-and-code';
 		this.delay = settings.delay ?? DEFAULT_DELAY;
 		this.ignoredGlobs = settings.ignoredGlobs;
 		this.lintEnabled = settings.lintEnabled;
@@ -262,6 +267,12 @@ export default class State {
 		await this.initializeFromSettings(settings);
 	}
 
+	/** Save this display preference without rebuilding the editor linter. */
+	public async setStatusBarAppearance(appearance: StatusBarAppearance) {
+		this.statusBarAppearance = appearance;
+		await this.saveData(await this.getSettings());
+	}
+
 	public async getSettings(): Promise<Settings> {
 		const usingWebWorker = this.harper instanceof WorkerLinter;
 
@@ -274,6 +285,7 @@ export default class State {
 			lintSettings: await this.harper.getLintConfig(),
 			userDictionary,
 			dialect: await this.harper.getDialect(),
+			statusBarAppearance: this.statusBarAppearance,
 			delay: this.delay,
 			ignoredGlobs: this.ignoredGlobs,
 			lintEnabled: this.lintEnabled,
