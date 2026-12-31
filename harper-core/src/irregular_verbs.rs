@@ -1,7 +1,29 @@
-use serde::Deserialize;
 use std::sync::{Arc, LazyLock};
 
-type Verb = (String, String, String);
+use serde::Deserialize;
+
+use crate::char_string::CharStringExt;
+
+type Verb = (Vec<Vec<char>>, Vec<Vec<char>>, Vec<Vec<char>>);
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum Cell {
+    One(String),
+    Many(Vec<String>),
+}
+
+impl Cell {
+    fn into_char_vecs(self) -> Vec<Vec<char>> {
+        match self {
+            Cell::One(s) => vec![s.to_lowercase().chars().collect()],
+            Cell::Many(v) => v
+                .into_iter()
+                .map(|s| s.to_lowercase().chars().collect())
+                .collect(),
+        }
+    }
+}
 
 #[derive(Debug, Deserialize)]
 pub struct IrregularVerbs {
@@ -18,33 +40,39 @@ fn uncached_inner_new() -> Arc<IrregularVerbs> {
 
 static VERBS: LazyLock<Arc<IrregularVerbs>> = LazyLock::new(uncached_inner_new);
 
+fn push_unique<'a>(out: &mut Vec<&'a [char]>, candidates: &'a [Vec<char>]) {
+    for c in candidates {
+        let slice = c.as_slice();
+        if !out.iter().any(|existing| existing.eq_ch(slice)) {
+            out.push(slice);
+        }
+    }
+}
+
 impl IrregularVerbs {
     pub fn new() -> Self {
         Self { verbs: vec![] }
     }
 
     pub fn from_json_file(json: &str) -> Result<Self, serde_json::Error> {
-        // Deserialize into Vec<serde_json::Value> to handle mixed types
-        let values: Vec<serde_json::Value> =
-            serde_json::from_str(json).expect("Failed to parse irregular verbs JSON");
-
+        let values: Vec<serde_json::Value> = serde_json::from_str(json)?;
         let mut verbs = Vec::new();
 
         for value in values {
             match value {
                 serde_json::Value::Array(arr) if arr.len() == 3 => {
-                    // Handle array of 3 strings
-                    if let (Some(lemma), Some(preterite), Some(past_participle)) =
-                        (arr[0].as_str(), arr[1].as_str(), arr[2].as_str())
-                    {
+                    let mut iter = arr.into_iter();
+                    if let (Some(l), Some(pt), Some(pp)) = (iter.next(), iter.next(), iter.next()) {
+                        let l_cell: Cell = serde_json::from_value(l)?;
+                        let pt_cell: Cell = serde_json::from_value(pt)?;
+                        let pp_cell: Cell = serde_json::from_value(pp)?;
                         verbs.push((
-                            lemma.to_string(),
-                            preterite.to_string(),
-                            past_participle.to_string(),
+                            l_cell.into_char_vecs(),
+                            pt_cell.into_char_vecs(),
+                            pp_cell.into_char_vecs(),
                         ));
                     }
                 }
-                // Strings are used for comments to guide contributors editing the file
                 serde_json::Value::String(_) => {}
                 _ => {}
             }
@@ -57,39 +85,55 @@ impl IrregularVerbs {
         (*VERBS).clone()
     }
 
-    pub fn get_past_participle_for_preterite(&self, preterite: &str) -> Option<&str> {
-        self.verbs
-            .iter()
-            .find(|(_, pt, _)| pt.eq_ignore_ascii_case(preterite))
-            .map(|(_, _, pp)| pp.as_str())
+    pub fn get_past_participles_for_preterite(&self, preterite: &[char]) -> Vec<&[char]> {
+        let mut out = Vec::new();
+        for (_, pts, pps) in &self.verbs {
+            if pts.iter().any(|pt| preterite.eq_ch(pt)) {
+                push_unique(&mut out, pps);
+            }
+        }
+        out
     }
 
-    pub fn get_lemma_for_preterite(&self, preterite: &str) -> Option<&str> {
-        self.verbs
-            .iter()
-            .find(|(_, pt, _)| pt.eq_ignore_ascii_case(preterite))
-            .map(|(lemma, _, _)| lemma.as_str())
+    pub fn get_lemmas_for_preterite(&self, preterite: &[char]) -> Vec<&[char]> {
+        let mut out = Vec::new();
+        for (lemmas, pts, _) in &self.verbs {
+            if pts.iter().any(|pt| preterite.eq_ch(pt)) {
+                push_unique(&mut out, lemmas);
+            }
+        }
+        out
     }
 
-    pub fn get_preterite_for_lemma(&self, lemma: &str) -> Option<&str> {
-        self.verbs
-            .iter()
-            .find(|(l, _, _)| l.eq_ignore_ascii_case(lemma))
-            .map(|(_, pt, _)| pt.as_str())
+    pub fn get_preterites_for_lemma(&self, lemma: &[char]) -> Vec<&[char]> {
+        let mut out = Vec::new();
+        for (lemmas, pts, _) in &self.verbs {
+            if lemmas.iter().any(|l| lemma.eq_ch(l)) {
+                push_unique(&mut out, pts);
+            }
+        }
+        out
     }
 
-    pub fn get_past_participle_for_lemma(&self, lemma: &str) -> Option<&str> {
-        self.verbs
-            .iter()
-            .find(|(l, _, _)| l.eq_ignore_ascii_case(lemma))
-            .map(|(_, _, pp)| pp.as_str())
+    pub fn get_past_participles_for_lemma(&self, lemma: &[char]) -> Vec<&[char]> {
+        let mut out = Vec::new();
+        for (lemmas, _, pps) in &self.verbs {
+            if lemmas.iter().any(|l| lemma.eq_ch(l)) {
+                push_unique(&mut out, pps);
+            }
+        }
+        out
     }
 
-    pub fn get_pasts_for_lemma(&self, lemma: &str) -> Option<(&str, &str)> {
-        self.verbs
-            .iter()
-            .find(|(l, _, _)| l.eq_ignore_ascii_case(lemma))
-            .map(|(_, pt, pp)| (pt.as_str(), pp.as_str()))
+    pub fn get_pasts_for_lemma(&self, lemma: &[char]) -> Vec<&[char]> {
+        let mut out = Vec::new();
+        for (lemmas, pts, pps) in &self.verbs {
+            if lemmas.iter().any(|l| lemma.eq_ch(l)) {
+                push_unique(&mut out, pts);
+                push_unique(&mut out, pps);
+            }
+        }
+        out
     }
 }
 
@@ -106,40 +150,66 @@ mod tests {
     #[test]
     fn can_find_irregular_past_participle_for_preterite_lowercase() {
         assert_eq!(
-            IrregularVerbs::curated().get_past_participle_for_preterite("arose"),
-            Some("arisen")
+            IrregularVerbs::curated()
+                .get_past_participles_for_preterite(&['a', 'r', 'o', 's', 'e']),
+            vec![&['a', 'r', 'i', 's', 'e', 'n'][..]]
         );
     }
 
     #[test]
     fn can_find_irregular_past_participle_for_preterite_uppercase() {
         assert_eq!(
-            IrregularVerbs::curated().get_past_participle_for_preterite("WENT"),
-            Some("gone")
+            IrregularVerbs::curated().get_past_participles_for_preterite(&['W', 'E', 'N', 'T']),
+            vec![&['g', 'o', 'n', 'e'][..]]
         );
     }
 
     #[test]
     fn can_find_irregular_past_participle_same_as_past_tense() {
         assert_eq!(
-            IrregularVerbs::curated().get_past_participle_for_preterite("taught"),
-            Some("taught")
+            IrregularVerbs::curated()
+                .get_past_participles_for_preterite(&['t', 'a', 'u', 'g', 'h', 't']),
+            vec![&['t', 'a', 'u', 'g', 'h', 't'][..]]
         );
     }
 
     #[test]
     fn cant_find_regular_past_participle() {
         assert_eq!(
-            IrregularVerbs::curated().get_past_participle_for_preterite("walked"),
-            None
+            IrregularVerbs::curated()
+                .get_past_participles_for_preterite(&['w', 'a', 'l', 'k', 'e', 'd']),
+            Vec::<&[char]>::new()
         );
     }
 
     #[test]
     fn cant_find_non_verb() {
         assert_eq!(
-            IrregularVerbs::curated().get_past_participle_for_preterite("the"),
-            None
+            IrregularVerbs::curated().get_past_participles_for_preterite(&['t', 'h', 'e']),
+            Vec::<&[char]>::new()
+        );
+    }
+
+    #[test]
+    fn can_parse_multi_entry_cells() {
+        let table = IrregularVerbs::from_json_file(
+            r#"[
+                ["prove", "proved", ["proven", "proved"]],
+                ["hang", ["hung", "hanged"], ["hung", "hanged"]]
+            ]"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            table.get_past_participles_for_lemma(&['p', 'r', 'o', 'v', 'e']),
+            vec![
+                &['p', 'r', 'o', 'v', 'e', 'n'][..],
+                &['p', 'r', 'o', 'v', 'e', 'd'][..],
+            ]
+        );
+        assert_eq!(
+            table.get_lemmas_for_preterite(&['h', 'a', 'n', 'g', 'e', 'd']),
+            vec![&['h', 'a', 'n', 'g'][..]]
         );
     }
 }

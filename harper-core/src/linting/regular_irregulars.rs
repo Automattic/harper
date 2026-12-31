@@ -1,3 +1,5 @@
+use hashbrown::HashSet;
+
 use crate::{
     Token,
     char_string::CharStringExt,
@@ -7,7 +9,6 @@ use crate::{
     linting::{ExprLinter, Lint, LintKind, Suggestion, expr_linter::Chunk},
     spell::Dictionary,
 };
-use hashbrown::HashSet;
 
 pub struct RegularIrregulars<D> {
     exp: Box<dyn Expr>,
@@ -226,12 +227,9 @@ fn handle_past_verbs(dict: &dyn Dictionary, suggs: &mut HashSet<String>, chars: 
     });
 
     lemmata.into_iter().for_each(|lem| {
-        let lem_str = lem.iter().collect::<String>();
-
         // Irregular verbs
-        if let Some((pt, pp)) = IrregularVerbs::curated().get_pasts_for_lemma(&lem_str) {
-            pasts.insert(pt.chars().collect());
-            pasts.insert(pp.chars().collect());
+        for past in IrregularVerbs::curated().get_pasts_for_lemma(lem) {
+            pasts.insert(past.to_vec());
         }
     });
 
