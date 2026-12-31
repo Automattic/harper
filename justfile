@@ -293,7 +293,9 @@ build-obsidian: build-harperjs
     exit 1
   fi
 
-  zip harper-obsidian-plugin.zip manifest.json main.js
+  assets=(main.js styles.css)
+  if [[ -f manifest.json ]]; then assets+=(manifest.json); fi
+  zip -FS harper-obsidian-plugin.zip "${assets[@]}"
 
 # Build the Chrome extension.
 alias build-chrome := build-chrome-plugin

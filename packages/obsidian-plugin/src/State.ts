@@ -45,6 +45,7 @@ export default class State {
 		saveDataCallback: (data: any) => Promise<void>,
 		onExtensionChange: () => void,
 		_editorInfoField?: StateField<MarkdownFileInfo>,
+		private readonly renderHtml?: (html: string) => DocumentFragment,
 	) {
 		this.harper = new WorkerLinter({ binary: slimBinaryInlined });
 		this.delay = DEFAULT_DELAY;
@@ -122,6 +123,7 @@ export default class State {
 
 	/** Construct the linter plugin that actually shows the errors. */
 	private constructEditorLinter(): Extension {
+		const { renderHtml } = this;
 		return linter(
 			async (view) => {
 				const ignoredGlobs = this.ignoredGlobs ?? [];
@@ -223,11 +225,7 @@ export default class State {
 							markClass: `${lintKindClass(lint.lint_kind())} ${this.useWebStyleLints ? 'harper-web-style' : 'harper-squiggly-style'}`,
 							title: lint.lint_kind_pretty(),
 							message: lint.message(),
-							renderMessage: (_view) => {
-								const node = document.createElement('template');
-								node.innerHTML = lint.message_html();
-								return node.content;
-							},
+							renderMessage: renderHtml ? () => renderHtml(lint.message_html()) : undefined,
 							ignore: async () => {
 								await this.ignoreLints(text, [lint]);
 							},
@@ -364,7 +362,6 @@ export default class State {
 			this.lintEnabled = true;
 			this.onExtensionChange();
 			if (reinit) this.reinitialize();
-			console.log('Enabled');
 		}
 	}
 
@@ -376,7 +373,6 @@ export default class State {
 		this.lintEnabled = false;
 		this.onExtensionChange();
 		if (reinit) this.reinitialize();
-		console.log('Disabled');
 	}
 
 	public hasEditorLinter(): boolean {
