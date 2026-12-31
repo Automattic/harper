@@ -300,6 +300,7 @@ use super::spaces::Spaces;
 use super::spell_check::SpellCheck;
 use super::spelled_numbers::SpelledNumbers;
 use super::split_words::SplitWords;
+use super::straight_in_a_row::StraightInARow;
 use super::strive_for::StriveFor;
 use super::subject_pronoun::SubjectPronoun;
 use super::such_shame::SuchShame;
@@ -952,6 +953,7 @@ impl LintGroup {
         insert_struct_rule!(Spaces);
         insert_struct_rule!(SpelledNumbers);
         insert_expr_rule!(SplitWords);
+        insert_expr_rule!(StraightInARow);
         insert_expr_rule!(StriveFor);
         insert_struct_rule!(SubjectPronoun);
         insert_expr_rule!(SuchShame);
