@@ -137,7 +137,7 @@ impl SingleInputTrait for FileInput {
         match self.path.extension().map(|ext| ext.to_str().unwrap()) {
             Some(
                 "md" | "markdown" | "mkd" | "mdwn" | "mdown" | "mdtxt" | "mdtext" | "qmd" | "Rmd"
-                | "rmd",
+                | "rmd" | "scdoc",
             ) => Box::new(Markdown::default()),
             Some("ink") => Box::new(InkParser::default()),
             Some("lhs") => Box::new(LiterateHaskellParser::new_markdown(
