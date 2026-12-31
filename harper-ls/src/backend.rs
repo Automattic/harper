@@ -15,10 +15,11 @@ use harper_asciidoc::AsciidocParser;
 use harper_comments::CommentParser;
 use harper_core::linting::{FlatConfig, LintGroup};
 use harper_core::parsers::{
-    CollapseIdentifiers, IsolateEnglish, Markdown, OrgMode, Parser, PlainEnglish,
+    CollapseIdentifiers, IsolateEnglish, Markdown, MarkdownOptions, Mask, OrgMode, Parser,
+    PlainEnglish,
 };
 use harper_core::spell::{Dictionary, FstDictionary, MergedDictionary, MutableDictionary};
-use harper_core::{Dialect, DictWordMetadata, Document, IgnoredLints};
+use harper_core::{Dialect, DictWordMetadata, Document, IgnoredLints, RegexMasker};
 use harper_dictionary_wordlist::{load_dict, save_dict};
 use harper_git_commit::GitCommitParser;
 use harper_html::HtmlParser;
@@ -249,6 +250,7 @@ impl Backend {
         let (
             lint_config,
             markdown_options,
+            markdown_regex_mask,
             isolate_english,
             dialect,
             max_file_length,
@@ -258,6 +260,7 @@ impl Backend {
             (
                 config.lint_config.clone(),
                 config.markdown_options,
+                config.markdown_regex_mask.clone(),
                 config.isolate_english,
                 config.dialect,
                 config.max_file_length,
@@ -394,9 +397,10 @@ impl Backend {
                 }
             }
             "mail" => Some(Box::new(PlainEnglish)),
-            "markdown" | "quarto" | "rmarkdown" | "rmd" => {
-                Some(Box::new(Markdown::new(markdown_options)))
-            }
+            "markdown" | "quarto" | "rmarkdown" | "rmd" => Some(markdown_parser(
+                markdown_options,
+                markdown_regex_mask.as_deref(),
+            )),
             "org" => Some(Box::new(OrgMode)),
             "plaintext" | "text" => Some(Box::new(PlainEnglish)),
             "python" => Some(Box::new(PythonParser::default())),
@@ -918,5 +922,60 @@ impl LanguageServer for Backend {
         }
 
         Ok(())
+    }
+}
+
+fn markdown_parser(options: MarkdownOptions, regex_mask: Option<&str>) -> Box<dyn Parser> {
+    let parser: Box<dyn Parser> = Box::new(Markdown::new(options));
+
+    match regex_mask.and_then(|regex| RegexMasker::new(regex, true)) {
+        Some(masker) => Box::new(Mask::new(masker, parser)),
+        None => parser,
+    }
+}
+
+#[cfg(test)]
+mod markdown_parser_tests {
+    use harper_core::parsers::{MarkdownOptions, StrParser};
+
+    use super::markdown_parser;
+
+    const REGION: &str = "(?s)<!-- gen -->.*?<!-- /gen -->";
+
+    fn words(source: &str, regex_mask: Option<&str>) -> Vec<String> {
+        let chars: Vec<char> = source.chars().collect();
+        markdown_parser(MarkdownOptions::default(), regex_mask)
+            .parse_str(source)
+            .into_iter()
+            .filter(|token| token.kind.is_word())
+            .map(|token| token.span.get_content_string(&chars))
+            .collect()
+    }
+
+    #[test]
+    fn masks_matches_of_the_regex_mask() {
+        let source = "Mine before.\n\n<!-- gen -->\n\n- Generated teh text\n\n<!-- /gen -->\n\nMine after.\n";
+
+        let unmasked = words(source, None);
+        assert!(unmasked.contains(&"teh".to_string()));
+
+        let masked = words(source, Some(REGION));
+        assert!(!masked.contains(&"teh".to_string()));
+        assert!(!masked.contains(&"Generated".to_string()));
+        for word in ["Mine", "before", "after"] {
+            assert!(
+                masked.contains(&word.to_string()),
+                "{word} should be linted"
+            );
+        }
+    }
+
+    #[test]
+    fn unterminated_region_is_not_masked() {
+        let source = "<!-- gen -->\n\nGenerated teh text.\n\nMine after.\n";
+
+        let masked = words(source, Some(REGION));
+        assert!(masked.contains(&"teh".to_string()));
+        assert!(masked.contains(&"after".to_string()));
     }
 }

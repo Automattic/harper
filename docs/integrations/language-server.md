@@ -257,9 +257,10 @@ These configs are under the `markdown` key:
 }
 ```
 
-| Config            | Type      | Default Value | Description              |
-| ----------------- | --------- | ------------- | ------------------------ |
-| `IgnoreLinkTitle` | `boolean` | `false`       | Skip linting link titles |
+| Config            | Type      | Default Value | Description                                                                                                                      |
+| ----------------- | --------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `IgnoreLinkTitle` | `boolean` | `false`       | Skip linting link titles                                                                                                         |
+| `RegexMask`       | `string`  | `""`          | A regular expression. Text that matches it is not linted, such as regions a tool generates between two marker comments.          |
 
 ### Other Configs
 

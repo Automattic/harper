@@ -48,7 +48,8 @@ Open `Preferences > Package Settings > LSP > Settings` and add the `harper-ls` c
             "ForceStable": false
           },
           "markdown": {
-            "IgnoreLinkTitle": false
+            "IgnoreLinkTitle": false,
+            "RegexMask": ""
           },
           "diagnosticSeverity": "hint",
           "isolateEnglish": false,
