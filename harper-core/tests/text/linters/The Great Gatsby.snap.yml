@@ -9,26 +9,6 @@ Suggest:
 
 
 
-Lint:    Spelling (63 priority)
-Message: |
-       3 | BY F. SCOTT FITZGERALD
-         |       ^~~~~ Did you mean to spell `SCOTT` this way?
-Suggest:
-  - Replace with: “Scott”
-  - Replace with: “Scout”
-  - Replace with: “Stout”
-
-
-
-Lint:    Spelling (63 priority)
-Message: |
-       3 | BY F. SCOTT FITZGERALD
-         |             ^~~~~~~~~~ Did you mean `Fitzgerald`?
-Suggest:
-  - Replace with: “Fitzgerald”
-
-
-
 Lint:    Spelling (32 priority)
 Message: |
       10 | “Whenever you feel like criticising any one,” he told me, “just remember that

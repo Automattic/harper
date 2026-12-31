@@ -884,7 +884,7 @@ impl LintGroup {
         insert_expr_rule!(OnesOwnAccord);
         insert_expr_rule!(OpenCompounds);
         insert_expr_rule!(OpenTheLight);
-        insert_expr_rule!(OrthographicConsistency);
+        insert_struct_rule_with_dict!(OrthographicConsistency);
         insert_expr_rule!(OughtToBe);
         insert_expr_rule!(OutOfDate);
         insert_expr_rule!(OutOfOutsideTheBox);
