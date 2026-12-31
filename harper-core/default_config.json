@@ -2911,10 +2911,16 @@
 							}
 						},
 						{
-							"Bool": {
+							"OneOfMany": {
+								"names": [
+									"OrthographicConsistency",
+									"OrthographicConsistencySentenceCapitalization"
+								],
 								"name": "OrthographicConsistency",
-								"state": true,
-								"label": "Orthographic Consistency"
+								"labels": [
+									"Orthographic Consistency (Names Keep Their Spelling at the Start of a Sentence)",
+									"Orthographic Consistency (Lowercase Names Take a Capital at the Start of a Sentence)"
+								]
 							}
 						},
 						{

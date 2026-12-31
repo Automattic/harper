@@ -876,6 +876,16 @@ Message: |
 
 
 
+Lint:    Capitalization (31 priority)
+Message: |
+     497 | >
+     498 | > house, ‘Let us both go to law: I will prosecute you.—Come, I’ll take no
+         |   ^~~~~ This sentence does not start with a capital letter
+Suggest:
+  - Replace with: “House”
+
+
+
 Lint:    Formatting (255 priority)
 Message: |
      502 | > Fury: ‘I’ll try the whole cause, and condemn you to death.’”
@@ -975,6 +985,15 @@ Message: |
          | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
      595 | looking-glass. There was no label this time with the words “DRINK ME,” but
          | ~~~~~~~~~~~~~~ This sentence is 71 words long.
+
+
+
+Lint:    Capitalization (31 priority)
+Message: |
+     607 | Alas! it was too late to wish that! She went on growing, and growing, and very
+         |       ^~ This sentence does not start with a capital letter
+Suggest:
+  - Replace with: “It”
 
 
 

@@ -20,6 +20,14 @@ impl<T: Dictionary> OrthographicConsistency<T> {
             names: NameAtSentenceStart::AsSpelled,
         }
     }
+
+    /// Names such as `npm` and `iPhone` take a capital at the start of a sentence.
+    pub fn new_capitalizing_sentences(dictionary: T) -> Self {
+        Self {
+            dictionary,
+            names: NameAtSentenceStart::Capitalized,
+        }
+    }
 }
 
 fn next_to_hyphen(tokens: &[Token], index: usize) -> bool {
@@ -611,6 +619,10 @@ mod tests {
             OrthographicConsistency::new(dictionary())
         }
 
+        fn capitalizing() -> OrthographicConsistency<Arc<MergedDictionary>> {
+            OrthographicConsistency::new_capitalizing_sentences(dictionary())
+        }
+
         fn whole_harper() -> LintGroup {
             LintGroup::new_curated(dictionary(), Dialect::American)
         }
@@ -645,34 +657,35 @@ mod tests {
 
         #[test]
         fn holds_lowercase_names_inside_a_sentence() {
-            assert_suggestion_result(
-                "Then install Qpkg on the server.",
-                as_spelled(),
-                "Then install qpkg on the server.",
-            );
-            assert_suggestion_result(
-                "Then start TMUX on the server.",
-                as_spelled(),
-                "Then start tmux on the server.",
-            );
-            assert_suggestion_result(
-                "We ran Qpkg’s installer on the server.",
-                as_spelled(),
-                "We ran qpkg’s installer on the server.",
-            );
-            assert_no_lints("Then install qpkg and tmux on the iPhone.", as_spelled());
+            for linter in [as_spelled, capitalizing] {
+                assert_suggestion_result(
+                    "Then install Qpkg on the server.",
+                    linter(),
+                    "Then install qpkg on the server.",
+                );
+                assert_suggestion_result(
+                    "Then start TMUX on the server.",
+                    linter(),
+                    "Then start tmux on the server.",
+                );
+                assert_suggestion_result(
+                    "We ran Qpkg’s installer on the server.",
+                    linter(),
+                    "We ran qpkg’s installer on the server.",
+                );
+                assert_no_lints("Then install qpkg and tmux on the iPhone.", linter());
+            }
         }
 
         #[test]
         fn leaves_ordinary_words_and_words_with_two_spellings() {
-            assert_no_lints("Please pay the bill before Bill leaves.", as_spelled());
-            assert_no_lints("The moon is bright, and the Moon is far.", as_spelled());
-            assert_no_lints("The Skrell live here, and a skrell is tall.", as_spelled());
-            assert_no_lints(
-                "Git is a tool. The Cathedral stands on Earth.",
-                as_spelled(),
-            );
-            assert_no_lints("They will march in March, I said NO.", as_spelled());
+            for linter in [as_spelled, capitalizing] {
+                assert_no_lints("Please pay the bill before Bill leaves.", linter());
+                assert_no_lints("The moon is bright, and the Moon is far.", linter());
+                assert_no_lints("The Skrell live here, and a skrell is tall.", linter());
+                assert_no_lints("Git is a tool. The Cathedral stands on Earth.", linter());
+                assert_no_lints("They will march in March, I said NO.", linter());
+            }
         }
 
         #[test]
@@ -692,6 +705,41 @@ mod tests {
         }
 
         #[test]
+        fn names_capitalized_at_a_sentence_start() {
+            assert_no_lints("It works. Qpkg is installed on the server.", capitalizing());
+            assert_no_lints("It works. IPhone sales rose again.", capitalizing());
+            assert_suggestion_result(
+                "It works. qpkg is installed on the server.",
+                capitalizing(),
+                "It works. Qpkg is installed on the server.",
+            );
+            assert_suggestion_result(
+                "It works. iPhone sales rose again.",
+                capitalizing(),
+                "It works. IPhone sales rose again.",
+            );
+            assert_suggestion_result(
+                "It works, and IPhone sales rose again.",
+                capitalizing(),
+                "It works, and iPhone sales rose again.",
+            );
+        }
+
+        #[test]
+        fn capitalizing_leaves_places_that_style_decides() {
+            for text in [
+                "One tool matters: qpkg does the rest.",
+                "One tool matters: Qpkg does the rest.",
+                "qpkg install",
+                "Qpkg install",
+                "He said, “qpkg is down again.”",
+                "He said, “Qpkg is down again.”",
+            ] {
+                assert_no_lints(text, capitalizing());
+            }
+        }
+
+        #[test]
         fn leaves_lines_in_capitals() {
             assert_no_lints("WE WENT TO PARIS WITH AN IPHONE.", whole_harper());
             assert_no_lints("WE WENT TO PARIS WITH ZORVATH.", as_spelled());
@@ -707,6 +755,11 @@ mod tests {
             ] {
                 assert_no_lints(text, whole_harper());
             }
+            assert_suggestion_result(
+                "It was late. march was the topic of a long talk yesterday.",
+                whole_harper(),
+                "It was late. March was the topic of a long talk yesterday.",
+            );
         }
     }
 }

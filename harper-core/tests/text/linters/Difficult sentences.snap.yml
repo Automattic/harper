@@ -117,6 +117,15 @@ Suggest:
 
 
 
+Lint:    Capitalization (31 priority)
+Message: |
+     256 | in by descent; in by purchase; in of the seisin of her husband
+         | ^~ This sentence does not start with a capital letter
+Suggest:
+  - Replace with: “In”
+
+
+
 Lint:    Spelling (63 priority)
 Message: |
      256 | in by descent; in by purchase; in of the seisin of her husband
