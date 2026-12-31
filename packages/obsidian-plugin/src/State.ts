@@ -7,7 +7,10 @@ import type { MarkdownFileInfo } from 'obsidian';
 import { type Action, linter } from './lint';
 import { lintKindClass } from './lintKindColor';
 
+export type StatusBarAppearance = 'flag-and-code' | 'code' | 'logo';
+
 export type Settings = {
+	statusBarAppearance?: StatusBarAppearance;
 	ignoredLints?: string;
 	useWebWorker: boolean;
 	dialect?: Dialect;
@@ -34,6 +37,7 @@ export default class State {
 	private lintEnabled?: boolean;
 	private regexMask?: string;
 	private useWebStyleLints = false;
+	private statusBarAppearance: StatusBarAppearance = 'flag-and-code';
 
 	/** The CodeMirror extension objects that should be inserted by the host. */
 	private editorExtensions: Extension[];
@@ -45,6 +49,7 @@ export default class State {
 		saveDataCallback: (data: any) => Promise<void>,
 		onExtensionChange: () => void,
 		_editorInfoField?: StateField<MarkdownFileInfo>,
+		private readonly renderHtml?: (html: string) => DocumentFragment,
 	) {
 		this.harper = new WorkerLinter({ binary: slimBinaryInlined });
 		this.delay = DEFAULT_DELAY;
@@ -103,6 +108,7 @@ export default class State {
 		await this.harper.setLintConfig(settings.lintSettings);
 		this.harper.setup();
 
+		this.statusBarAppearance = settings.statusBarAppearance ?? 'flag-and-code';
 		this.delay = settings.delay ?? DEFAULT_DELAY;
 		this.ignoredGlobs = settings.ignoredGlobs;
 		this.lintEnabled = settings.lintEnabled;
@@ -122,6 +128,7 @@ export default class State {
 
 	/** Construct the linter plugin that actually shows the errors. */
 	private constructEditorLinter(): Extension {
+		const { renderHtml } = this;
 		return linter(
 			async (view) => {
 				const ignoredGlobs = this.ignoredGlobs ?? [];
@@ -223,11 +230,7 @@ export default class State {
 							markClass: `${lintKindClass(lint.lint_kind())} ${this.useWebStyleLints ? 'harper-web-style' : 'harper-squiggly-style'}`,
 							title: lint.lint_kind_pretty(),
 							message: lint.message(),
-							renderMessage: (_view) => {
-								const node = document.createElement('template');
-								node.innerHTML = lint.message_html();
-								return node.content;
-							},
+							renderMessage: renderHtml ? () => renderHtml(lint.message_html()) : undefined,
 							ignore: async () => {
 								await this.ignoreLints(text, [lint]);
 							},
@@ -264,6 +267,12 @@ export default class State {
 		await this.initializeFromSettings(settings);
 	}
 
+	/** Save this display preference without rebuilding the editor linter. */
+	public async setStatusBarAppearance(appearance: StatusBarAppearance) {
+		this.statusBarAppearance = appearance;
+		await this.saveData(await this.getSettings());
+	}
+
 	public async getSettings(): Promise<Settings> {
 		const usingWebWorker = this.harper instanceof WorkerLinter;
 
@@ -276,6 +285,7 @@ export default class State {
 			lintSettings: await this.harper.getLintConfig(),
 			userDictionary,
 			dialect: await this.harper.getDialect(),
+			statusBarAppearance: this.statusBarAppearance,
 			delay: this.delay,
 			ignoredGlobs: this.ignoredGlobs,
 			lintEnabled: this.lintEnabled,
@@ -364,7 +374,6 @@ export default class State {
 			this.lintEnabled = true;
 			this.onExtensionChange();
 			if (reinit) this.reinitialize();
-			console.log('Enabled');
 		}
 	}
 
@@ -376,7 +385,6 @@ export default class State {
 		this.lintEnabled = false;
 		this.onExtensionChange();
 		if (reinit) this.reinitialize();
-		console.log('Disabled');
 	}
 
 	public hasEditorLinter(): boolean {

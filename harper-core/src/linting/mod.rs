@@ -2,6 +2,8 @@
 //!
 //! See the [`Linter`] trait and the [documentation for authoring a rule](https://writewithharper.com/docs/contributors/author-a-rule) for more information.
 
+#[macro_use]
+mod merge_linters;
 mod a_bit_of_plural;
 mod a_part;
 mod a_some_time;
@@ -15,6 +17,7 @@ mod after_later;
 mod ajar;
 mod akimbo;
 mod akin_to;
+mod alienate;
 mod all_hell_break_loose;
 mod all_intents_and_purposes;
 mod all_thats_are;
@@ -169,6 +172,7 @@ mod informal_laughter;
 mod initialism_linter;
 mod initialisms;
 mod interested_in;
+mod ise_ize;
 mod it_are_the_one;
 mod it_is;
 mod it_looks_like_that;
@@ -198,7 +202,6 @@ mod map_phrase_linter;
 mod map_phrase_set_linter;
 mod mass_nouns;
 mod means_a_lot_to;
-mod merge_linters;
 mod merge_words;
 mod missing_indefinite_article;
 mod missing_preposition;
@@ -398,9 +401,9 @@ pub use lint_kind::LintKind;
 pub use map_phrase_linter::MapPhraseLinter;
 pub use map_phrase_set_linter::MapPhraseSetLinter;
 #[cfg(test)]
-pub(crate) use pooled_linter::PooledLinter;
+pub use pooled_linter::PooledLinter;
 #[cfg(test)]
-pub(crate) use pooled_linter::for_tests::create_test_pool;
+pub use pooled_linter::for_tests::create_test_pool;
 pub use suggestion::{Suggestion, SuggestionCollectionExt};
 
 use crate::{Document, LSend, render_markdown};
@@ -776,6 +779,7 @@ pub mod tests {
 
     /// Recursively searches all suggestion combinations using depth-first search.
     /// Returns true if any path reaches the expected result, false otherwise.
+    #[track_caller]
     fn search_for_suggestion(
         doc_type: DocumentType,
         text: &str,
@@ -795,11 +799,10 @@ pub mod tests {
 
         // Check if we've reached the expected result
         if text == needle {
-            // When tests are made via cut & paste it's easy to miss editing some of the corrections
-            // and the test will silently pass
-            if depth == 0 {
-                eprintln!("⚠️  Input and expected are both '{needle}' - is the test correct?");
-            }
+            assert!(
+                depth > 0,
+                "A suggestion must change the input. Use assert_no_lints for unchanged text: {text:?}"
+            );
             return true;
         } else if cfg!(debug_assertions) {
             eprintln!(" 🔎 Checking... \"{text}\"");
@@ -830,6 +833,12 @@ pub mod tests {
         }
 
         false
+    }
+
+    #[test]
+    #[should_panic(expected = "A suggestion must change the input")]
+    fn rejects_unchanged_suggestion_targets() {
+        assert_suggestion_result("bad", TestLinter::new(&[(&["bad"], &["good"])]), "bad");
     }
 
     #[test]

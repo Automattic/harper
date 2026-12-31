@@ -1,0 +1,26 @@
+id: no-stdout-in-highlighter
+language: Rust
+files:
+  - harper-desktop/src-tauri/src/highlighter/**/*.rs
+  - harper-desktop/src-tauri/src/*_broker/**/*.rs
+  - harper-desktop/src-tauri/src/*_broker.rs
+  - harper-desktop/src-tauri/src/main.rs
+rule:
+  any:
+    - kind: macro_invocation
+      has:
+        field: macro
+        regex: '^(::)?(std::)?print(ln)?$'
+    - kind: call_expression
+      has:
+        field: function
+        regex: '^(::)?(std::io::|tokio::io::|io::)?stdout$'
+  not:
+    inside:
+      stopBy: end
+      kind: function_item
+      has:
+        field: name
+        regex: '^(run_tauri|warm_app_search_cache|popup_debug)$'
+message: The highlighter reserves stdout for IPC. Use `eprintln!` for diagnostic output.
+severity: error

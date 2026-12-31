@@ -1,6 +1,6 @@
 use crate::{
     Lint, Token, TokenStringExt,
-    expr::{Expr, SequenceExpr},
+    expr::{Expr, OwnedExprExt, SequenceExpr},
     linting::{ExprLinter, LintKind, Suggestion, expr_linter::Chunk},
 };
 
@@ -13,7 +13,7 @@ impl Default for ThriveOn {
         Self {
             expr: SequenceExpr::word_set(["thrive", "thrived", "thrives", "thriving"])
                 .t_ws()
-                .t_aco("off")
+                .then(SequenceExpr::aco("off").but_not(SequenceExpr::fixed_phrase("off the land")))
                 .then_optional(SequenceExpr::whitespace().t_aco("of")),
         }
     }
@@ -116,6 +116,7 @@ mod tests {
         );
     }
 
+    #[test]
     fn fix_thriving_off_of() {
         assert_suggestion_result(
             "Thriving off of solving problems on the wall AND in front of my computer screen",
@@ -129,10 +130,9 @@ mod tests {
     // Obviously confusing "live off the land" with "thrive on". The phrase "thrive on the land" gets no Google hits.
     #[test]
     fn ignore_thrive_off_the_land() {
-        assert_suggestion_result(
+        assert_no_lints(
             "A great collection of resources to thrive off the land.",
             ThriveOn::default(),
-            "A great collection of resources to thrive off the land.",
         );
     }
 

@@ -330,7 +330,7 @@ impl Backend {
 
                 doc_state.linter = LintGroup::new_curated(merged.clone(), dialect)
                     .with_lint_config(lint_config.clone());
-                doc_state.dict = merged.clone();
+                doc_state.dict = merged;
             }
 
             Ok(Box::new(CollapseIdentifiers::new(

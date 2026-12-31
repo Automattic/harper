@@ -152,7 +152,7 @@ fn get_compound_idx(toks: &[Token], src: &[char], compound: &str) -> Option<usiz
 mod tests {
     use super::OpenCompounds;
     use crate::linting::pooled_linter::for_tests::create_test_pool;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     create_test_pool!(OpenCompounds, OpenCompounds, OpenCompounds::default());
 
@@ -178,19 +178,17 @@ mod tests {
 
     #[test]
     fn ignores_pascalcase() {
-        assert_lint_count(
+        assert_no_lints(
             "InFront Labs, LLC has 16 repositories available. Follow their code on GitHub.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn ignores_camelcase() {
-        assert_lint_count(
+        assert_no_lints(
             "Click the \"toggle\" button to see how wrapping changes when an inFront is added to a letter in a word.",
             test_linter(),
-            0,
         );
     }
 
@@ -205,29 +203,27 @@ mod tests {
 
     #[test]
     fn ignore_hyphen_before() {
-        assert_lint_count("-infront", test_linter(), 0);
+        assert_no_lints("-infront", test_linter());
     }
 
     #[test]
     fn ignore_hyphen_after() {
-        assert_lint_count("infront-", test_linter(), 0);
+        assert_no_lints("infront-", test_linter());
     }
 
     #[test]
     fn ignores_with_hyphen_before() {
-        assert_lint_count(
+        assert_no_lints(
             "Instantly share code, notes, and snippets. @yossi-infront",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn ignores_with_hyphen_after() {
-        assert_lint_count(
+        assert_no_lints(
             "infront-cycle.ipe · infront-cycle.ipe · infront-cycle.svg · infront-cycle.svg · infront-s1s2.ipe · infront-s1s2.ipe · infront-s1s2.svg · infront-s1s2.svg.",
             test_linter(),
-            0,
         );
     }
 
@@ -317,19 +313,17 @@ mod tests {
 
     #[test]
     fn ignore_atleast_pascalcase() {
-        assert_lint_count(
+        assert_no_lints(
             "I want to understand if we are using AtLeast correctly.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn ignore_atleast_camelcase() {
-        assert_lint_count(
+        assert_no_lints(
             "verfiy with atLeast = 0 should pass even if the mocked function is never called.",
             test_linter(),
-            0,
         );
     }
 
@@ -376,10 +370,9 @@ mod tests {
 
     #[test]
     fn ignore_incase_pascalcase() {
-        assert_lint_count(
+        assert_no_lints(
             "InCase save your secrets for a friend, so they can use in case it in case you went \"missing\".",
             test_linter(),
-            0,
         );
     }
 

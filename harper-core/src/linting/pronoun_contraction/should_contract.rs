@@ -104,7 +104,7 @@ impl ExprLinter for ShouldContract {
 #[cfg(test)]
 mod tests {
     use super::ShouldContract;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn contracts_your_correctly() {
@@ -135,21 +135,20 @@ mod tests {
 
     #[test]
     fn no_match_without_the() {
-        assert_lint_count("your best", ShouldContract::default(), 0);
-        assert_lint_count("were best", ShouldContract::default(), 0);
+        assert_no_lints("your best", ShouldContract::default());
+        assert_no_lints("were best", ShouldContract::default());
     }
 
     #[test]
     fn no_match_with_punctuation() {
-        assert_lint_count("your, the best", ShouldContract::default(), 0);
+        assert_no_lints("your, the best", ShouldContract::default());
     }
 
     #[test]
     fn allow_norm() {
-        assert_lint_count(
+        assert_no_lints(
             "Let's start this story by going back to the dark ages before internet applications were the norm.",
             ShouldContract::default(),
-            0,
         );
     }
 

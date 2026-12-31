@@ -110,7 +110,7 @@ impl ExprLinter for HowTo {
 mod tests {
     use super::HowTo;
     use crate::linting::pooled_linter::for_tests::create_test_pool;
-    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     create_test_pool!(HowTo, HowTo, HowTo::default());
 
@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn ignores_correct_phrase() {
-        assert_lint_count("Here's how to clone the repository.", test_linter(), 0);
+        assert_no_lints("Here's how to clone the repository.", test_linter());
     }
 
     #[test]
@@ -238,55 +238,53 @@ mod tests {
 
     #[test]
     fn already_correct_install() {
-        assert_lint_count("See how to install the package with apt.", test_linter(), 0);
+        assert_no_lints("See how to install the package with apt.", test_linter());
     }
 
     #[test]
     fn already_correct_fix() {
-        assert_lint_count(
+        assert_no_lints(
             "He showed me how to fix the zipper in ten minutes.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn how_are_you() {
-        assert_lint_count("How are you?", test_linter(), 0);
+        assert_no_lints("How are you?", test_linter());
     }
 
     #[test]
     fn how_calm_you_are() {
-        assert_lint_count("I like how calm you are.", test_linter(), 0);
+        assert_no_lints("I like how calm you are.", test_linter());
     }
 
     #[test]
     fn how_will_you_make_up() {
-        assert_lint_count("How will you make up for your mistakes?", test_linter(), 0);
+        assert_no_lints("How will you make up for your mistakes?", test_linter());
     }
 
     #[test]
     fn storytelling_clause() {
-        assert_lint_count(
+        assert_no_lints(
             "I will tell about how leaving my husband led to my dog winning a Nobel Prize.",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_how_did_you() {
-        assert_lint_count("How did you get to school every day?", test_linter(), 0);
+        assert_no_lints("How did you get to school every day?", test_linter());
     }
 
     #[test]
     fn dont_flag_how_come() {
-        assert_lint_count("How come this has to be a special case?", test_linter(), 0);
+        assert_no_lints("How come this has to be a special case?", test_linter());
     }
 
     #[test]
     fn allows_how_has() {
-        assert_lint_count("How Has This Been Tested?", test_linter(), 0);
+        assert_no_lints("How Has This Been Tested?", test_linter());
     }
 
     #[test]

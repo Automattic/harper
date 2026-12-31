@@ -1,0 +1,8 @@
+expr main <(the cats out of the bag), cats>
+
+let message "Did you mean the contraction `cat's` instead of the plural `cats`?"
+let description "Corrects plural `cats` to the contraction `cat's` in the idiom `the cat's out of the bag`."
+let kind "Punctuation"
+let becomes "cat's"
+
+test "at this point the cats out of the bag and we need to figure out how to live in this reality" "at this point the cat's out of the bag and we need to figure out how to live in this reality"

@@ -50,7 +50,7 @@ impl Default for ModalOf {
         );
 
         let anyword_might_of_course =
-            Lrc::new(SequenceExpr::with(anyword_might_of.clone()).then(ws_course.clone()));
+            Lrc::new(SequenceExpr::with(anyword_might_of.clone()).then(ws_course));
 
         Self {
             expr: LongestMatchOf::new(vec![
@@ -155,22 +155,22 @@ mod tests {
 
     #[test]
     fn test_false_positive_of_course() {
-        assert_lint_count("should of course", test_linter(), 0);
+        assert_no_lints("should of course", test_linter());
     }
 
     #[test]
     fn test_false_positive_the_might_of() {
-        assert_lint_count("the might of", test_linter(), 0);
+        assert_no_lints("the might of", test_linter());
     }
 
     #[test]
     fn test_false_positive_great_might_of() {
-        assert_lint_count("great might of", test_linter(), 0);
+        assert_no_lints("great might of", test_linter());
     }
 
     #[test]
     fn test_false_positive_capital_negative() {
-        assert_lint_count("Wouldn't of course", test_linter(), 0);
+        assert_no_lints("Wouldn't of course", test_linter());
     }
 
     // real-world tests
@@ -231,75 +231,68 @@ mod tests {
 
     #[test]
     fn doesnt_catch_you_could_of_course() {
-        assert_lint_count(
+        assert_no_lints(
             "You could of course explicit the else with each possibility",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn doesnt_catch_compiler_could_of_course() {
-        assert_lint_count(
+        assert_no_lints(
             "The compiler could of course detect this too",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn doesnt_catch_might_of_course_be() {
-        assert_lint_count(
+        assert_no_lints(
             "There might of course be other places where not implementing the IMemberSource might break ...",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn doesnt_catch_not_a_must_of_course() {
-        assert_lint_count(
+        assert_no_lints(
             "Not a must of course if the convention should be .ts",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn doesnt_catch_must_of_course_also() {
-        assert_lint_count(
+        assert_no_lints(
             "the schedular must of course also have run through",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn doesnt_catch_should_of_course_not() {
-        assert_lint_count(
+        assert_no_lints(
             "not being local should of course not be supported",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn doesnt_catch_would_of_course_just() {
-        assert_lint_count(
+        assert_no_lints(
             "I would of course just test this by compiling with MATX_MULTI_GPU=ON",
             test_linter(),
-            0,
         );
     }
 
     #[test]
     fn doesnt_catch_to_take_on_the_full_might_of_nato() {
-        assert_lint_count("To take on the full might of NATO.", test_linter(), 0);
+        assert_no_lints("To take on the full might of NATO.", test_linter());
     }
 
     #[test]
     fn doesnt_catch_mixed_case_of_course() {
-        assert_lint_count("... for now you could of Course put ...", test_linter(), 0);
+        assert_no_lints("... for now you could of Course put ...", test_linter());
     }
 
     #[test]
@@ -309,12 +302,12 @@ mod tests {
 
     #[test]
     fn doesnt_catch_noun_will_of() {
-        assert_lint_count("the will of the many", test_linter(), 0);
+        assert_no_lints("the will of the many", test_linter());
     }
 
     #[test]
     fn doesnt_catch_noun_will_of_edgecase() {
-        assert_lint_count("he sent us a will of his", test_linter(), 0);
+        assert_no_lints("he sent us a will of his", test_linter());
     }
 
     #[test]

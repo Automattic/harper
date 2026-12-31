@@ -19,6 +19,7 @@ use super::after_later::AfterLater;
 use super::ajar::Ajar;
 use super::akimbo::Akimbo;
 use super::akin_to::AkinTo;
+use super::alienate::Alienate;
 use super::all_hell_break_loose::AllHellBreakLoose;
 use super::all_intents_and_purposes::AllIntentsAndPurposes;
 use super::all_thats_are::AllThatsAre;
@@ -163,6 +164,7 @@ use super::in_stock::InStock;
 use super::in_time_from_now::InTimeFromNow;
 use super::inflected_verb_after_to::InflectedVerbAfterTo;
 use super::interested_in::InterestedIn;
+use super::ise_ize::{PreferIse, PreferIze};
 use super::it_are_the_one::ItAreTheOne;
 use super::it_looks_like_that::ItLooksLikeThat;
 use super::its_contraction::ItsContraction;
@@ -674,6 +676,7 @@ impl LintGroup {
         insert_expr_rule!(Ajar);
         insert_expr_rule!(Akimbo);
         insert_expr_rule!(AkinTo);
+        insert_expr_rule!(Alienate);
         insert_expr_rule!(AllHellBreakLoose);
         insert_expr_rule!(AllIntentsAndPurposes);
         insert_expr_rule!(AllowTo);
@@ -902,6 +905,8 @@ impl LintGroup {
         insert_struct_rule!(PreferPled);
         insert_struct_rule!(PreferSneaked);
         insert_struct_rule!(PreferSnuck);
+        insert_struct_rule_with_dialect!(PreferIse);
+        insert_struct_rule_with_dialect!(PreferIze);
         insert_expr_rule!(ProgressiveNeedsBe);
         insert_expr_rule!(PronounAre);
         insert_struct_rule!(PronounContraction);
@@ -1048,10 +1053,7 @@ impl LintGroup {
         out.add("SpellCheck", SpellCheck::new(dictionary.clone(), dialect));
 
         // Uses Dictionary, and Sentence rather than Chunk
-        out.add(
-            "ThereIsAgreement",
-            ThereIsAgreement::new(dictionary.clone()),
-        );
+        out.add("ThereIsAgreement", ThereIsAgreement::new(dictionary));
 
         // Uses Sentence rather than Chunk
         out.add("WebScraping", WebScraping::default());
@@ -1356,7 +1358,7 @@ mod tests {
         assert_suggestion_result(
             "There is no extention quite like this one.",
             test_linter(),
-            "There is no extention quite like this one.",
+            "There is no extension quite like this one.",
         );
     }
 

@@ -93,7 +93,7 @@ impl<D: Dictionary> ExprLinter for MassPlurals<D> {
                         if self.is_mass_noun_in_dictionary_str(&y_singular) {
                             let y_singular_chars: Box<[char]> =
                                 y_singular.chars().collect::<Vec<char>>().into_boxed_slice();
-                            valid_singulars.insert(y_singular_chars.clone());
+                            valid_singulars.insert(y_singular_chars);
                         }
                     }
                 }

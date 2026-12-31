@@ -282,8 +282,6 @@ fn parse_quoted_string(tokens: &[Token], source: &[char]) -> Result<FoundNode<St
 mod tests {
     use quickcheck_macros::quickcheck;
 
-    use crate::char_string::char_string;
-
     use super::{AstExprNode, AstStmtNode, AstVariable, Error, parse_str};
 
     #[test]

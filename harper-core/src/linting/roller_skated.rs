@@ -92,7 +92,7 @@ impl ExprLinter for RollerSkated {
 #[cfg(test)]
 mod tests {
     use super::RollerSkated;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_basic_sentence() {
@@ -177,24 +177,22 @@ mod tests {
 
     #[test]
     fn allows_hyphenated_form() {
-        assert_lint_count("They roller-skated yesterday.", RollerSkated::default(), 0);
+        assert_no_lints("They roller-skated yesterday.", RollerSkated::default());
     }
 
     #[test]
     fn allows_subject_named_roller() {
-        assert_lint_count(
+        assert_no_lints(
             "The roller skated across the stage.",
             RollerSkated::default(),
-            0,
         );
     }
 
     #[test]
     fn allows_other_compounds() {
-        assert_lint_count(
+        assert_no_lints(
             "Their roller skating routine impressed everyone.",
             RollerSkated::default(),
-            0,
         );
     }
 }

@@ -5,7 +5,7 @@ use std::{
 };
 
 #[derive(Default)]
-pub(crate) struct DebounceState {
+pub struct DebounceState {
     last_observed_text: Option<String>,
     last_text_change: Option<Instant>,
     last_linted_text: Option<String>,
@@ -13,7 +13,7 @@ pub(crate) struct DebounceState {
 }
 
 impl DebounceState {
-    pub(crate) fn status(&mut self, text: &str, debounce_ms: u64) -> DebounceStatus {
+    pub fn status(&mut self, text: &str, debounce_ms: u64) -> DebounceStatus {
         if debounce_ms == 0 {
             return DebounceStatus::Ready;
         }
@@ -24,6 +24,8 @@ impl DebounceState {
             self.last_observed_text = Some(text.to_string());
             self.last_text_change = Some(now);
             self.last_linted_text = None;
+            // A suggestion must never target offsets from a different snapshot.
+            self.last_lints.clear();
 
             return DebounceStatus::Cached(self.last_lints.clone());
         }
@@ -44,7 +46,7 @@ impl DebounceState {
         DebounceStatus::Ready
     }
 
-    pub(crate) fn store_lints(
+    pub fn store_lints(
         &mut self,
         text: &str,
         debounce_ms: u64,
@@ -59,7 +61,29 @@ impl DebounceState {
     }
 }
 
-pub(crate) enum DebounceStatus {
+pub enum DebounceStatus {
     Ready,
     Cached(BTreeMap<String, Vec<Lint>>),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn changed_text_does_not_reuse_suggestions_at_the_same_offsets() {
+        let mut state = DebounceState::default();
+        state.status("teh", 100);
+        state.store_lints(
+            "teh",
+            100,
+            &BTreeMap::from([("Test".into(), vec![Lint::default()])]),
+        );
+        assert!(
+            matches!(state.status("teh", 100), DebounceStatus::Cached(lints) if !lints.is_empty())
+        );
+        assert!(
+            matches!(state.status("cat", 100), DebounceStatus::Cached(lints) if lints.is_empty())
+        );
+    }
 }
