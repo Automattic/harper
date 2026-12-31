@@ -1,7 +1,7 @@
 <script lang="ts">
 import { isTauri } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { platform } from '@tauri-apps/plugin-os';
+import { platform, version } from '@tauri-apps/plugin-os';
 import { Button, CheckIcon, FloatingLettersSlideDeck } from 'components';
 import { onMount } from 'svelte';
 import {
@@ -28,7 +28,7 @@ const allSlides: OnboardingSlide[] = [
 	{
 		id: 'accessibility',
 		title: 'Nothing leaves your device',
-		lede: 'However, Harper needs Accessibility permission to check and correct your writing in other apps.',
+		lede: 'Harper needs permission to check and correct your writing in other apps.',
 	},
 	{
 		id: 'integration',
@@ -52,6 +52,7 @@ export let onComplete: () => void;
 
 let step = 0;
 let isMacOS = false;
+let permissionPane: string | undefined;
 let accessibilityStatus: AccessibilityPermissionStatus | null = null;
 let setupError = '';
 let isPreparingService = false;
@@ -80,9 +81,21 @@ $: nextDisabled =
 	isCompletingOnboarding ||
 	!canAdvance(slides[step].id, accessibilityReady, integrationReady, isMacOS);
 
+/** Match the Privacy & Security pane name to the macOS release, if known. */
+function macOSPermissionPane(osVersion: string) {
+	if (!/^\d+(?:\.\d+){0,2}$/.test(osVersion)) return undefined;
+
+	const [major, minor = 0] = osVersion.split('.').map(Number);
+	if (major < 14) return undefined;
+	if (major < 27) return 'Accessibility';
+	if (major === 27 && minor < 3) return 'Device Control and Data Access';
+	return 'System & App Protection Override';
+}
+
 onMount(() => {
 	// Use the native platform in Tauri; user-agent detection is only for browser previews.
 	isMacOS = isTauri() ? platform() === 'macos' : navigator.userAgent.includes('Macintosh');
+	if (isMacOS && isTauri()) permissionPane = macOSPermissionPane(version());
 	const availableSlides = allSlides.filter((slide) => slide.id !== 'accessibility' || isMacOS);
 	// Accessibility is skipped when a config is resumed on a non-macOS platform.
 	const restoredState = initialState === 'accessibility' && !isMacOS ? 'integration' : initialState;
@@ -237,7 +250,7 @@ async function prepareService() {
 			throw new Error('The Harper service did not start. Please try again.');
 		}
 	} catch (error) {
-		setupError = `Unable to ${isMacOS ? 'set up Accessibility' : 'start Harper'}: ${error}`;
+		setupError = `Unable to ${isMacOS ? 'check permissions' : 'start Harper'}: ${error}`;
 	} finally {
 		isPreparingService = false;
 	}
@@ -268,7 +281,17 @@ async function prepareService() {
       <div class="onboarding-actions">
         <ol class="permission-steps">
           <li>Open System Settings (or use the button below).</li>
-          <li>Go to <strong>Privacy &amp; Security → Device Control and Data Access</strong> and enable Harper.</li>
+          {#if permissionPane}
+            <li>Go to <strong>Privacy &amp; Security → {permissionPane}</strong>.</li>
+            {#if permissionPane === 'System & App Protection Override'}
+              <li>Click <strong>+</strong> and select Harper.</li>
+              <li>Choose which apps Harper can access.</li>
+            {:else}
+              <li>Enable Harper.</li>
+            {/if}
+          {:else}
+            <li>Follow the prompts to grant Harper access.</li>
+          {/if}
           <li>Come back here to continue.</li>
         </ol>
         <Button color="white" on:click={openAccessibilitySettings}>Open System Settings</Button>
