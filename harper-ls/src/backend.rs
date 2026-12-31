@@ -675,17 +675,29 @@ impl LanguageServer for Backend {
     }
 
     async fn did_change_watched_files(&self, params: DidChangeWatchedFilesParams) {
-        let mut doc_lock = self.doc_state.lock().await;
-        let mut uris_to_clear = Vec::new();
-
+        let mut deleted = Vec::new();
         for change in &params.changes {
             if change.typ != FileChangeType::DELETED {
                 continue;
             }
+            // VS Code can deliver a deletion after the file has been restored and reopened.
+            if let Some(path) = change.uri.to_file_path()
+                && let Ok(true) = tokio::fs::try_exists(path).await
+            {
+                continue;
+            }
+            deleted.push(change.uri.as_str().trim_end_matches('/'));
+        }
 
+        let mut doc_lock = self.doc_state.lock().await;
+        let mut uris_to_clear = Vec::new();
+        for path in deleted {
             doc_lock.retain(|uri, _| {
-                // `change.uri` could be a directory so use `starts_with` instead of `==`.
-                let to_remove = uri.as_str().starts_with(change.uri.as_str());
+                // Match a directory boundary, not a sibling with the same prefix.
+                let to_remove = uri
+                    .as_str()
+                    .strip_prefix(path)
+                    .is_some_and(|suffix| suffix.is_empty() || suffix.starts_with('/'));
 
                 if to_remove {
                     uris_to_clear.push(uri.clone());
@@ -918,5 +930,66 @@ impl LanguageServer for Backend {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tower_lsp_server::LspService;
+    use tower_lsp_server::lsp_types::FileEvent;
+
+    async fn track(backend: &Backend, name: &str) -> Uri {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(name);
+        let uri = Uri::from_file_path(path).unwrap();
+        backend
+            .update_document(&uri, "Errorz", Some("markdown"))
+            .await
+            .unwrap();
+        assert!(!backend.generate_diagnostics(&uri).await.is_empty());
+        uri
+    }
+
+    async fn notify_delete(backend: &Backend, uri: Uri) {
+        backend
+            .did_change_watched_files(DidChangeWatchedFilesParams {
+                changes: vec![FileEvent {
+                    uri,
+                    typ: FileChangeType::DELETED,
+                }],
+            })
+            .await;
+    }
+
+    #[tokio::test]
+    async fn preserves_diagnostics_after_stale_delete() {
+        let (service, _socket) = LspService::new(|client| Backend::new(client, Config::default()));
+        let backend = service.inner();
+        let uri = track(backend, "README.md").await;
+        let before = backend.generate_diagnostics(&uri).await;
+        notify_delete(backend, uri.clone()).await;
+        assert_eq!(backend.generate_diagnostics(&uri).await, before);
+    }
+
+    #[tokio::test]
+    async fn clears_diagnostics_after_file_deletion() {
+        let (service, _socket) = LspService::new(|client| Backend::new(client, Config::default()));
+        let backend = service.inner();
+        let uri = track(backend, "deleted.md").await;
+        notify_delete(backend, uri.clone()).await;
+        assert!(backend.generate_diagnostics(&uri).await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn clears_only_documents_inside_the_deleted_directory() {
+        let (service, _socket) = LspService::new(|client| Backend::new(client, Config::default()));
+        let backend = service.inner();
+        let child = track(backend, "deleted/file.md").await;
+        let sibling = track(backend, "deleted-sibling/file.md").await;
+        let dir =
+            Uri::from_file_path(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("deleted")).unwrap();
+        notify_delete(backend, dir).await;
+        assert!(backend.generate_diagnostics(&child).await.is_empty());
+        assert!(!backend.generate_diagnostics(&sibling).await.is_empty());
     }
 }
