@@ -101,7 +101,7 @@ create_test!(issue_2240.md, 0, Dialect::American);
 create_test!(issue_4692.md, 0, Dialect::American);
 create_test!(allows_domain_extensions.md, 0, Dialect::American);
 // It just matters that it is > 1
-create_test!(issue_2151.md, 4, Dialect::British);
+create_test!(issue_2151.md, 2, Dialect::British);
 
 // Make sure it doesn't panic
 create_test!(lukas_homework.md, 4, Dialect::American);
