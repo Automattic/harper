@@ -148,6 +148,7 @@ export default class State {
 				return Object.entries(lints).flatMap(([linterName, lints]) =>
 					lints.map((lint) => {
 						const span = lint.span();
+						const originalText = text.slice(span.start, span.end);
 
 						const actions: Action[] = lint.suggestions().map((sug): Action => {
 							return {
@@ -158,6 +159,9 @@ export default class State {
 										: suggestionToLabel(sug),
 								title: suggestionToLabel(sug),
 								apply: (view, from, to) => {
+									// CodeMirror maps the range through edits, but the suggestion may be stale.
+									if (view.state.doc.sliceString(from, to) !== originalText) return;
+
 									if (sug.kind() === SuggestionKind.Remove) {
 										view.dispatch({
 											changes: {
