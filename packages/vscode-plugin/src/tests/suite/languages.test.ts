@@ -1,10 +1,9 @@
 import {
-	compareActualVsExpectedDiagnostics,
 	createExpectedDiagnostics,
 	createRange,
+	expectDiagnostics,
 	getUri,
 	openUri,
-	waitForDiagnosticsChange,
 } from './helper';
 
 describe('Languages >', () => {
@@ -57,8 +56,9 @@ describe('Languages >', () => {
 		it(`gives correct diagnostics for ${testCase.type} files`, async () => {
 			const uri = getUri('languages', testCase.file);
 
-			compareActualVsExpectedDiagnostics(
-				await waitForDiagnosticsChange(uri, async () => await openUri(uri)),
+			await openUri(uri);
+			await expectDiagnostics(
+				uri,
 				createExpectedDiagnostics({
 					message: 'Did you mean to spell `Errorz` this way?',
 					range: createRange(testCase.row, testCase.column, testCase.row, testCase.column + 6),

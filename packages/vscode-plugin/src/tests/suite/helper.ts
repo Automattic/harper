@@ -1,3 +1,5 @@
+import { setTimeout as delay } from 'node:timers/promises';
+import { isDeepStrictEqual } from 'node:util';
 import type { Diagnostic, Extension } from 'vscode';
 
 import {
@@ -53,22 +55,6 @@ export function createExpectedDiagnostics(
 	return data.map((d) => ({ ...d, severity: DiagnosticSeverity.Information }));
 }
 
-export function compareActualVsExpectedDiagnostics(
-	actual: Diagnostic[],
-	expected: Diagnostic[],
-): void {
-	if (actual.length !== expected.length) {
-		throw new Error(`Expected ${expected.length} diagnostics, got ${actual.length}.`);
-	}
-
-	for (let i = 0; i < actual.length; i++) {
-		expect(actual[i].source).toBe(expected[i].source);
-		expect(actual[i].message).toBe(expected[i].message);
-		expect(actual[i].severity).toBe(expected[i].severity);
-		expect(actual[i].range).toEqual(expected[i].range);
-	}
-}
-
 export function createRange(
 	startRow: number,
 	startColumn: number,
@@ -78,51 +64,32 @@ export function createRange(
 	return new Range(new Position(startRow, startColumn), new Position(endRow, endColumn));
 }
 
-function getActualDiagnostics(resource: Uri): Diagnostic[] {
-	return languages.getDiagnostics(resource).filter((d) => d.source?.includes('Harper'));
-}
+let pending = new AbortController();
 
-/** Note that this function times out if there is no change detected. */
-export function waitForDiagnosticsChange(
-	uri: Uri,
-	func?: () => Promise<void>,
-): Promise<Diagnostic[]> {
-	return new Promise((resolve, reject) => {
-		const before = func ? getActualDiagnostics(uri) : [];
+afterEach(() => {
+	pending.abort();
+	pending = new AbortController();
+});
 
-		(func || (async () => {}))().then(() => {
-			const delay = 50;
-			const limit = 20;
-			let counter = 0;
-
-			const tryCompare = () => {
-				const after = getActualDiagnostics(uri);
-				try {
-					compareActualVsExpectedDiagnostics(before, after);
-
-					// after didn't change, try again
-					counter = 0;
-					tryAgain();
-				} catch (e) {
-					// after did change, try until stabilized
-					counter++;
-					if (counter < limit) {
-						tryAgain();
-					} else {
-						clearTimeout(rejectTimer);
-						resolve(after);
-					}
-				}
-			};
-			let tryTimer = setTimeout(tryCompare);
-			const tryAgain = () => {
-				tryTimer = setTimeout(tryCompare, delay);
-			};
-
-			const rejectTimer = setTimeout(() => {
-				clearTimeout(tryTimer);
-				reject('No change of diagnostics detected.');
-			}, 4000);
-		});
-	});
+/** Wait up to four seconds for the exact diagnostics. Cancel the wait on spec teardown. */
+export async function expectDiagnostics(uri: Uri, expected: Diagnostic[]): Promise<void> {
+	const { signal } = pending;
+	const deadline = Date.now() + 4000;
+	while (!signal.aborted) {
+		const actual: Diagnostic[] = languages
+			.getDiagnostics(uri)
+			.filter((d) => d.source?.includes('Harper'))
+			.map(({ message, range, severity, source, code }) => ({
+				message,
+				range,
+				severity,
+				source,
+				code,
+			}));
+		if (isDeepStrictEqual(actual, expected) || Date.now() >= deadline) {
+			expect(actual).toEqual(expected);
+			return;
+		}
+		await delay(50, undefined, { signal });
+	}
 }
