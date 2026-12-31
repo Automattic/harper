@@ -276,6 +276,7 @@ use super::regionalisms::Regionalisms;
 use super::regular_irregulars::RegularIrregulars;
 use super::repeated_words::RepeatedWords;
 use super::respond::Respond;
+use super::result_speak_for_self::ResultSpeakForSelf;
 use super::right_click::RightClick;
 use super::rise_the_ranks::RiseTheRanks;
 use super::rogue_rouge::RogueRouge;
@@ -930,6 +931,7 @@ impl LintGroup {
         insert_expr_rule_with_dict!(RegularIrregulars);
         insert_struct_rule!(RepeatedWords);
         insert_expr_rule!(Respond);
+        insert_expr_rule!(ResultSpeakForSelf);
         insert_expr_rule!(RightClick);
         insert_expr_rule!(RiseTheRanks);
         insert_expr_rule!(RogueRouge);

@@ -6048,6 +6048,13 @@
 						},
 						{
 							"Bool": {
+								"name": "ResultSpeakForSelf",
+								"state": true,
+								"label": "Result(s) Speak(s) for Itself/Themselves"
+							}
+						},
+						{
+							"Bool": {
 								"name": "RifeWith",
 								"state": true,
 								"label": "Rife With"
