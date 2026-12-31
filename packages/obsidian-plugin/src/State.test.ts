@@ -1,6 +1,8 @@
+import { EditorView } from '@codemirror/view';
 import type { StructuredLintConfig, StructuredLintSetting } from 'harper.js';
 import { shuffle } from 'lodash-es';
 import { expect, test } from 'vitest';
+import { forceLinting, forEachDiagnostic } from './lint';
 import State from './State';
 
 function randomString(length: number): string {
@@ -20,6 +22,42 @@ function createEphemeralState(): State {
 		undefined,
 	);
 }
+
+test.each([
+	['I read teh blogs.', 'teh', 'the', 9, 'c', 'I read tech blogs.'],
+	['I read teh blogs.', 'teh', 'the', 2, 'also ', 'I also read the blogs.'],
+	['I crave for cookies.', ' for', 'Remove', 10, 'u', 'I crave four cookies.'],
+	['We have ways to go.', 'have', 'Insert “ a” after this.', 5, 'l', 'We halve ways to go.'],
+] as const)(
+	'Pending suggestion for %s (%s → %s) after editing at %i',
+	async (doc, flagged, name, from, insert, expected) => {
+		const state = createEphemeralState();
+		await state.initializeFromSettings({ useWebWorker: false, lintSettings: {}, delay: 10000 });
+		state.enableEditorLinter(false);
+		const view = new EditorView({
+			doc,
+			extensions: state.getCMEditorExtensions(),
+		});
+		try {
+			forceLinting(view);
+			await expect.poll(() => view.dom.querySelector('.cm-lintRange')?.textContent).toBe(flagged);
+			view.dispatch({ changes: { from, insert } });
+
+			let invoked = false;
+			forEachDiagnostic(view.state, (diagnostic, start, end) => {
+				const suggestion = diagnostic.actions?.find((action) => action.name === name);
+				if (suggestion) {
+					suggestion.apply(view, start, end);
+					invoked = true;
+				}
+			});
+			expect(invoked).toBe(true);
+			expect(view.state.doc.toString()).toBe(expected);
+		} finally {
+			view.destroy();
+		}
+	},
+);
 
 function collectStructuredRuleNames(config: StructuredLintConfig): string[] {
 	const out: string[] = [];
