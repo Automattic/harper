@@ -1,14 +1,30 @@
-use crate::{Document, TokenStringExt, spell::Dictionary, title_case::try_make_title_case};
+use crate::capitalization::NameAtSentenceStart;
+use crate::{
+    Document, TokenStringExt, spell::Dictionary, title_case::try_make_title_case_with_names,
+};
 
 use super::{Lint, LintKind, Linter, Suggestion};
 
 pub struct UseTitleCase<D: Dictionary + 'static> {
     dict: D,
+    names: NameAtSentenceStart,
 }
 
 impl<D: Dictionary + 'static> UseTitleCase<D> {
+    /// A name such as `npm` or `iPhone` keeps its spelling at the start of a heading.
     pub fn new(dict: D) -> Self {
-        Self { dict }
+        Self {
+            dict,
+            names: NameAtSentenceStart::AsSpelled,
+        }
+    }
+
+    /// A name such as `npm` or `iPhone` takes a capital at the start of a heading.
+    pub fn new_capitalizing_names(dict: D) -> Self {
+        Self {
+            dict,
+            names: NameAtSentenceStart::Capitalized,
+        }
     }
 }
 
@@ -21,9 +37,12 @@ impl<D: Dictionary + 'static> Linter for UseTitleCase<D> {
                 continue;
             };
 
-            if let Some(title_case) =
-                try_make_title_case(heading, document.get_source(), &self.dict)
-            {
+            if let Some(title_case) = try_make_title_case_with_names(
+                heading,
+                document.get_source(),
+                &self.dict,
+                self.names,
+            ) {
                 lints.push(Lint {
                     span,
                     lint_kind: LintKind::Capitalization,
@@ -48,6 +67,29 @@ mod tests {
     use crate::spell::FstDictionary;
 
     use super::UseTitleCase;
+
+    #[test]
+    fn keeps_a_lowercase_name_at_the_start() {
+        assert_markdown_suggestion_result(
+            "# tmux on the server",
+            UseTitleCase::new(FstDictionary::curated()),
+            "# tmux on the Server",
+        );
+    }
+
+    #[test]
+    fn raises_a_lowercase_name_at_the_start_when_names_take_a_capital() {
+        assert_markdown_suggestion_result(
+            "# tmux on the server",
+            UseTitleCase::new_capitalizing_names(FstDictionary::curated()),
+            "# Tmux on the Server",
+        );
+        assert_markdown_suggestion_result(
+            "# iphone sales and the ipad",
+            UseTitleCase::new_capitalizing_names(FstDictionary::curated()),
+            "# IPhone Sales and the iPad",
+        );
+    }
 
     #[test]
     fn simple_correction() {

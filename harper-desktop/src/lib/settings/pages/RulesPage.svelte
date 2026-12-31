@@ -3,9 +3,20 @@ import { Button, CloseIcon, IconButton, SearchField, SearchIcon, Select } from '
 import type { LintConfig, StructuredLintConfig, StructuredLintSetting } from 'harper.js';
 import { onMount } from 'svelte';
 import { Client } from '$lib/client';
+import {
+	choiceValue,
+	effectiveChoice,
+	type RuleOverride,
+	setChoice,
+	setChoiceOverride,
+} from './ruleChoices';
 
-type RuleOverride = 'default' | 'on' | 'off';
-type RuleItem = { id: string; name: string; desc: string };
+type RuleItem = {
+	id: string;
+	name: string;
+	desc: string;
+	choices?: { value: string; label: string }[];
+};
 type RuleGroup = { id: string; title: string; desc: string; rules: RuleItem[] };
 type MatchedRuleGroup = RuleGroup & { matchedRules: RuleItem[] };
 
@@ -15,10 +26,9 @@ const defaultRuleOptions: { value: RuleOverride; label: string }[] = [
 	{ value: 'off', label: 'Disabled' },
 ];
 
-let lintConfig: LintConfig | null = null;
-let defaultLintConfig: LintConfig | null = null;
+let lintConfig: LintConfig = {};
+let defaultLintConfig: LintConfig = {};
 let structuredLintConfig: StructuredLintConfig | null = null;
-let rules: Record<string, RuleOverride> = {};
 let rulesSearch = '';
 let expandedGroups: Record<string, boolean> = {};
 let isLintConfigLoading = true;
@@ -28,8 +38,12 @@ let lintConfigError = '';
 $: rulesQuery = rulesSearch.trim().toLowerCase();
 $: ruleGroups = structuredLintConfig ? ruleGroupsFromStructuredConfig(structuredLintConfig) : [];
 $: displayedRules = ruleGroups.flatMap((group) => group.rules);
-$: enabledRuleCount = displayedRules.filter((rule) => isRuleEnabled(rule)).length;
-$: customizedRuleCount = Object.values(rules).filter((value) => value !== 'default').length;
+$: enabledRuleCount = displayedRules.filter((rule) =>
+	isRuleEnabled(rule, lintConfig, defaultLintConfig),
+).length;
+$: customizedRuleCount = displayedRules.filter(
+	(rule) => ruleValue(rule, lintConfig, defaultLintConfig) !== 'default',
+).length;
 $: filteredRuleGroups = getFilteredRuleGroups(ruleGroups, rulesQuery);
 
 onMount(() => {
@@ -62,33 +76,14 @@ async function loadLintConfig() {
 	lintConfig = fetchedLintConfig;
 	defaultLintConfig = fetchedDefaultLintConfig;
 	structuredLintConfig = fetchedStructuredLintConfig;
-	rules = rulesFromLintConfig(fetchedLintConfig, fetchedDefaultLintConfig);
 	isLintConfigLoading = false;
 }
 
-function rulesFromLintConfig(
-	config: LintConfig,
-	defaultConfig: LintConfig,
-): Record<string, RuleOverride> {
-	return Object.fromEntries(
-		Object.entries(config).map(([ruleId, value]) => [
-			ruleId,
-			value === defaultConfig[ruleId] ? 'default' : lintValueToRuleOverride(value),
-		]),
-	);
-}
-
-function lintValueToRuleOverride(value: boolean | null | undefined): RuleOverride {
-	if (value === true) return 'on';
-	if (value === false) return 'off';
-	return 'default';
-}
-
-function ruleOverrideToLintValue(ruleId: string, value: RuleOverride): boolean {
-	if (value === 'on') return true;
-	if (value === 'off') return false;
-
-	return defaultLintConfig?.[ruleId] ?? false;
+function ruleValue(rule: RuleItem, config: LintConfig, defaults: LintConfig): string {
+	if (rule.choices) return choiceValue(ruleIds(rule), config, defaults);
+	const value = config[rule.id];
+	if (value == null || value === defaults[rule.id]) return 'default';
+	return value ? 'on' : 'off';
 }
 
 function ruleLabelFromKey(key: string) {
@@ -160,22 +155,31 @@ function rulesFromSetting(setting: StructuredLintSetting): RuleItem[] {
 	}
 
 	if ('OneOfMany' in setting) {
-		return setting.OneOfMany.names.map((name, index) => ({
-			id: name,
-			name: setting.OneOfMany.labels?.[index] ?? ruleLabelFromKey(name),
-			desc: 'Harper rule option from the curated rule catalog.',
-		}));
+		const { names, labels } = setting.OneOfMany;
+		if (names.length === 0) return [];
+		return [
+			{
+				id: names[0],
+				name: ruleLabelFromKey(names[0]),
+				desc: 'Choose one option or turn this rule off.',
+				choices: names.map((name, index) => ({
+					value: name,
+					label: labels?.[index] ?? ruleLabelFromKey(name),
+				})),
+			},
+		];
 	}
-
 	return [];
 }
 
-async function saveLintConfig(nextLintConfig: LintConfig, nextRules: Record<string, RuleOverride>) {
+function ruleIds(rule: RuleItem): string[] {
+	return rule.choices?.map(({ value }) => value) ?? [rule.id];
+}
+
+async function saveLintConfig(nextLintConfig: LintConfig) {
 	const previousLintConfig = lintConfig;
-	const previousRules = rules;
 
 	lintConfig = nextLintConfig;
-	rules = nextRules;
 	isLintConfigSaving = true;
 	lintConfigError = '';
 
@@ -183,15 +187,16 @@ async function saveLintConfig(nextLintConfig: LintConfig, nextRules: Record<stri
 		await Client.setLintConfig(nextLintConfig);
 	} catch (error) {
 		lintConfig = previousLintConfig;
-		rules = previousRules;
 		lintConfigError = `Unable to save lint config: ${error}`;
 	} finally {
 		isLintConfigSaving = false;
 	}
 }
 
-function setLintConfigRuleValue(config: LintConfig, ruleId: string, value: RuleOverride) {
-	config[ruleId] = ruleOverrideToLintValue(ruleId, value);
+function setRuleOverride(config: LintConfig, rule: RuleItem, value: RuleOverride) {
+	if (rule.choices) setChoiceOverride(config, ruleIds(rule), value, defaultLintConfig);
+	else
+		config[rule.id] = value === 'default' ? (defaultLintConfig[rule.id] ?? false) : value === 'on';
 }
 
 function getFilteredRuleGroups(ruleGroups: RuleGroup[], query: string): MatchedRuleGroup[] {
@@ -205,7 +210,9 @@ function getFilteredRuleGroups(ruleGroups: RuleGroup[], query: string): MatchedR
 				group.title.toLowerCase().includes(query) || group.desc.toLowerCase().includes(query);
 			const matchedRules = group.rules.filter(
 				(rule) =>
-					rule.name.toLowerCase().includes(query) || rule.desc.toLowerCase().includes(query),
+					rule.name.toLowerCase().includes(query) ||
+					rule.desc.toLowerCase().includes(query) ||
+					rule.choices?.some(({ label }) => label.toLowerCase().includes(query)),
 			);
 
 			if (groupMatches) {
@@ -221,96 +228,66 @@ function getFilteredRuleGroups(ruleGroups: RuleGroup[], query: string): MatchedR
 		.filter((group): group is MatchedRuleGroup => group !== null);
 }
 
-function getRuleValue(ruleId: string): RuleOverride {
-	return rules[ruleId] ?? 'default';
-}
-
-function isRuleEnabled(rule: RuleItem) {
-	return lintConfig?.[rule.id] ?? defaultLintConfig?.[rule.id] ?? false;
+function isRuleEnabled(rule: RuleItem, config: LintConfig, defaults: LintConfig) {
+	return effectiveChoice(ruleIds(rule), config, defaults) !== undefined;
 }
 
 function allKnownRuleIds() {
 	return new Set([
-		...Object.keys(defaultLintConfig ?? {}),
-		...Object.keys(lintConfig ?? {}),
-		...displayedRules.map((rule) => rule.id),
+		...Object.keys(defaultLintConfig),
+		...Object.keys(lintConfig),
+		...displayedRules.flatMap(ruleIds),
 	]);
 }
 
-async function setRuleOverride(ruleId: string, value: RuleOverride) {
-	const nextRules = { ...rules };
-
-	nextRules[ruleId] = value;
-
-	if (!lintConfig) {
-		rules = nextRules;
-		return;
-	}
-
+async function selectRuleValue(rule: RuleItem, value: string) {
 	const nextLintConfig = { ...lintConfig };
-	setLintConfigRuleValue(nextLintConfig, ruleId, value);
-	await saveLintConfig(nextLintConfig, nextRules);
+	if (rule.choices) setChoice(nextLintConfig, ruleIds(rule), value, defaultLintConfig);
+	else setRuleOverride(nextLintConfig, rule, value as RuleOverride);
+	await saveLintConfig(nextLintConfig);
 }
 
 async function setGroupOverride(group: RuleGroup, value: RuleOverride) {
-	const nextRules = { ...rules };
-	const nextLintConfig = lintConfig ? { ...lintConfig } : null;
+	const nextLintConfig = { ...lintConfig };
 
 	for (const rule of group.rules) {
-		nextRules[rule.id] = value;
-
-		if (nextLintConfig) {
-			setLintConfigRuleValue(nextLintConfig, rule.id, value);
-		}
+		setRuleOverride(nextLintConfig, rule, value);
 	}
 
-	if (!nextLintConfig) {
-		rules = nextRules;
-		return;
-	}
-
-	await saveLintConfig(nextLintConfig, nextRules);
+	await saveLintConfig(nextLintConfig);
 }
 
-function getGroupState(group: RuleGroup): RuleOverride | 'mixed' {
-	const values = group.rules.map((rule) => getRuleValue(rule.id));
+function getGroupState(
+	group: RuleGroup,
+	config: LintConfig,
+	defaults: LintConfig,
+): RuleOverride | 'mixed' {
+	const values = group.rules.map((rule) => {
+		const value = ruleValue(rule, config, defaults);
+		return value === 'default' || value === 'off' ? value : 'on';
+	});
 	const first = values[0];
 	return values.every((value) => value === first) ? first : 'mixed';
 }
 
 async function resetRules() {
-	if (!lintConfig) {
-		rules = {};
-		return;
-	}
-
 	const nextLintConfig = { ...lintConfig };
 
 	for (const rule of displayedRules) {
-		nextLintConfig[rule.id] = defaultLintConfig?.[rule.id] ?? false;
+		setRuleOverride(nextLintConfig, rule, 'default');
 	}
 
-	await saveLintConfig(
-		nextLintConfig,
-		rulesFromLintConfig(nextLintConfig, defaultLintConfig ?? {}),
-	);
+	await saveLintConfig(nextLintConfig);
 }
 
 async function disableRules() {
-	const nextLintConfig = { ...(lintConfig ?? defaultLintConfig ?? {}) };
+	const nextLintConfig = { ...lintConfig };
 
 	for (const ruleId of allKnownRuleIds()) {
 		nextLintConfig[ruleId] = false;
 	}
 
-	const nextRules = rulesFromLintConfig(nextLintConfig, defaultLintConfig ?? {});
-
-	if (!lintConfig) {
-		rules = nextRules;
-		return;
-	}
-
-	await saveLintConfig(nextLintConfig, nextRules);
+	await saveLintConfig(nextLintConfig);
 }
 
 function toggleGroup(groupId: string) {
@@ -361,7 +338,7 @@ function toggleGroup(groupId: string) {
         <div class="rule-groups">
           {#each filteredRuleGroups as group}
             {@const expanded = rulesQuery || expandedGroups[group.id]}
-            {@const groupState = getGroupState(group)}
+            {@const groupState = getGroupState(group, lintConfig, defaultLintConfig)}
             <article class="rule-group">
               <Button unstyled class="group-head" type="button" on:click={() => toggleGroup(group.id)}>
                 <svg class:expanded class="chevron" viewBox="0 0 16 16" aria-hidden="true">
@@ -375,7 +352,7 @@ function toggleGroup(groupId: string) {
                   <strong>{group.title}</strong>
                   <p>{group.desc}</p>
                   <small>
-                    {group.rules.length} rules, {group.rules.filter((rule) => isRuleEnabled(rule)).length}
+                    {group.rules.length} rules, {group.rules.filter((rule) => isRuleEnabled(rule, lintConfig, defaultLintConfig)).length}
                     enabled
                   </small>
                 </span>
@@ -396,10 +373,11 @@ function toggleGroup(groupId: string) {
               {#if expanded}
                 <div class="rules-list">
                   {#each group.matchedRules as rule}
-                    <div class:customized={getRuleValue(rule.id) !== "default"} class="rule-row">
+                    {@const override = ruleValue(rule, lintConfig, defaultLintConfig)}
+                    <div class:customized={override !== "default"} class="rule-row">
                       <div class="grow">
                         <strong>{rule.name}</strong>
-                        {#if getRuleValue(rule.id) !== "default"}
+                        {#if override !== "default"}
                           <span class="pill amber">Customized</span>
                         {/if}
                         <p>{rule.desc}</p>
@@ -407,14 +385,15 @@ function toggleGroup(groupId: string) {
                       <Select
                         unstyled
                         class="select compact"
+                        aria-label={rule.name}
                         disabled={isLintConfigLoading || isLintConfigSaving}
-                        value={getRuleValue(rule.id)}
-                        on:change={(event) => setRuleOverride(rule.id, (event.detail.currentTarget as HTMLSelectElement).value as RuleOverride)}
-                      >
-                        {#each defaultRuleOptions as option}
-                          <option value={option.value}>{option.label}</option>
-                        {/each}
-                      </Select>
+                        value={override}
+                        items={rule.choices ? [{ value: "default", label: "Default" }, { value: "off", label: "Off" }, ...rule.choices] : defaultRuleOptions}
+                        on:change={(event) => {
+                          const value = (event.detail.currentTarget as HTMLSelectElement).value;
+                          void selectRuleValue(rule, value);
+                        }}
+                      />
                     </div>
                   {/each}
                 </div>

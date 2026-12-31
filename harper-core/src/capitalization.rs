@@ -7,6 +7,7 @@
 
 use smallvec::SmallVec;
 
+use crate::char_ext::CharExt;
 use crate::spell::Dictionary;
 use crate::{CharStringExt, Punctuation, Token, TokenKind};
 
@@ -88,13 +89,21 @@ pub fn sentence_start_at(tokens: &[Token], index: usize) -> SentenceStart {
     }
 }
 
-/// Whether the word `tokens[index]` is the first thing in a heading. How a heading starts is
-/// the title case rule's to decide.
-pub fn starts_heading(tokens: &[Token], index: usize) -> bool {
+/// Whether a token counts as an alphabetic word for heading capitalization.
+pub fn is_heading_word(token: &Token, source: &[char]) -> bool {
+    token.kind.is_word_like() && token.get_ch(source).iter().any(|c| c.is_alphabetic())
+}
+
+/// Whether the word `tokens[index]` is the first alphabetic word in a heading.
+pub fn starts_heading(tokens: &[Token], source: &[char], index: usize) -> bool {
     tokens[..index]
         .iter()
         .rev()
-        .find(|tok| !tok.kind.is_space())
+        .find(|tok| {
+            matches!(tok.kind, TokenKind::HeadingStart)
+                || tok.kind.is_paragraph_break()
+                || is_heading_word(tok, source)
+        })
         .is_some_and(|tok| matches!(tok.kind, TokenKind::HeadingStart))
 }
 
@@ -343,4 +352,35 @@ pub fn judge_word<D: Dictionary + ?Sized>(
         || sentence_start_at(tokens, index),
         || has_all_caps_neighbor(tokens, source, index),
     ))
+}
+
+/// How the word that starts `replacement` should be written if it starts a sentence, given
+/// that the text it replaces did so with a capital. `None` if it is right as it is.
+///
+/// A rule that prefers `internet` to `Internet` means the word, not the sentence: the first
+/// letter of a sentence is a capital whatever the word is. Only a name such as `npm` or
+/// `iPhone` owns its first letter.
+pub fn with_sentence_capital<D: Dictionary + ?Sized>(
+    replacement: &[char],
+    dictionary: &D,
+    names: NameAtSentenceStart,
+) -> Option<Vec<char>> {
+    if !starts_lowercase(replacement) {
+        return None;
+    }
+
+    let word_end = replacement
+        .iter()
+        .position(|c| !c.is_alphanumeric() && c.normalized() != '\'')
+        .unwrap_or(replacement.len());
+    let word = replacement[..word_end].normalized();
+
+    let is_name = has_capital(&word)
+        || Spellings::of(&word, dictionary).is_some_and(|s| s.lowercase_name(&word).is_some());
+
+    if is_name && names != NameAtSentenceStart::Capitalized {
+        return None;
+    }
+
+    Some(raised(replacement))
 }

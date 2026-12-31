@@ -376,6 +376,7 @@ use super::gonna_gotta_wanna;
 use super::initialisms;
 use super::phrase_set_corrections;
 use super::proper_noun_capitalization_linters;
+use super::sentence_capital_suggestions::SentenceCapitalSuggestions;
 use super::weir_rules;
 
 use crate::{
@@ -392,6 +393,9 @@ pub use flat_config::FlatConfig;
 pub use structured_config::{
     HumanReadableSetting, HumanReadableStructuredConfig, StructuredConfig,
 };
+
+type LintsByRule = BTreeMap<String, Vec<Lint>>;
+type SuggestionPass = Box<dyn Fn(&mut LintsByRule, &Document, &FlatConfig) + Send + Sync>;
 
 /// A struct for collecting the output of a number of individual [Linter]s.
 /// Each child can be toggled via the public, mutable `Self::config` object.
@@ -413,6 +417,7 @@ pub struct LintGroup {
     sentence_expr_cache: LruCache<(u64, u64), BTreeMap<String, Vec<Lint>>>,
     hasher_builder: RandomState,
     clashing_linter_names: Option<Vec<String>>,
+    suggestion_pass: Option<SuggestionPass>,
 }
 
 impl LintGroup {
@@ -428,6 +433,7 @@ impl LintGroup {
             sentence_expr_cache: LruCache::new(NonZero::new(1000).unwrap()),
             hasher_builder: RandomState::default(),
             clashing_linter_names: None,
+            suggestion_pass: None,
         }
     }
 
@@ -540,6 +546,9 @@ impl LintGroup {
         }
         self.sentence_expr_linters
             .extend(other.sentence_expr_linters);
+        if self.suggestion_pass.is_none() {
+            self.suggestion_pass = other.suggestion_pass;
+        }
     }
 
     pub fn iter_keys(&self) -> impl Iterator<Item = &str> {
@@ -1059,7 +1068,16 @@ impl LintGroup {
         out.add("SpellCheck", SpellCheck::new(dictionary.clone(), dialect));
 
         // Uses Dictionary, and Sentence rather than Chunk
-        out.add("ThereIsAgreement", ThereIsAgreement::new(dictionary));
+        out.add(
+            "ThereIsAgreement",
+            ThereIsAgreement::new(dictionary.clone()),
+        );
+
+        // Uses Dictionary, and a constructor other than `new`
+        out.add(
+            "UseTitleCaseCapitalizingNames",
+            UseTitleCase::new_capitalizing_names(dictionary.clone()),
+        );
 
         // Uses Sentence rather than Chunk
         out.add("WebScraping", WebScraping::default());
@@ -1069,6 +1087,11 @@ impl LintGroup {
 
         // Uses Sentence rather than Chunk
         out.add("WrongApostrophe", WrongApostrophe::default());
+
+        let sentence_capitals = SentenceCapitalSuggestions::new(dictionary);
+        out.suggestion_pass = Some(Box::new(move |results, document, config| {
+            sentence_capitals.apply(results, document, config);
+        }));
 
         out.with_lint_config(StructuredConfig::curated().to_flat_config().unwrap())
     }
@@ -1085,10 +1108,12 @@ impl LintGroup {
 
     pub fn organized_lints(&mut self, document: &Document) -> BTreeMap<String, Vec<Lint>> {
         let mut results = BTreeMap::new();
+        let config = StructuredConfig::curated_ref().resolve_choices(&self.config);
+        let config_hash = self.hasher_builder.hash_one(config.as_ref());
 
         // Normal linters
         for (key, linter) in &mut self.linters {
-            if self.config.is_rule_enabled(key) {
+            if config.is_rule_enabled(key) {
                 results.insert(key.to_owned(), linter.lint(document));
             }
         }
@@ -1114,7 +1139,6 @@ impl LintGroup {
             };
 
             let chunk_chars = document.get_span_content(&chunk_span);
-            let config_hash = self.hasher_builder.hash_one(&self.config);
             let char_hash = self.hasher_builder.hash_one(chunk_chars);
             let cache_key = (char_hash, config_hash);
 
@@ -1124,7 +1148,7 @@ impl LintGroup {
                 let mut pattern_lints = BTreeMap::new();
 
                 for (key, linter) in &mut self.chunk_expr_linters {
-                    if self.config.is_rule_enabled(key) {
+                    if config.is_rule_enabled(key) {
                         let lints =
                             run_on_chunk(linter, chunk, document.get_source()).map(|mut l| {
                                 l.span.pull_by(chunk_span.start);
@@ -1147,7 +1171,6 @@ impl LintGroup {
             };
 
             let sentence_chars = document.get_span_content(&sentence_span);
-            let config_hash = self.hasher_builder.hash_one(&self.config);
             let char_hash = self.hasher_builder.hash_one(sentence_chars);
             let cache_key = (char_hash, config_hash);
 
@@ -1157,7 +1180,7 @@ impl LintGroup {
                 let mut pattern_lints = BTreeMap::new();
 
                 for (key, linter) in &mut self.sentence_expr_linters {
-                    if self.config.is_rule_enabled(key) {
+                    if config.is_rule_enabled(key) {
                         let lints =
                             run_on_chunk(linter, sentence, document.get_source()).map(|mut l| {
                                 l.span.pull_by(sentence_span.start);
@@ -1172,6 +1195,10 @@ impl LintGroup {
                     .put(cache_key, pattern_lints.clone());
                 insert_items_to_results(&pattern_lints, sentence_span);
             }
+        }
+
+        if let Some(pass) = &self.suggestion_pass {
+            pass(&mut results, document, &config);
         }
 
         results
@@ -1204,7 +1231,9 @@ mod tests {
     use super::LintGroup;
     use crate::linting::LintKind;
     use crate::linting::pooled_linter::for_tests::create_test_pool;
-    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
+    use crate::linting::tests::{
+        assert_markdown_suggestion_result, assert_no_lints, assert_suggestion_result,
+    };
     use crate::spell::{FstDictionary, MutableDictionary};
     use crate::weir::WeirLinter;
     use crate::{Dialect, Document, linting::Linter};
@@ -1214,6 +1243,210 @@ mod tests {
         LintGroup,
         LintGroup::new_curated(FstDictionary::curated(), Dialect::American)
     );
+
+    const KEEP_NAMES: &str = "UseTitleCase";
+    const CAPITALIZE_NAMES: &str = "UseTitleCaseCapitalizingNames";
+
+    fn group_with(heading_rule: Option<&str>, capitalize_sentences: bool) -> LintGroup {
+        let mut group = LintGroup::new_curated(FstDictionary::curated(), Dialect::American);
+        for rule in [KEEP_NAMES, CAPITALIZE_NAMES] {
+            group
+                .config
+                .set_rule_enabled(rule, heading_rule == Some(rule));
+        }
+        group
+            .config
+            .set_rule_enabled("OrthographicConsistency", !capitalize_sentences);
+        group.config.set_rule_enabled(
+            "OrthographicConsistencySentenceCapitalization",
+            capitalize_sentences,
+        );
+        group
+    }
+
+    #[track_caller]
+    fn assert_no_markdown_lints(text: &str, mut group: LintGroup) {
+        let lints = group.lint(&Document::new_markdown_default_curated(text));
+        assert!(lints.is_empty(), "{text}: {lints:?}");
+    }
+
+    #[test]
+    fn heading_and_sentence_names_are_independent() {
+        let capitalized_heading = "# Tmux on the Server\n\nIt works. tmux is installed.";
+        let capitalized_sentence = "# tmux on the Server\n\nIt works. Tmux is installed.";
+
+        assert_markdown_suggestion_result(
+            capitalized_heading,
+            group_with(Some(KEEP_NAMES), true),
+            capitalized_sentence,
+        );
+        assert_markdown_suggestion_result(
+            capitalized_sentence,
+            group_with(Some(CAPITALIZE_NAMES), false),
+            capitalized_heading,
+        );
+    }
+
+    #[test]
+    fn sentence_capitals_do_not_override_setext_headings() {
+        assert_markdown_suggestion_result(
+            "Tmux on the Server\n==================",
+            group_with(Some(KEEP_NAMES), true),
+            "tmux on the Server\n==================",
+        );
+    }
+
+    #[test]
+    fn heading_starts_with_a_capital_when_names_take_one() {
+        let group = || group_with(Some(CAPITALIZE_NAMES), true);
+        for text in [
+            "# tmux on the Server",
+            "# Tmux on the server",
+            "# tmux on the server",
+        ] {
+            assert_markdown_suggestion_result(text, group(), "# Tmux on the Server");
+        }
+        assert_no_markdown_lints("# Tmux on the Server", group());
+
+        assert_markdown_suggestion_result(
+            "# iPhone Sales in the Spring",
+            group(),
+            "# IPhone Sales in the Spring",
+        );
+        assert_no_markdown_lints("# IPhone Sales in the Spring", group());
+    }
+
+    #[test]
+    fn heading_starts_with_the_name_as_spelled_by_default() {
+        let group = || LintGroup::new_curated(FstDictionary::curated(), Dialect::American);
+        for text in [
+            "# Tmux on the Server",
+            "# Tmux on the server",
+            "# tmux on the server",
+        ] {
+            assert_markdown_suggestion_result(text, group(), "# tmux on the Server");
+        }
+        assert_no_markdown_lints("# tmux on the Server", group());
+
+        assert_markdown_suggestion_result(
+            "# IPhone Sales in the Spring",
+            group(),
+            "# iPhone Sales in the Spring",
+        );
+        assert_no_markdown_lints("# iPhone Sales in the Spring", group());
+    }
+
+    #[test]
+    fn heading_start_is_left_alone_without_the_title_case_rule() {
+        for names_take_a_capital in [true, false] {
+            for text in [
+                "# tmux on the server",
+                "# Tmux on the server",
+                "# iPhone sales in the spring",
+                "# IPhone sales in the spring",
+            ] {
+                assert_no_markdown_lints(text, group_with(None, names_take_a_capital));
+            }
+        }
+    }
+
+    #[test]
+    fn name_inside_a_heading_keeps_its_spelling() {
+        for title_case in [None, Some(KEEP_NAMES), Some(CAPITALIZE_NAMES)] {
+            for names_take_a_capital in [false, true] {
+                assert_no_markdown_lints(
+                    "# Using tmux on the Server",
+                    group_with(title_case, names_take_a_capital),
+                );
+                assert_markdown_suggestion_result(
+                    "# Using Tmux on the Server",
+                    group_with(title_case, names_take_a_capital),
+                    "# Using tmux on the Server",
+                );
+            }
+        }
+    }
+
+    /// A group whose only rule swaps `from` for `becomes`, with the names setting on or off.
+    fn group_replacing(from: &str, becomes: &str, names_take_a_capital: bool) -> LintGroup {
+        let source = format!(
+            r#"
+            expr main {from}
+            let message "Use the other word."
+            let description "Test rule for sentence capitals."
+            let kind "Miscellaneous"
+            let becomes "{becomes}"
+            let strategy "Exact"
+        "#
+        );
+
+        let mut group =
+            LintGroup::new_curated_empty_config(FstDictionary::curated(), Dialect::American);
+        group.add("TestReplace", WeirLinter::new(&source).unwrap());
+        group.config.set_rule_enabled("TestReplace", true);
+        group.config.set_rule_enabled(
+            "OrthographicConsistencySentenceCapitalization",
+            names_take_a_capital,
+        );
+        group
+    }
+
+    #[test]
+    fn a_suggestion_keeps_the_capital_that_starts_a_sentence() {
+        for names_take_a_capital in [true, false] {
+            assert_suggestion_result(
+                "Most automobiles are loud.",
+                group_replacing("automobiles", "cars", names_take_a_capital),
+                "Most cars are loud.",
+            );
+            assert_suggestion_result(
+                "It works. Automobiles are loud.",
+                group_replacing("automobiles", "cars", names_take_a_capital),
+                "It works. Cars are loud.",
+            );
+        }
+    }
+
+    #[test]
+    fn a_suggestion_that_only_removes_the_sentence_capital_is_dropped() {
+        assert_suggestion_result(
+            "We lost Internet access again.",
+            group_replacing("Internet", "internet", false),
+            "We lost internet access again.",
+        );
+        assert_no_lints(
+            "It works. Internet access is slow again.",
+            group_replacing("Internet", "internet", false),
+        );
+    }
+
+    #[test]
+    fn a_suggested_name_follows_the_names_setting_at_a_sentence_start() {
+        assert_suggestion_result(
+            "It works. Screen is installed on the server.",
+            group_replacing("screen", "tmux", false),
+            "It works. tmux is installed on the server.",
+        );
+        assert_suggestion_result(
+            "It works. Screen is installed on the server.",
+            group_replacing("screen", "tmux", true),
+            "It works. Tmux is installed on the server.",
+        );
+    }
+
+    #[test]
+    fn a_suggestion_leaves_places_that_style_decides() {
+        // After a colon a sentence only may start, so the writer's capital stands.
+        assert_no_lints(
+            "One thing matters: Internet access is slow again.",
+            group_replacing("Internet", "internet", false),
+        );
+        assert_suggestion_result(
+            "One thing matters: Automobiles are loud.",
+            group_replacing("automobiles", "cars", false),
+            "One thing matters: cars are loud.",
+        );
+    }
 
     #[test]
     fn clean_interjection() {
@@ -1313,6 +1546,24 @@ mod tests {
         let group =
             LintGroup::new_curated(Arc::new(MutableDictionary::default()), Dialect::American);
         group.all_descriptions_html();
+    }
+
+    #[test]
+    fn every_setting_has_a_description() {
+        let group =
+            LintGroup::new_curated(Arc::new(MutableDictionary::default()), Dialect::American);
+        let descriptions = group.all_descriptions();
+        let descriptions_html = group.all_descriptions_html();
+
+        for key in group.iter_keys() {
+            assert!(descriptions.contains_key(key), "{key}");
+            assert!(descriptions_html.contains_key(key), "{key}");
+        }
+
+        assert_eq!(
+            descriptions["UseTitleCaseCapitalizingNames"],
+            descriptions["UseTitleCase"]
+        );
     }
 
     #[test]
