@@ -788,8 +788,8 @@
 # ISg/#r+ NSg/VB P  NSg/VB .
 > He       asked me       what   to do  .
 # NPr/ISg+ VP/J  NPr/ISg+ NSg/I+ P  VXB .
-> I       have    places  to go       and  people  to see    .
-# ISg/#r+ NSg/VXB NPl/V3+ P  NSg/VB/J VB/C NPl/VB+ P  NSg/VB .
+> I       have    places  to go       and  people    to see    .
+# ISg/#r+ NSg/VXB NPl/V3+ P  NSg/VB/J VB/C NSgPl/VB+ P  NSg/VB .
 > To err is  human .
 # P  VB  VL3 NSg/J .
 > Who    am        I       to criticise ? I've done      worse      things myself .
@@ -880,8 +880,8 @@
 # D+  NSg/VB+ NSg/VB+ VLPt #  . # . P    NPr+ Nᴹ/Vg/J+ NSg+  NPl/V3+ .
 > With a   heavy    sigh   , she  looked around the empty     room     .
 # P    D/P NSg/VB/J NSg/VB . ISg+ VP/J   J/P    D+  NSg/VB/J+ N🅪Sg/VB+ .
-> Four people  were injured , with one     of them     in        critical condition .
-# NSg+ NPl/VB+ VLPt VP/J    . P    NSg/I/J P  NSg/IPl+ NPr/J/R/P NSg/J+   N🅪Sg/VB+  .
+> Four people    were injured , with one     of them     in        critical condition .
+# NSg+ NSgPl/VB+ VLPt VP/J    . P    NSg/I/J P  NSg/IPl+ NPr/J/R/P NSg/J+   N🅪Sg/VB+  .
 > With their reputation on  the line    , they decided  to fire      their PR   team    .
 # P    D$+   NSg+       J/P D+  NSg/VB+ . IPl+ NSg/VP/J P  N🅪Sg/VB/J D$+   NSg+ NSg/VB+ .
 > We   are with you    all          the way    .
@@ -910,8 +910,8 @@
 # P    NSg/I+ . I+    N🅪Sg/J+ . ISg/#r+ NSg/VXB NSg/I/J+ NPr/VP/J P  NSg/VB NPl/V3+   . P    . .
 > It       was  small    and  bumpy , with a   tinge  of orange      .
 # NSg/ISg+ VLPt NPr/VB/J VB/C J     . P    D/P NSg/VB P  NPr🅪Sg/VB/J .
-> There are lots   of people  with no        homes   after the wildfire .
-# R+    VLB NPl/V3 P  NPl/VB+ P    NSg/Dq/P+ NPl/V3+ P     D   NSg      .
+> There are lots   of people    with no        homes   after the wildfire .
+# R+    VLB NPl/V3 P  NSgPl/VB+ P    NSg/Dq/P+ NPl/V3+ P     D   NSg      .
 > Speak  with confidence .
 # NSg/VB P    Nᴹ+        .
 > He       spoke   with sadness in        his     voice    .

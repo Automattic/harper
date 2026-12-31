@@ -124,8 +124,8 @@
 #
 > Presently she  began again . “ I       wonder  if    I       shall fall     right    through the earth      !
 # R         ISg+ VPt   R     . . ISg/#r+ N🅪Sg/VB NSg/C ISg/#r+ VXB   N🅪Sg/VB+ NPr/VB/J J/P     D+  NPr🅪Sg/VB+ .
-> How   funny it’ll seem to come       out          among the people  that      walk   with their heads
-# NSg/C NSg/J K     VB   P  NSg/VBPp/P NSg/VB/J/R/P P     D   NPl/VB+ I/C/Ddem+ NSg/VB P    D$+   NPl/V3+
+> How   funny it’ll seem to come       out          among the people    that      walk   with their heads
+# NSg/C NSg/J K     VB   P  NSg/VBPp/P NSg/VB/J/R/P P     D   NSgPl/VB+ I/C/Ddem+ NSg/VB P    D$+   NPl/V3+
 > downward ! The Antipathies , I       think  — ” ( she  was  rather glad     there was  no       one
 # J/R      . D   NPl         . ISg/#r+ NSg/VB . . . ISg+ VLPt NPr/R  NSg/VB/J R+    VLPt NSg/Dq/P NSg/I/J+
 > listening , this   time       , as    it       didn’t sound      at    all          the right    word    ) “ — but     I       shall
@@ -240,8 +240,8 @@
 # R+    VP/J   P  NSg/VLXB NSg/Dq/P N🅪Sg/VB NPr/J/R/P Nᴹ/Vg/J+ P  D+  NPr/I/J/Dq+ NSg/VB+ . NSg/I/J/R/C ISg+ VPt  NSg/VB/J P  D+
 > table   , half      hoping  she  might    find   another key      on  it       , or    at    any    rate    a   book   of
 # NSg/VB+ . N🅪Sg/J/P+ Nᴹ/Vg/J ISg+ Nᴹ/VXB/J NSg/VB I/D     NPr/VB/J J/P NSg/ISg+ . NPr/C NSg/P I/R/Dq NSg/VB+ D/P NSg/VB P
-> rules   for   shutting people  up         like         telescopes : this   time       she  found  a   little
-# NPl/V3+ R/C/P NSg/Vg   NPl/VB+ NSg/VB/J/P NSg/VB/J/C/P NPl/V3     . I/Ddem N🅪Sg/VB/J+ ISg+ NSg/VP D/P NPr/I/J/Dq
+> rules   for   shutting people    up         like         telescopes : this   time       she  found  a   little
+# NPl/V3+ R/C/P NSg/Vg   NSgPl/VB+ NSg/VB/J/P NSg/VB/J/C/P NPl/V3     . I/Ddem N🅪Sg/VB/J+ ISg+ NSg/VP D/P NPr/I/J/Dq
 > bottle  on  it       , ( “ which certainly was  not     here before , ” said Alice , ) and  round      the
 # NSg/VB+ J/P NSg/ISg+ . . . I/C+  R         VLPt NSg/R/C R    C/P    . . VP/J NPr+  . . VB/C NSg/VB/J/P D
 > neck   of the bottle  was  a   paper      label   , with the words   “ DRINK   ME       , ” beautifully
@@ -330,10 +330,10 @@
 # VP/J       Nᴹ/Vg/J P  NSg/VB ISg/D$+ NSg/VB/J NPl/V3+ R/C/P Nᴹ/Vg/J VP/J    ISg+    NPr/J/R/P D/P NSg/VB/J+ P
 > croquet she  was  playing against herself , for   this   curious child   was  very fond     of
 # NSg/VB  ISg+ VLPt Nᴹ/Vg/J C/P     ISg+    . R/C/P I/Ddem J       NSg/VB+ VLPt J/R  NSg/VB/J P
-> pretending to be       two people  . “ But     it’s no       use     now       , ” thought poor     Alice , “ to
-# Nᴹ/Vg/J    P  NSg/VLXB NSg NPl/VB+ . . NSg/C/P NSg$ NSg/Dq/P N🅪Sg/VB NSg/J/R/C . . N🅪Sg/VP NSg/VB/J NPr+  . . P
-> pretend  to be       two people  ! Why    , there’s hardly enough of me       left     to make   one
-# NSg/VB/J P  NSg/VLXB NSg NPl/VB+ . NSg/VB . K       R      NSg/I  P  NPr/ISg+ NPr/VP/J P  NSg/VB NSg/I/J
+> pretending to be       two people    . “ But     it’s no       use     now       , ” thought poor     Alice , “ to
+# Nᴹ/Vg/J    P  NSg/VLXB NSg NSgPl/VB+ . . NSg/C/P NSg$ NSg/Dq/P N🅪Sg/VB NSg/J/R/C . . N🅪Sg/VP NSg/VB/J NPr+  . . P
+> pretend  to be       two people    ! Why    , there’s hardly enough of me       left     to make   one
+# NSg/VB/J P  NSg/VLXB NSg NSgPl/VB+ . NSg/VB . K       R      NSg/I  P  NPr/ISg+ NPr/VP/J P  NSg/VB NSg/I/J
 > respectable person  ! ”
 # NSg/J       NSg/VB+ . .
 >
@@ -1176,8 +1176,8 @@
 # R/C/P D$+  NSg/VB+ . . . Nᴹ/Vg/J NPr/J/R/P D/P+ NSg/VB/J+ . NSg/VB+ . NSg/C/P K    VP  P  NSg/VB I/C/Ddem D   NSg/VB+
 > doesn’t get    out          . ’ Only  I       don’t think  , ” Alice went on  , “ that      they’d let     Dinah
 # VX3     NSg/VB NSg/VB/J/R/P . . J/R/C ISg/#r+ VXB   NSg/VB . . NPr+  VPt  J/P . . I/C/Ddem+ K      NSg/VBP NPr
-> stop   in        the house   if    it       began ordering people  about like         that      ! ”
-# NSg/VB NPr/J/R/P D   NPr/VB+ NSg/C NSg/ISg+ VPt   Nᴹ/Vg/J  NPl/VB+ J/P   NSg/VB/J/C/P I/C/Ddem+ . .
+> stop   in        the house   if    it       began ordering people    about like         that      ! ”
+# NSg/VB NPr/J/R/P D   NPr/VB+ NSg/C NSg/ISg+ VPt   Nᴹ/Vg/J  NSgPl/VB+ J/P   NSg/VB/J/C/P I/C/Ddem+ . .
 >
 #
 > By this    time       she  had found  her     way    into a   tidy     little     room    with a   table   in        the
@@ -2558,8 +2558,8 @@
 #
 > Alice felt      that     this    could not     be       denied , so          she  tried another question . “ What
 # NPr+  N🅪Sg/VP/J I/C/Ddem I/Ddem+ VXB   NSg/R/C NSg/VLXB VP/J   . NSg/I/J/R/C ISg+ VP/J  I/D+    NSg/VB+  . . NSg/I+
-> sort   of people  live about here ? ”
-# NSg/VB P  NPl/VB+ VB/J J/P   R    . .
+> sort   of people    live about here ? ”
+# NSg/VB P  NSgPl/VB+ VB/J J/P   R    . .
 >
 #
 > “ In        that      direction , ” the Cat       said , waving  its     right     paw     round      , “ lives a   Hatter :
@@ -2570,8 +2570,8 @@
 # ISgPl+ NSg/VB/J/C/P . K       I/C/Dq NSg/VB/J . .
 >
 #
-> “ But     I       don’t want   to go       among mad      people  , ” Alice remarked .
-# . NSg/C/P ISg/#r+ VXB   NSg/VB P  NSg/VB/J P     NSg/VB/J NPl/VB+ . . NPr+  VP/J     .
+> “ But     I       don’t want   to go       among mad      people    , ” Alice remarked .
+# . NSg/C/P ISg/#r+ VXB   NSg/VB P  NSg/VB/J P     NSg/VB/J NSgPl/VB+ . . NPr+  VP/J     .
 >
 #
 > “ Oh     , you    can’t help   that      , ” said the Cat       : “ we’re all          mad      here . I’m mad      . You’re
@@ -3444,8 +3444,8 @@
 # NSg   NPl+      . NSg/C/P ISg+ VXB   NSg/R/C NSg/VB   J/R  Nᴹ/Vg/J VP/J  P  NSg/I D/P NSg/VB+ NSg/P
 > processions ; “ and  besides , what   would be       the use     of a   procession , ” thought she  ,
 # NPl         . . VB/C R/P     . NSg/I+ VXB   NSg/VLXB D   N🅪Sg/VB P  D/P NSg/VB+    . . N🅪Sg/VP ISg+ .
-> “ if    people  had all           to lie    down        upon their faces   , so          that     they couldn’t see    it       ? ”
-# . NSg/C NPl/VB+ VP  NSg/I/J/C/Dq+ P  NPr/VB N🅪Sg/VB/J/P P    D$+   NPl/V3+ . NSg/I/J/R/C I/C/Ddem IPl+ VXB      NSg/VB NSg/ISg+ . .
+> “ if    people    had all           to lie    down        upon their faces   , so          that     they couldn’t see    it       ? ”
+# . NSg/C NSgPl/VB+ VP  NSg/I/J/C/Dq+ P  NPr/VB N🅪Sg/VB/J/P P    D$+   NPl/V3+ . NSg/I/J/R/C I/C/Ddem IPl+ VXB      NSg/VB NSg/ISg+ . .
 > So          she  stood still      where   she  was  , and  waited .
 # NSg/I/J/R/C ISg+ VP    NSg/VB/J/R NSg/R/C ISg+ VLPt . VB/C VP/J   .
 >
@@ -3620,8 +3620,8 @@
 # VB   ISgPl+ . ISgPl+ NSg/VB . ISg+ NSg/VPt/P NPr/R  NSg/J . VB/C D+  NPr/VB+ VP/J . .
 >
 #
-> “ Get    to your places  ! ” shouted the Queen   in        a   voice   of thunder , and  people  began
-# . NSg/VB P  D$+  NPl/V3+ . . VP/J    D+  NPr/VB+ NPr/J/R/P D/P N🅪Sg/VB P  NSg/VB+ . VB/C NPl/VB+ VPt
+> “ Get    to your places  ! ” shouted the Queen   in        a   voice   of thunder , and  people    began
+# . NSg/VB P  D$+  NPl/V3+ . . VP/J    D+  NPr/VB+ NPr/J/R/P D/P N🅪Sg/VB P  NSg/VB+ . VB/C NSgPl/VB+ VPt
 > running   about in        all           directions , tumbling up         against each other    ; however , they
 # Nᴹ/Vg/J/P J/P   NPr/J/R/P NSg/I/J/C/Dq+ NPl+       . Nᴹ/Vg/J  NSg/VB/J/P C/P     Dq   NSg/VB/J . C       . IPl+
 > got settled down        in        a    minute    or    two , and  the game      began . Alice thought she  had
@@ -3678,8 +3678,8 @@
 # P    D+  NPr/VB+ . NSg/C/P ISg+ VPt  I/C/Ddem NSg/ISg+ Nᴹ/VXB/J VB     I/R/Dq+ NSg/VB/J+ . . VB/C NSg/J/R/C . .
 > thought she  , “ what   would become of me       ? They’re dreadfully fond     of beheading
 # N🅪Sg/VP ISg+ . . NSg/I+ VXB   VBPp   P  NPr/ISg+ . K       R          NSg/VB/J P  NSg
-> people  here ; the great wonder   is  , that      there’s any    one      left     alive ! ”
-# NPl/VB+ R    . D   NSg/J N🅪Sg/VB+ VL3 . I/C/Ddem+ K       I/R/Dq NSg/I/J+ NPr/VP/J J     . .
+> people    here ; the great wonder   is  , that      there’s any    one      left     alive ! ”
+# NSgPl/VB+ R    . D   NSg/J N🅪Sg/VB+ VL3 . I/C/Ddem+ K       I/R/Dq NSg/I/J+ NPr/VP/J J     . .
 >
 #
 > She  was  looking about for   some     way   of escape   , and  wondering whether she  could
@@ -3920,14 +3920,14 @@
 # . NSg/I/C K   D/P NSg/VB  . . ISg+ VP/J P  ISg+    . . NSg/R/C NPr/J/R/P D/P J/R  NSg/J   N🅪Sg/I/VB+ C      . .
 > “ I       won’t have    any    pepper   in        my  kitchen at    all          . Soup     does    very well       without — Maybe
 # . ISg/#r+ VXB   NSg/VXB I/R/Dq N🅪Sg/VB+ NPr/J/R/P D$+ NSg/VB+ NSg/P NSg/I/J/C/Dq . N🅪Sg/VB+ NPl/VX3 J/R  NSg/VB/J/R C/P     . NSg/J/R
-> it’s always pepper  that      makes  people  hot      - tempered , ” she  went on  , very much
-# NSg$ R      N🅪Sg/VB I/C/Ddem+ NPl/V3 NPl/VB+ NSg/VB/J . VP/J     . . ISg+ VPt  J/P . J/R  NSg/I/J/R/Dq
+> it’s always pepper  that      makes  people    hot      - tempered , ” she  went on  , very much
+# NSg$ R      N🅪Sg/VB I/C/Ddem+ NPl/V3 NSgPl/VB+ NSg/VB/J . VP/J     . . ISg+ VPt  J/P . J/R  NSg/I/J/R/Dq
 > pleased at    having  found  out          a   new   kind  of rule    , “ and  vinegar  that      makes  them
 # VP/J    NSg/P Nᴹ/Vg/J NSg/VP NSg/VB/J/R/P D/P NSg/J NSg/J P  NSg/VB+ . . VB/C N🅪Sg/VB+ I/C/Ddem+ NPl/V3 NSg/IPl+
 > sour     — and  camomile that      makes  them     bitter   — and  — and  barley - sugar   and  such  things
 # NSg/VB/J . VB/C ?        I/C/Ddem+ NPl/V3 NSg/IPl+ NSg/VB/J . VB/C . VB/C Nᴹ     . N🅪Sg/VB VB/C NSg/I NPl+
-> that      make   children sweet    - tempered . I       only  wish   people  knew that      : then      they
-# I/C/Ddem+ NSg/VB NPl+     NPr/VB/J . VP/J     . ISg/#r+ J/R/C NSg/VB NPl/VB+ VPt  I/C/Ddem+ . NSg/J/R/C IPl+
+> that      make   children sweet    - tempered . I       only  wish   people    knew that      : then      they
+# I/C/Ddem+ NSg/VB NPl+     NPr/VB/J . VP/J     . ISg/#r+ J/R/C NSg/VB NSgPl/VB+ VPt  I/C/Ddem+ . NSg/J/R/C IPl+
 > wouldn’t be       so          stingy about it       , you    know — ”
 # VXB      NSg/VLXB NSg/I/J/R/C J      J/P   NSg/ISg+ . ISgPl+ VB   . .
 >
@@ -5424,8 +5424,8 @@
 # D+  NSg/J/P+ NSg/VB+ VLPt D   NSg$      NPr/VB . ISg+ VP/J    D   N🅪Sg/VB+ . NSg/VB NPr/J/R/P ISg/D$+ NSg/VB+ .
 > and  Alice guessed who    it       was  , even       before she  got into the court      , by the way    the
 # VB/C NPr+  VP/J    NPr/I+ NSg/ISg+ VLPt . NSg/VB/J/R C/P    ISg+ VP  P    D+  N🅪Sg/VB/J+ . P  D+  NSg/J+ D
-> people  near       the door    began sneezing all          at    once  .
-# NPl/VB+ NSg/VB/J/P D+  NSg/VB+ VPt   Nᴹ/Vg/J  NSg/I/J/C/Dq NSg/P NSg/C .
+> people    near       the door    began sneezing all          at    once  .
+# NSgPl/VB+ NSg/VB/J/P D+  NSg/VB+ VPt   Nᴹ/Vg/J  NSg/I/J/C/Dq NSg/P NSg/C .
 >
 #
 > “ Give   your evidence , ” said the King    .

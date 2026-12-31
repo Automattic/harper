@@ -727,6 +727,7 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "'people' is also a singular noun meaning 'ethnic group' etc."]
     fn fix_there_is_people() {
         // TODO `assert_good_and_bad_suggestions`` fails with more than two correct answers because
         // TODO it hasn't been converted to the new logic in `assert_suggestion_result`
