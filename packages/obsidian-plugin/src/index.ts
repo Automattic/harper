@@ -27,7 +27,8 @@ import {
 	navigateDiagnostic,
 } from './lint';
 import { SidebarView } from './SidebarView';
-import State from './State';
+import State, { type Settings } from './State';
+import { formatDialect } from './statusBar';
 
 export default class HarperPlugin extends Plugin {
 	state: State | null = null;
@@ -111,23 +112,7 @@ export default class HarperPlugin extends Plugin {
 		}
 
 		this.settings?.update();
-		this.updateStatusBar(data?.dialect ?? Dialect.American);
-	}
-
-	private getDialectStatus(dialectNum: Dialect): string {
-		const code = {
-			American: 'US',
-			British: 'GB',
-			Australian: 'AU',
-			Canadian: 'CA',
-		}[Dialect[dialectNum]];
-		if (code === undefined) {
-			return '';
-		}
-		return `${code
-			.split('')
-			.map((c) => String.fromCodePoint(c.charCodeAt(0) + 127397))
-			.join('')}${code}`;
+		this.updateStatusBar(data ?? {});
 	}
 
 	private setupStatusBar() {
@@ -143,8 +128,7 @@ export default class HarperPlugin extends Plugin {
 		this.updateStatusBar();
 
 		state.getSettings().then((settings) => {
-			const dialectNum = settings.dialect ?? Dialect.American;
-			this.updateStatusBar(dialectNum);
+			this.updateStatusBar(settings);
 		});
 
 		button.addEventListener('click', (event) => {
@@ -318,14 +302,14 @@ export default class HarperPlugin extends Plugin {
 		}
 	}
 
-	public updateStatusBar(dialect?: Dialect) {
+	public updateStatusBar(settings?: Pick<Settings, 'dialect' | 'statusBarAppearance'>) {
 		if (this.logo != null && this.state != null) {
 			setIcon(this.logo, this.state.hasEditorLinter() ? 'harper-logo' : 'harper-logo-disabled');
 		}
-		if (typeof dialect !== 'undefined') {
-			if (this.dialectSpan != null) {
-				this.dialectSpan.setText(this.getDialectStatus(dialect));
-			}
+		if (settings) {
+			this.dialectSpan?.setText(
+				formatDialect(settings.dialect ?? Dialect.American, settings.statusBarAppearance),
+			);
 		}
 	}
 }

@@ -108,7 +108,21 @@ export class HarperSettingTab extends PluginSettingTab {
 					const dialect = Number.parseInt(value, 10);
 					settings.dialect = dialect;
 					await this.state?.initializeFromSettings(settings);
-					this.plugin.updateStatusBar(dialect);
+					this.plugin.updateStatusBar(settings);
+				});
+		});
+
+		new Setting(containerEl).setName('Status bar appearance').addDropdown((dropdown) => {
+			dropdown
+				.addOption('flag-and-code', 'Flag and country code')
+				.addOption('code', 'Country code only')
+				.addOption('logo', 'Logo only')
+				.setValue(settings.statusBarAppearance ?? 'flag-and-code')
+				.onChange(async (value) => {
+					if (value !== 'flag-and-code' && value !== 'code' && value !== 'logo') return;
+					settings.statusBarAppearance = value;
+					this.plugin.updateStatusBar(settings);
+					await this.state?.setStatusBarAppearance(value);
 				});
 		});
 

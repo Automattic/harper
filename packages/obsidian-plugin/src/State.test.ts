@@ -1,7 +1,7 @@
 import type { StructuredLintConfig, StructuredLintSetting } from 'harper.js';
 import { shuffle } from 'lodash-es';
 import { expect, test } from 'vitest';
-import State from './State';
+import State, { type Settings } from './State';
 
 function randomString(length: number): string {
 	const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -68,6 +68,29 @@ test('Passing default settings back in should have a null net change.', async ()
 	const reinitSettings = await state.getSettings();
 
 	expect(reinitSettings).toStrictEqual(initialSettings);
+});
+
+test('Legacy settings show the flag and country code', async () => {
+	const state = createEphemeralState();
+	await state.initializeFromSettings({ useWebWorker: true, lintSettings: {} }, false);
+	expect((await state.getSettings()).statusBarAppearance).toBe('flag-and-code');
+});
+
+test('Saving the appearance preserves the editor extension and survives a reload', async () => {
+	let saved: Settings | null = null;
+	const state = new State(
+		async (data) => {
+			saved = data;
+		},
+		() => {},
+	);
+	state.enableEditorLinter(false);
+	const extension = state.getCMEditorExtensions()[0];
+	await state.setStatusBarAppearance('logo');
+	expect(state.getCMEditorExtensions()[0]).toBe(extension);
+	const restored = createEphemeralState();
+	await restored.initializeFromSettings(saved, false);
+	expect((await restored.getSettings()).statusBarAppearance).toBe('logo');
 });
 
 test('Default settings should have null linter configs', async () => {
