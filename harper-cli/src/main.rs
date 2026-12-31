@@ -37,6 +37,7 @@ mod input;
 mod lint;
 mod lint_engine;
 mod lint_reporter;
+mod linter_tree;
 
 use crate::lint::{OutputFormat, lint};
 
@@ -151,6 +152,27 @@ enum Args {
     },
     /// Print the default config with descriptions.
     Config,
+    /// Print the hierarchy of linters, source modules, Weir rules, and configuration groups.
+    LinterTree {
+        /// Show rule and group descriptions alongside node names.
+        #[arg(short, long)]
+        descriptions: bool,
+        /// Show Rust module and Weir rule source organization.
+        #[arg(long)]
+        sources: bool,
+        /// Show configuration groups from default_config.json.
+        #[arg(long)]
+        config_groups: bool,
+        /// Show mutually exclusive OneOfMany configuration choices.
+        #[arg(long)]
+        choices: bool,
+        /// Show runtime LintGroup hierarchy alongside extended structural views.
+        #[arg(long)]
+        runtime: bool,
+        /// Show all available structural views (sources, runtime groups, choices, config groups).
+        #[arg(long)]
+        all: bool,
+    },
     /// Print a list of all the words in a document, sorted by frequency.
     MineWords {
         /// The document to mine words from.
@@ -591,6 +613,27 @@ fn main() -> anyhow::Result<()> {
             }
 
             println!("{}", serde_json::to_string_pretty(&configs).unwrap());
+
+            Ok(())
+        }
+        Args::LinterTree {
+            descriptions,
+            sources,
+            config_groups,
+            choices,
+            runtime,
+            all,
+        } => {
+            let linter = LintGroup::new_curated(curated_dictionary, Dialect::American);
+            let options = linter_tree::LinterTreeOptions {
+                descriptions,
+                sources,
+                config_groups,
+                choices,
+                runtime,
+                all,
+            };
+            linter_tree::print_curated_linter_tree(&linter, Dialect::American, options);
 
             Ok(())
         }
