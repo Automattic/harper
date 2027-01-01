@@ -24,6 +24,7 @@ harper-html = { path = "../harper-html", version = "3.0.0" }
 harper-python = { path = "../harper-python", version = "3.0.0" }
 harper-asciidoc = { path = "../harper-asciidoc", version = "3.0.0" }
 tower-lsp-server = "0.22.1"
+tower = { version = "0.5.3", features = ["util"] }
 tokio = { version = "1.52.1", default-features = false, features = ["fs", "io-std", "io-util", "macros", "net", "rt-multi-thread", "sync", "test-util", "time"] }
 clap = { version = "4.6.1", default-features = false, features = ["derive", "std"] }
 dirs = "7.0.0"
@@ -37,6 +38,9 @@ futures = "0.3.32"
 serde = { version = "1.0.228", features = ["derive"] }
 globset = "0.4.18"
 harper-ink = { version = "3.0.0", path = "../harper-ink" }
+
+[dev-dependencies]
+tempfile = "3"
 
 [features]
 default = []
