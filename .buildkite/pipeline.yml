@@ -10,6 +10,7 @@ env:
 steps:
   - label: ":mac: Build, sign, notarize harper-desktop for macOS"
     key: build-desktop
+    skip: "$SKIP_DESKTOP"
     command: .buildkite/commands/build-desktop.sh
     plugins: [$CI_TOOLKIT_PLUGIN, $NVM_PLUGIN]
     artifact_paths:
@@ -24,6 +25,7 @@ steps:
 
   - label: ":windows: Build and sign harper-desktop for Windows"
     key: build-desktop-windows
+    skip: "$SKIP_DESKTOP"
     agents:
       queue: windows
     command: powershell -NoProfile -File .buildkite/commands/build-desktop-windows.ps1

@@ -6,7 +6,7 @@ use harper_core::{Document, Span, TokenKind, TokenStringExt};
 use strum::IntoEnumIterator;
 
 /// Represents an annotation.
-pub(super) struct Annotation {
+struct Annotation {
     /// The range the annotation covers in the source. For instance, this might be a single word.
     span: Span<char>,
     /// The message displayed by the annotation.
@@ -17,10 +17,7 @@ pub(super) struct Annotation {
 impl Annotation {
     /// Converts the annotation into an [`ariadne::Label`].
     #[must_use]
-    pub(super) fn into_label(
-        self,
-        input_identifier: &str,
-    ) -> Label<(&str, std::ops::Range<usize>)> {
+    fn into_label(self, input_identifier: &str) -> Label<(&str, std::ops::Range<usize>)> {
         Label::new((input_identifier, self.span.into()))
             .with_message(self.annotation_text)
             .with_color(self.color)
@@ -30,7 +27,7 @@ impl Annotation {
     ///
     /// This is similar to [`Self::iter_from_document`], but this additionally converts
     /// the [`Annotation`] into [`ariadne::Label`] for convenience.
-    pub(super) fn iter_labels_from_document<'inpt_id>(
+    fn iter_labels_from_document<'inpt_id>(
         annotation_type: AnnotationType,
         document: &Document,
         input_identifier: &'inpt_id str,
@@ -81,14 +78,14 @@ impl Annotation {
 
 /// Represents how the tokens should be annotated.
 #[derive(Debug, Clone, Copy, ValueEnum)]
-pub(super) enum AnnotationType {
+pub enum AnnotationType {
     /// UPOS (part of speech)
     Upos,
     Chunks,
 }
 impl AnnotationType {
     /// Build a [`Report`] from the provided [`Document`], `input_identifier`, and `report_title`.
-    pub(super) fn build_report<'input_id>(
+    pub fn build_report<'input_id>(
         &self,
         doc: &Document,
         input_identifier: &'input_id str,
@@ -107,7 +104,7 @@ impl AnnotationType {
     }
 
     /// The title that should be used for the printed output.
-    pub(super) fn get_title(&self) -> &'static str {
+    fn get_title(&self) -> &'static str {
         match self {
             AnnotationType::Upos => "UPOS Tags",
             AnnotationType::Chunks => "Chunks",
@@ -117,7 +114,7 @@ impl AnnotationType {
     /// The title that should be used for the printed output, with added tags.
     ///
     /// The tags are used to provide additional information about the output.
-    pub(super) fn get_title_with_tags(&self, tags: &[&str]) -> Cow<'static, str> {
+    pub fn get_title_with_tags(&self, tags: &[&str]) -> Cow<'static, str> {
         if tags.is_empty() {
             self.get_title().into()
         } else {

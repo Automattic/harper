@@ -224,6 +224,20 @@ Similarly, we can do the same with arrays or sequences of words:
 expr main DET ![break, braking]
 ```
 
+### Negative Lookahead
+
+An exclamation mark (`!`) consumes the token(s) it checks, so it requires a token to exist at that position.
+Prefix an expression with a tilde (`~`) to check that it does **not** match at the current position without consuming any tokens.
+Because nothing is consumed, `~` also succeeds at "chunk" boundaries and leaves the cursor in place for subsequent tokens in a sequence.
+
+Spaces inside a sequence remain literal tokens, so include any leading space inside the negated expression when checking the following word:
+
+```plaintext
+expr main foo~( bar)
+```
+
+This matches `foo`, `foo.`, and `foo baz` (matching only `foo`), while leaving `foo bar` untouched.
+
 ### Wildcards
 
 If you need to allow a token between two others, or otherwise want to include an unknown and unrestricted token in the expression, you can use a wildcard.

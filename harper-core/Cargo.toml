@@ -1,11 +1,14 @@
 [package]
 name = "harper-core"
-version = "3.4.0"
+version = "3.5.0"
 edition = "2024"
 description = "The language checker for developers."
 license = "Apache-2.0"
 readme = "README.md"
 repository = "https://github.com/automattic/harper"
+
+[lints]
+workspace = true
 
 [dependencies]
 blanket = "0.4.0"
@@ -35,7 +38,7 @@ harper-context-ranker = { path = "../harper-context-ranker", version = "3.1.0", 
 bitflags = { version = "2.11.0", features = ["serde"] }
 trie-rs = "0.4.2"
 indexmap = "2.13.1"
-zip = { version = "8.6.0", default-features = false, features = ["deflate"] }
+zip = { version = "9.10.0", default-features = false, features = ["deflate"] }
 regex = "1.12.3"
 boxcar = { version = "0.2.14", optional = true }
 

@@ -11,7 +11,9 @@ pub struct DisjointPrefixes<D> {
 }
 
 // Known false positives not to join to these prefixes:
-const OUT_EXCEPTIONS: &[&str] = &["boxes", "facing", "guesses", "live", "numbers", "playing"];
+const OUT_EXCEPTIONS: &[&str] = &[
+    "boxes", "facing", "guesses", "live", "numbers", "playing", "right",
+];
 const OVER_EXCEPTIONS: &[&str] = &["all", "joy", "long", "night", "reading", "steps", "time"];
 const UNDER_EXCEPTIONS: &[&str] = &["development", "mine"];
 const UP_EXCEPTIONS: &[&str] = &["loading", "right", "state", "time", "trend"];
@@ -237,6 +239,14 @@ mod tests {
     fn dont_join_out_guesses_4853() {
         assert_no_lints(
             "Leave out guesses about how people felt.",
+            DisjointPrefixes::new(FstDictionary::curated()),
+        );
+    }
+
+    #[test]
+    fn dont_join_out_right_5342() {
+        assert_no_lints(
+            "The steps are spelled out right in the places where you need them.",
             DisjointPrefixes::new(FstDictionary::curated()),
         );
     }

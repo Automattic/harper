@@ -71,7 +71,7 @@ impl ExprLinter for BackInTheDay {
 #[cfg(test)]
 mod tests {
     use super::BackInTheDay;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn detects_gem_update_case() {
@@ -111,28 +111,25 @@ mod tests {
 
     #[test]
     fn avoids_false_positive_springfox() {
-        assert_lint_count(
+        assert_no_lints(
             "Back in the days of SpringFox, there were several requests to ...",
             BackInTheDay::default(),
-            0,
         );
     }
 
     #[test]
     fn avoids_false_positive_ie() {
-        assert_lint_count(
+        assert_no_lints(
             "Back in the days of IE, Powershell used to ...",
             BackInTheDay::default(),
-            0,
         );
     }
 
     #[test]
     fn avoids_false_positive_code_usage() {
-        assert_lint_count(
+        assert_no_lints(
             "Back in the days when I had 100% of my code in ...",
             BackInTheDay::default(),
-            0,
         );
     }
     #[test]
@@ -155,19 +152,17 @@ mod tests {
 
     #[test]
     fn doesnt_catch_false_positive_of() {
-        assert_lint_count(
+        assert_no_lints(
             "Back in the days of CRTs, computers were expensive.",
             BackInTheDay::default(),
-            0,
         );
     }
 
     #[test]
     fn doesnt_catch_false_positive_when() {
-        assert_lint_count(
+        assert_no_lints(
             "Back in the days when videogame arcades were popular.",
             BackInTheDay::default(),
-            0,
         );
     }
 
@@ -182,10 +177,9 @@ mod tests {
 
     #[test]
     fn doesnt_catch_false_positive_before() {
-        assert_lint_count(
+        assert_no_lints(
             "Back in the days before laptops we had \"luggables\".",
             BackInTheDay::default(),
-            0,
         );
     }
 
@@ -200,10 +194,9 @@ mod tests {
 
     #[test]
     fn doesnt_catch_qualified_days() {
-        assert_lint_count(
+        assert_no_lints(
             "Back in the old days we did this by hand.",
             BackInTheDay::default(),
-            0,
         );
     }
 }

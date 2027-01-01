@@ -25,7 +25,7 @@ impl Default for VerbInsteadOfNoun {
             expr: Box::new(
                 SequenceExpr::with(UPOSSet::new(&[UPOS::ADJ, UPOS::ADP]))
                     .then_whitespace()
-                    .then(verbs.clone()),
+                    .then(verbs),
             ),
         }
     }

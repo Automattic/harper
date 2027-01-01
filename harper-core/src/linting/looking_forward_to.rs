@@ -68,7 +68,6 @@ impl ExprLinter for LookingForwardTo {
                 format!("{verb}ing")
             };
 
-        println!("gerund_form: -{gerund_form}- -- verb: -{verb}-");
         Some(Lint {
             span,
             lint_kind: LintKind::WordChoice,
@@ -90,7 +89,7 @@ impl ExprLinter for LookingForwardTo {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::LookingForwardTo;
 
@@ -128,10 +127,9 @@ mod tests {
 
     #[test]
     fn not_lint_with_non_verb() {
-        assert_lint_count(
+        assert_no_lints(
             "She was looking forward to the grandchildren's visit.",
             LookingForwardTo::default(),
-            0,
         );
     }
 }

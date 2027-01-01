@@ -6,7 +6,7 @@ use crate::{
 
 /// Places an indefinite article after `such`, rather than before the quantifier.
 /// Unmodified phrases remain unchecked because some permit a bare use.
-pub(super) struct SuchPhrases(pub Dialect);
+pub struct SuchPhrases(pub Dialect);
 
 impl Linter for SuchPhrases {
     fn lint(&mut self, document: &Document) -> Vec<Lint> {

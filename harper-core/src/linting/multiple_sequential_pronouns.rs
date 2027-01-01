@@ -98,7 +98,7 @@ impl Default for MultipleSequentialPronouns {
 #[cfg(test)]
 mod tests {
     use super::MultipleSequentialPronouns;
-    use crate::linting::tests::assert_lint_count;
+    use crate::linting::tests::{assert_lint_count, assert_no_lints};
 
     #[test]
     fn can_detect_two_pronouns() {
@@ -120,10 +120,9 @@ mod tests {
 
     #[test]
     fn allows_single_pronouns() {
-        assert_lint_count(
+        assert_no_lints(
             "...little bit about I want to do.",
             MultipleSequentialPronouns::new(),
-            0,
         )
     }
 
@@ -138,69 +137,59 @@ mod tests {
 
     #[test]
     fn comma_separated() {
-        assert_lint_count("To prove it, we...", MultipleSequentialPronouns::new(), 0)
+        assert_no_lints("To prove it, we...", MultipleSequentialPronouns::new())
     }
 
     #[test]
     fn dont_flag_578() {
-        assert_lint_count(
-            "I can lend you my car.",
-            MultipleSequentialPronouns::new(),
-            0,
-        )
+        assert_no_lints("I can lend you my car.", MultipleSequentialPronouns::new())
     }
 
     #[test]
     fn dont_flag_724() {
-        assert_lint_count(
+        assert_no_lints(
             "One told me they were able to begin reading.",
             MultipleSequentialPronouns::new(),
-            0,
         )
     }
 
     #[test]
     fn dont_flag_us() {
-        assert_lint_count(
+        assert_no_lints(
             "Take the plunge and pull plug from their US tech.",
             MultipleSequentialPronouns::new(),
-            0,
         )
     }
 
     #[test]
     fn dont_flag_my_us_your_us() {
-        assert_lint_count(
+        assert_no_lints(
             "My US passport looks different from your US passport.",
             MultipleSequentialPronouns::new(),
-            0,
         )
     }
 
     #[test]
     fn dont_flag_subject_after_usa() {
-        assert_lint_count(
+        assert_no_lints(
             "And if it’s manufactured in the US it may have more automation.",
             MultipleSequentialPronouns::new(),
-            0,
         )
     }
 
     #[test]
     fn dont_flag_case_insensitive_cost_him_his_life() {
-        assert_lint_count(
+        assert_no_lints(
             "to the point where it very well likely cost Him his life",
             MultipleSequentialPronouns::new(),
-            0,
         )
     }
 
     #[test]
     fn dont_flag_2870() {
-        assert_lint_count(
+        assert_no_lints(
             "their sales derp was just having none of it when our IT director told him, point blank, that we're not moving anything into the cloud",
             MultipleSequentialPronouns::new(),
-            0,
         )
     }
 }

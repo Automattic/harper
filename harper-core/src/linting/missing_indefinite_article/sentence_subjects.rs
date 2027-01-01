@@ -6,7 +6,7 @@ use crate::{
 use harper_brill::UPOS;
 
 /// Checks initial subjects with a finite predicate, not headings or passive labels.
-pub(super) struct SentenceSubjects(pub Dialect);
+pub struct SentenceSubjects(pub Dialect);
 
 impl Linter for SentenceSubjects {
     fn lint(&mut self, document: &Document) -> Vec<Lint> {
