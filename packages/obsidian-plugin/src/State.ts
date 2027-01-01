@@ -3,11 +3,14 @@ import type { Lint, LintConfig, Linter, StructuredLintConfig, Suggestion } from 
 import { type Dialect, LocalLinter, SuggestionKind, WorkerLinter } from 'harper.js';
 import { slimBinaryInlined } from 'harper.js/slimBinaryInlined';
 import { minimatch } from 'minimatch';
-import type { MarkdownFileInfo, Workspace } from 'obsidian';
-import { linter } from './lint';
+import type { MarkdownFileInfo } from 'obsidian';
+import { type Action, linter } from './lint';
 import { lintKindClass } from './lintKindColor';
 
+export type StatusBarAppearance = 'flag-and-code' | 'code' | 'logo';
+
 export type Settings = {
+	statusBarAppearance?: StatusBarAppearance;
 	ignoredLints?: string;
 	useWebWorker: boolean;
 	dialect?: Dialect;
@@ -28,13 +31,13 @@ export default class State {
 	private harper: Linter;
 	private saveData: (data: any) => Promise<void>;
 	private delay: number;
-	private workspace: Workspace;
 	private onExtensionChange: () => void;
 	private ignoredGlobs?: string[];
 	private editorInfoField?: StateField<MarkdownFileInfo>;
 	private lintEnabled?: boolean;
 	private regexMask?: string;
 	private useWebStyleLints = false;
+	private statusBarAppearance: StatusBarAppearance = 'flag-and-code';
 
 	/** The CodeMirror extension objects that should be inserted by the host. */
 	private editorExtensions: Extension[];
@@ -46,6 +49,7 @@ export default class State {
 		saveDataCallback: (data: any) => Promise<void>,
 		onExtensionChange: () => void,
 		_editorInfoField?: StateField<MarkdownFileInfo>,
+		private readonly renderHtml?: (html: string) => DocumentFragment,
 	) {
 		this.harper = new WorkerLinter({ binary: slimBinaryInlined });
 		this.delay = DEFAULT_DELAY;
@@ -56,7 +60,8 @@ export default class State {
 		this.editorInfoField = _editorInfoField;
 	}
 
-	public async initializeFromSettings(settings: Settings | null) {
+	/** @param save whether to write the settings back to disk. Pass `false` when the settings were just read from disk, to avoid a save loop. */
+	public async initializeFromSettings(settings: Settings | null, save = true) {
 		if (settings == null) {
 			settings = {
 				useWebWorker: true,
@@ -103,6 +108,7 @@ export default class State {
 		await this.harper.setLintConfig(settings.lintSettings);
 		this.harper.setup();
 
+		this.statusBarAppearance = settings.statusBarAppearance ?? 'flag-and-code';
 		this.delay = settings.delay ?? DEFAULT_DELAY;
 		this.ignoredGlobs = settings.ignoredGlobs;
 		this.lintEnabled = settings.lintEnabled;
@@ -115,11 +121,14 @@ export default class State {
 			this.enableEditorLinter(false);
 		}
 
-		await this.saveData(settings);
+		if (save) {
+			await this.saveData(settings);
+		}
 	}
 
 	/** Construct the linter plugin that actually shows the errors. */
 	private constructEditorLinter(): Extension {
+		const { renderHtml } = this;
 		return linter(
 			async (view) => {
 				const ignoredGlobs = this.ignoredGlobs ?? [];
@@ -145,7 +154,7 @@ export default class State {
 					lints.map((lint) => {
 						const span = lint.span();
 
-						const actions = lint.suggestions().map((sug) => {
+						const actions: Action[] = lint.suggestions().map((sug): Action => {
 							return {
 								kind: 'suggestion' as const,
 								name:
@@ -220,11 +229,8 @@ export default class State {
 							severity: 'error',
 							markClass: `${lintKindClass(lint.lint_kind())} ${this.useWebStyleLints ? 'harper-web-style' : 'harper-squiggly-style'}`,
 							title: lint.lint_kind_pretty(),
-							renderMessage: (_view) => {
-								const node = document.createElement('template');
-								node.innerHTML = lint.message_html();
-								return node.content;
-							},
+							message: lint.message(),
+							renderMessage: renderHtml ? () => renderHtml(lint.message_html()) : undefined,
 							ignore: async () => {
 								await this.ignoreLints(text, [lint]);
 							},
@@ -261,6 +267,12 @@ export default class State {
 		await this.initializeFromSettings(settings);
 	}
 
+	/** Save this display preference without rebuilding the editor linter. */
+	public async setStatusBarAppearance(appearance: StatusBarAppearance) {
+		this.statusBarAppearance = appearance;
+		await this.saveData(await this.getSettings());
+	}
+
 	public async getSettings(): Promise<Settings> {
 		const usingWebWorker = this.harper instanceof WorkerLinter;
 
@@ -273,6 +285,7 @@ export default class State {
 			lintSettings: await this.harper.getLintConfig(),
 			userDictionary,
 			dialect: await this.harper.getDialect(),
+			statusBarAppearance: this.statusBarAppearance,
 			delay: this.delay,
 			ignoredGlobs: this.ignoredGlobs,
 			lintEnabled: this.lintEnabled,
@@ -361,7 +374,6 @@ export default class State {
 			this.lintEnabled = true;
 			this.onExtensionChange();
 			if (reinit) this.reinitialize();
-			console.log('Enabled');
 		}
 	}
 
@@ -373,7 +385,6 @@ export default class State {
 		this.lintEnabled = false;
 		this.onExtensionChange();
 		if (reinit) this.reinitialize();
-		console.log('Disabled');
 	}
 
 	public hasEditorLinter(): boolean {
@@ -395,12 +406,13 @@ export default class State {
 	}
 }
 
-function suggestionToLabel(sug: Suggestion) {
-	if (sug.kind() === SuggestionKind.Remove) {
-		return 'Remove';
-	} else if (sug.kind() === SuggestionKind.Replace) {
-		return `Replace with “${sug.get_replacement_text()}”`;
-	} else if (sug.kind() === SuggestionKind.InsertAfter) {
-		return `Insert “${sug.get_replacement_text()}” after this.`;
+function suggestionToLabel(sug: Suggestion): string {
+	switch (sug.kind()) {
+		case SuggestionKind.Remove:
+			return 'Remove';
+		case SuggestionKind.Replace:
+			return `Replace with “${sug.get_replacement_text()}”`;
+		case SuggestionKind.InsertAfter:
+			return `Insert “${sug.get_replacement_text()}” after this.`;
 	}
 }

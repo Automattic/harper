@@ -46,7 +46,7 @@ impl ExprLinter for ComfortableWith {
                 "with",
                 span.get_content(source),
             )],
-            message: "The standard preposition after `comfortable` is `with`".to_owned(),
+            message: "The standard preposition after `comfortable` is `with`.".to_owned(),
             ..Default::default()
         })
     }
@@ -56,7 +56,7 @@ impl ExprLinter for ComfortableWith {
     }
 
     fn description(&self) -> &str {
-        "A linter skeleton for contributors to copy into `harper_core/src/linting/` and rename."
+        "Corrects `comfortable of` to `comfortable with`."
     }
 }
 

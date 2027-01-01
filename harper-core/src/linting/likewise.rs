@@ -52,17 +52,13 @@ impl ExprLinter for Likewise {
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::assert_suggestion_result;
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::Likewise;
 
     #[test]
     fn wise_men() {
-        assert_suggestion_result(
-            "Like wise men, we waited.",
-            Likewise::default(),
-            "Like wise men, we waited.",
-        );
+        assert_no_lints("Like wise men, we waited.", Likewise::default());
     }
 
     #[test]

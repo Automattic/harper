@@ -1,18 +1,20 @@
 [package]
 name = "fuzz"
-version = "2.12.0"
+version = "3.5.0"
 publish = false
 edition = "2024"
 
 [package.metadata]
 cargo-fuzz = true
 
+[lints]
+workspace = true
+
 [dependencies]
 libfuzzer-sys = "0.4"
 
 harper-core = { path = "../harper-core" }
 harper-typst = { path = "../harper-typst" }
-harper-literate-haskell = { path = "../harper-literate-haskell" }
 harper-html = { path = "../harper-html" }
 harper-comments = { path = "../harper-comments" }
 

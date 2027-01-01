@@ -8,7 +8,7 @@ use fst::{IntoStreamer, Map as FstMap, Streamer, map::StreamWithState};
 use hashbrown::HashMap;
 use levenshtein_automata::{DFA, LevenshteinAutomatonBuilder};
 
-use super::{Dictionary, FuzzyMatchResult, MutableDictionary, WordId};
+use super::{CanonicalWordId, Dictionary, FuzzyMatchResult, MutableDictionary};
 use crate::{CharString, CharStringExt, DictWordMetadata};
 
 /// An immutable dictionary allowing for very fast spellchecking.
@@ -26,7 +26,7 @@ const EXPECTED_DISTANCE: u8 = 3;
 const TRANSPOSITION_COST_ONE: bool = true;
 
 static DICT: LazyLock<Arc<FstDictionary>> =
-    LazyLock::new(|| Arc::new((*MutableDictionary::curated()).clone().into()));
+    LazyLock::new(|| Arc::new(FstDictionary::from_shared(MutableDictionary::curated())));
 
 thread_local! {
     // Builders are computationally expensive and do not depend on the word, so we store a
@@ -58,25 +58,48 @@ impl FstDictionary {
         words.sort_unstable_by(|(a, _), (b, _)| a.cmp(b));
         words.dedup_by(|(a, _), (b, _)| a == b);
 
-        let mut builder = fst::MapBuilder::memory();
-        for (word_chars, _) in words.iter() {
-            let word = word_chars.iter().collect::<String>();
-            builder
-                .insert(word, WordId::from_word_chars(word_chars).into())
-                .expect("Insertion not in lexicographical order!");
-        }
+        let word_map = build_word_map(words.iter().map(|(word_chars, _)| word_chars.as_slice()));
 
         let mut mutable_dict = MutableDictionary::new();
-        mutable_dict.extend_words(words.iter().cloned());
-
-        let fst_bytes = builder.into_inner().unwrap();
-        let word_map = FstMap::new(fst_bytes).expect("Unable to build FST map.");
+        mutable_dict.extend_words(words);
 
         FstDictionary {
             mutable_dict: Arc::new(mutable_dict),
             word_map,
         }
     }
+
+    /// Build the fuzzy-finding index on top of an existing [`MutableDictionary`], sharing it
+    /// instead of copying it.
+    ///
+    /// Converting a [`MutableDictionary`] with `.into()` rebuilds it from its words, so a caller
+    /// that keeps the original (like [`Self::curated`]) ends up with two resident copies.
+    pub fn from_shared(mutable_dict: Arc<MutableDictionary>) -> Self {
+        let mut words: Vec<&[char]> = mutable_dict.words_iter().collect();
+        words.sort_unstable();
+        words.dedup();
+
+        let word_map = build_word_map(words.into_iter());
+
+        FstDictionary {
+            mutable_dict,
+            word_map,
+        }
+    }
+}
+
+/// Build the FST from words that are already sorted and deduplicated.
+fn build_word_map<'a>(words: impl Iterator<Item = &'a [char]>) -> FstMap<Vec<u8>> {
+    let mut builder = fst::MapBuilder::memory();
+    for word_chars in words {
+        let word = word_chars.iter().collect::<String>();
+        builder
+            .insert(word, CanonicalWordId::from_word_chars(word_chars).into())
+            .expect("Insertion not in lexicographical order!");
+    }
+
+    let fst_bytes = builder.into_inner().unwrap();
+    FstMap::new(fst_bytes).expect("Unable to build FST map.")
 }
 
 fn build_dfa(max_distance: u8, query: &str) -> DFA {
@@ -139,6 +162,17 @@ impl Dictionary for FstDictionary {
         self.mutable_dict.get_word_metadata_str(word)
     }
 
+    fn get_word_metadata_exact(&self, word: &[char]) -> Option<&DictWordMetadata> {
+        self.mutable_dict.get_word_metadata_exact(word)
+    }
+
+    fn get_correct_capitalizations_of(
+        &self,
+        word: &[char],
+    ) -> Box<dyn Iterator<Item = &[char]> + Send + '_> {
+        self.mutable_dict.get_correct_capitalizations_of(word)
+    }
+
     fn fuzzy_match(
         &'_ self,
         word: &[char],
@@ -177,11 +211,11 @@ impl Dictionary for FstDictionary {
         let mut merged = Vec::with_capacity(best_distances.len());
         for (word_id, edit_distance) in best_distances {
             let word = self.mutable_dict.get_word_from_id(&word_id.into()).unwrap();
-            let metadata = self.mutable_dict.get_word_metadata(word).unwrap();
+            let metadata = self.mutable_dict.get_word_metadata_exact(word).unwrap();
             merged.push(FuzzyMatchResult {
                 word,
                 edit_distance,
-                metadata,
+                metadata: Cow::Borrowed(metadata),
             });
         }
 
@@ -230,7 +264,7 @@ impl Dictionary for FstDictionary {
         self.mutable_dict.get_correct_capitalization_of(word)
     }
 
-    fn get_word_from_id(&self, id: &WordId) -> Option<&[char]> {
+    fn get_word_from_id(&self, id: &CanonicalWordId) -> Option<&[char]> {
         self.mutable_dict.get_word_from_id(id)
     }
 
@@ -249,7 +283,7 @@ mod tests {
 
     use crate::CharStringExt;
     use crate::DictWordMetadata;
-    use crate::spell::{Dictionary, MutableDictionary, WordId};
+    use crate::spell::{CanonicalWordId, Dictionary, MutableDictionary};
 
     use super::FstDictionary;
 
@@ -279,6 +313,14 @@ mod tests {
 
         matches.sort_unstable_by(|a, b| a.1.cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
         matches
+    }
+
+    #[test]
+    fn curated_shares_the_curated_mutable_dictionary() {
+        assert!(std::sync::Arc::ptr_eq(
+            &FstDictionary::curated().mutable_dict,
+            &MutableDictionary::curated()
+        ));
     }
 
     #[test]
@@ -387,12 +429,11 @@ mod tests {
     fn plural_llamas_derived_from_llama() {
         let dict = FstDictionary::curated();
 
-        assert_eq!(
+        assert!(
             dict.get_word_metadata_str("llamas")
                 .unwrap()
                 .derived_from
-                .unwrap(),
-            WordId::from_word_str("llama")
+                .contains(CanonicalWordId::from_word_str("llama"))
         )
     }
 
@@ -400,12 +441,11 @@ mod tests {
     fn plural_cats_derived_from_cat() {
         let dict = FstDictionary::curated();
 
-        assert_eq!(
+        assert!(
             dict.get_word_metadata_str("cats")
                 .unwrap()
                 .derived_from
-                .unwrap(),
-            WordId::from_word_str("cat")
+                .contains(CanonicalWordId::from_word_str("cat"))
         );
     }
 
@@ -413,12 +453,11 @@ mod tests {
     fn unhappy_derived_from_happy() {
         let dict = FstDictionary::curated();
 
-        assert_eq!(
+        assert!(
             dict.get_word_metadata_str("unhappy")
                 .unwrap()
                 .derived_from
-                .unwrap(),
-            WordId::from_word_str("happy")
+                .contains(CanonicalWordId::from_word_str("happy"))
         );
     }
 
@@ -426,12 +465,11 @@ mod tests {
     fn quickly_derived_from_quick() {
         let dict = FstDictionary::curated();
 
-        assert_eq!(
+        assert!(
             dict.get_word_metadata_str("quickly")
                 .unwrap()
                 .derived_from
-                .unwrap(),
-            WordId::from_word_str("quick")
+                .contains(CanonicalWordId::from_word_str("quick"))
         );
     }
 

@@ -1,0 +1,14 @@
+expr variants [woodworks, (wood[-,( )][work, works])]
+
+expr main <(out of the @variants), @variants>
+
+let message "Use the standard closed singular compound `woodwork` in this idiom."
+let description "Corrects nonstandard variants of the idiom `out of the woodwork`."
+let kind "Usage"
+let becomes "woodwork"
+
+test "Yet another developer from out of the woodworks, up at odd times doing who knows what." "Yet another developer from out of the woodwork, up at odd times doing who knows what."
+test "... an edge case which would cause you production headaches pops out of the wood work." "... an edge case which would cause you production headaches pops out of the woodwork."
+test "... but something may come out of the wood-work." "... but something may come out of the woodwork."
+test "They've been coming out of the wood works since the issues arisen with the app." "They've been coming out of the woodwork since the issues arisen with the app."
+test "If people came out of the wood-works to ask you not to leave, ..." "If people came out of the woodwork to ask you not to leave, ..."

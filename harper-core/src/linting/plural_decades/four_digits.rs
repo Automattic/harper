@@ -82,7 +82,7 @@ pub fn match_to_lint_four_digits(
     Some(Lint {
         span: toks.span()?,
         lint_kind: LintKind::Usage,
-        message: "Plural decades do not use an apostrophe before the `s`".to_owned(),
+        message: "Plural decades do not use an apostrophe before the `s`.".to_owned(),
         suggestions: vec![Suggestion::ReplaceWith([decade, suffix].concat())],
         ..Default::default()
     })
@@ -111,22 +111,22 @@ mod lints {
 
     #[test]
     fn dont_flag_three_digits() {
-        assert_lint_count("200's doesn't look like a decade", test_linter(), 0);
+        assert_no_lints("200's doesn't look like a decade", test_linter());
     }
 
     #[test]
     fn dont_flag_five_digits() {
-        assert_lint_count("20000's doesn't look like a decade", test_linter(), 0);
+        assert_no_lints("20000's doesn't look like a decade", test_linter());
     }
 
     #[test]
     fn dont_flag_with_thousands_separator() {
-        assert_lint_count("Nobody says \"in the 1,950's\".", test_linter(), 0);
+        assert_no_lints("Nobody says \"in the 1,950's\".", test_linter());
     }
 
     #[test]
     fn dont_flag_not_ending_with_0() {
-        assert_lint_count("1977's best month was October", test_linter(), 0);
+        assert_no_lints("1977's best month was October", test_linter());
     }
 
     // Real-world examples using sentences found on GitHub

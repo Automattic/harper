@@ -5,16 +5,18 @@ import {
 	LocalLinter,
 	unpackWeirpackBytes,
 } from 'harper.js';
-import { type UnpackedLintGroups, unpackLint } from 'lint-framework';
+import { SuggestionAction, type UnpackedLintGroups, unpackLint } from 'lint-framework';
 import type { PopupState } from '../PopupState';
 import {
 	ActivationKey,
 	type AddToUserDictionaryRequest,
 	type AddWeirpackRequest,
+	type ClearIgnoredLintsResponse,
 	createUnitResponse,
 	type GetActivationKeyResponse,
 	type GetConfigRequest,
 	type GetConfigResponse,
+	type GetConfiguredDomainsResponse,
 	type GetDefaultStatusResponse,
 	type GetDelayRequest,
 	type GetDelayResponse,
@@ -43,17 +45,24 @@ import {
 	type PostFormDataResponse,
 	type RemoveWeirpackRequest,
 	type Request,
+	type ResetDomainRequest,
 	type Response,
 	type SetActivationKeyRequest,
 	type SetConfigRequest,
+	type SetDefaultDomainsStatusRequest,
 	type SetDefaultStatusRequest,
 	type SetDelayRequest,
 	type SetDialectRequest,
 	type SetDomainStatusRequest,
+	type SetDomainStatusResponse,
 	type SetHotkeyRequest,
 	type SetIsolateEnglishRequest,
 	type SetReviewedRequest,
 	type SetUserDictionaryRequest,
+	type SubmitSuggestionActionRequest,
+	type SubmitSuggestionActionResponse,
+	type SubmitSuggestionFeedbackRequest,
+	type SubmitSuggestionFeedbackResponse,
 	type UnitResponse,
 	type WeirpackMeta,
 } from '../protocol';
@@ -122,6 +131,7 @@ const defaultEnabledDomains = [
 	'chatgpt.com',
 	'www.perplexity.ai',
 	'textarea.online',
+	'onlinenotepad.org',
 	'webmail.porkbun.com',
 	'mail.google.com',
 	'trix-editor.org',
@@ -165,11 +175,16 @@ const defaultEnabledDomains = [
 	'openrouter.ai',
 	'claude.ai',
 	'docs.google.com',
+	'gemini.google.com',
 	'typst.app',
 	'steamcommunity.com',
 	'store.steampowered.com',
 	'steampowered.com',
 	'help.steampowered.com',
+	'assistant.kagi.com',
+	'spicychat.ai',
+	'studio.novlr.org',
+	'app.dabblewriter.com',
 ] as const;
 const defaultEnabledDomainSet = new Set<string>(defaultEnabledDomains);
 
@@ -211,7 +226,9 @@ async function enableDefaultDomains() {
 	}
 }
 
-enableDefaultDomains();
+const defaultDomainsReady = enableDefaultDomains().catch((err) =>
+	console.error('Failed to enable default domains:', err),
+);
 
 function handleRequest(message: Request, sender?: chrome.runtime.MessageSender): Promise<Response> {
 	console.log(`Handling ${message.kind} request`);
@@ -235,6 +252,15 @@ function handleRequest(message: Request, sender?: chrome.runtime.MessageSender):
 			return handleGetIsolateEnglish();
 		case 'setIsolateEnglish':
 			return handleSetIsolateEnglish(message);
+		case 'getOpenSuggestionsOnHover':
+			return chrome.storage.local.get({ openSuggestionsOnHover: false }).then((stored) => ({
+				kind: 'getOpenSuggestionsOnHover',
+				enabled: stored.openSuggestionsOnHover === true,
+			}));
+		case 'setOpenSuggestionsOnHover':
+			return chrome.storage.local
+				.set({ openSuggestionsOnHover: message.enabled === true })
+				.then(createUnitResponse);
 		case 'getDelay':
 			return handleGetDelay(message);
 		case 'setDelay':
@@ -243,8 +269,16 @@ function handleRequest(message: Request, sender?: chrome.runtime.MessageSender):
 			return handleGetDomainStatus(message);
 		case 'setDomainStatus':
 			return handleSetDomainStatus(message);
+		case 'getConfiguredDomains':
+			return handleGetConfiguredDomains();
+		case 'setDefaultDomainsStatus':
+			return handleSetDefaultDomainsStatus(message);
+		case 'resetDomain':
+			return handleResetDomain(message);
 		case 'addToUserDictionary':
 			return handleAddToUserDictionary(message);
+		case 'clearIgnoredLints':
+			return handleClearIgnoredLints();
 		case 'ignoreLint':
 			return handleIgnoreLint(message);
 		case 'setDefaultStatus':
@@ -272,6 +306,10 @@ function handleRequest(message: Request, sender?: chrome.runtime.MessageSender):
 			return Promise.resolve(createUnitResponse());
 		case 'postFormData':
 			return handlePostFormData(message);
+		case 'submitSuggestionAction':
+			return handleSubmitSuggestionAction(message);
+		case 'submitSuggestionFeedback':
+			return handleSubmitSuggestionFeedback(message);
 		case 'getInstalledOn':
 			return handleGetInstalledOn(message);
 		case 'getReviewed':
@@ -418,6 +456,19 @@ async function handleSetDelay(req: SetDelayRequest): Promise<UnitResponse> {
 	return createUnitResponse();
 }
 
+/** Reset ignored suggestions globally and acknowledge only after the reset is saved. */
+async function handleClearIgnoredLints(): Promise<ClearIgnoredLintsResponse> {
+	try {
+		await ensureLinterReady();
+		await linter.clearIgnoredLints();
+		await setIgnoredLints(await linter.exportIgnoredLints());
+		return { kind: 'clearIgnoredLints', success: true };
+	} catch (error) {
+		console.error('Failed to clear ignored suggestions:', error);
+		return { kind: 'clearIgnoredLints', success: false };
+	}
+}
+
 async function handleIgnoreLint(req: IgnoreLintRequest): Promise<UnitResponse> {
 	await ensureLinterReady();
 	await linter.ignoreLintHash(BigInt(req.contextHash));
@@ -434,12 +485,14 @@ async function handleGetDefaultStatus(): Promise<GetDefaultStatusResponse> {
 }
 
 async function handleGetEnabledDomains(): Promise<GetEnabledDomainsResponse> {
-	const all = await chrome.storage.local.get(null);
-	const prefix = formatDomainKey(''); // yields 'domainStatus '
-	const domains = Object.entries(all)
-		.filter(([k, v]) => typeof v === 'boolean' && v === true && k.startsWith(prefix))
-		.map(([k]) => k.substring(prefix.length))
-		.sort((a, b) => a.localeCompare(b));
+	await defaultDomainsReady;
+	const domains = [
+		...new Set(
+			(await getStoredDomainStatuses())
+				.filter((domain) => domain.enabled)
+				.map((domain) => stripWww(domain.domain)),
+		),
+	].sort();
 
 	return { kind: 'getEnabledDomains', domains };
 }
@@ -454,8 +507,72 @@ async function handleGetDomainStatus(
 	};
 }
 
-async function handleSetDomainStatus(req: SetDomainStatusRequest): Promise<UnitResponse> {
-	await setDomainEnable(req.domain, req.enabled, req.overrideValue);
+async function handleGetConfiguredDomains(): Promise<GetConfiguredDomainsResponse> {
+	await defaultDomainsReady;
+
+	// Non-default overrides, deduped so a legacy `www.` key can't shadow the canonical one.
+	const stored = await getStoredDomainStatuses();
+	const bareStoredKeys = new Set(
+		stored.map(({ domain }) => domain).filter((domain) => !domain.startsWith('www.')),
+	);
+	const customByDomain = new Map<string, boolean>();
+	for (const { domain, enabled } of stored) {
+		const normalized = stripWww(domain);
+		if (isDefaultDomain(normalized)) {
+			continue;
+		}
+		if (domain.startsWith('www.') && bareStoredKeys.has(normalized)) {
+			continue;
+		}
+		if (!customByDomain.has(normalized)) {
+			customByDomain.set(normalized, enabled);
+		}
+	}
+
+	const defaultDomains = await Promise.all(
+		defaultEnabledDomains.map(async (domain) => ({
+			domain,
+			enabled: await enabledForDomain(domain),
+			isDefault: true,
+		})),
+	);
+
+	const customDomains = [...customByDomain.entries()]
+		.map(([domain, enabled]) => ({ domain, enabled, isDefault: false }))
+		.sort((a, b) => a.domain.localeCompare(b.domain));
+
+	return {
+		kind: 'getConfiguredDomains',
+		domains: [...defaultDomains, ...customDomains],
+	};
+}
+
+async function handleSetDomainStatus(
+	req: SetDomainStatusRequest,
+): Promise<SetDomainStatusResponse> {
+	await defaultDomainsReady;
+	const changed = await setDomainEnable(req.domain, req.enabled, req.overrideValue);
+
+	return { kind: 'setDomainStatus', changed };
+}
+
+async function handleSetDefaultDomainsStatus(
+	req: SetDefaultDomainsStatusRequest,
+): Promise<UnitResponse> {
+	await defaultDomainsReady;
+	await chrome.storage.local.set(
+		Object.fromEntries(
+			defaultEnabledDomains.map((domain) => [formatDomainKey(stripWww(domain)), req.enabled]),
+		),
+	);
+
+	return createUnitResponse();
+}
+
+async function handleResetDomain(req: ResetDomainRequest): Promise<UnitResponse> {
+	await defaultDomainsReady;
+	const domain = stripWww(req.domain);
+	await chrome.storage.local.remove([formatDomainKey(domain), formatDomainKey(`www.${domain}`)]);
 
 	return createUnitResponse();
 }
@@ -572,6 +689,95 @@ async function handlePostFormData(req: PostFormDataRequest): Promise<PostFormDat
 	}
 }
 
+/** Fingerprint the original archive bytes, not its filename or Base64 representation. */
+async function hashWeirpack(bytes: BufferSource): Promise<string> {
+	const digest = await crypto.subtle.digest('SHA-256', bytes);
+	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Build the fields shared by both suggestion analytics requests. */
+async function suggestionMetadata(
+	ruleId: string,
+	commit: string,
+	context: unknown,
+): Promise<FormData> {
+	const packs = await getStoredWeirpacks();
+	const hashes = await Promise.all(
+		packs.map(({ bytesBase64 }) => hashWeirpack(base64ToBytes(bytesBase64))),
+	);
+	const body = new FormData();
+	body.set('rule_id', ruleId);
+	body.set('commit_hash', commit);
+	body.set('weirpack_hashes', JSON.stringify(hashes.sort()));
+	if (__SUGGESTION_FEEDBACK__?.includeContext && typeof context === 'string' && context.trim()) {
+		body.set('context', context);
+	}
+	return body;
+}
+
+async function postSuggestionAnalytics(
+	endpoint: 'suggestion-feedback' | 'suggestion-action',
+	body: FormData,
+): Promise<boolean> {
+	const response = await fetch(`https://writewithharper.com/api/${endpoint}`, {
+		method: 'POST',
+		body,
+		credentials: 'omit',
+		redirect: 'error',
+	});
+	return response.ok;
+}
+
+async function handleSubmitSuggestionAction(
+	req: SubmitSuggestionActionRequest,
+): Promise<SubmitSuggestionActionResponse> {
+	const kind = 'submitSuggestionAction';
+	const { ruleId, action } = req;
+	if (
+		!__SUGGESTION_FEEDBACK__?.suggestionActionsEnabled ||
+		typeof ruleId !== 'string' ||
+		!ruleId.trim() ||
+		!Object.values(SuggestionAction).includes(action)
+	)
+		return { kind, success: false };
+
+	try {
+		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit, req.context);
+		body.set('action', action);
+		return { kind, success: await postSuggestionAnalytics('suggestion-action', body) };
+	} catch {
+		return { kind, success: false };
+	}
+}
+
+/** Send only the disclosed metadata and the feedback fields reviewed before submission. */
+async function handleSubmitSuggestionFeedback(
+	req: SubmitSuggestionFeedbackRequest,
+): Promise<SubmitSuggestionFeedbackResponse> {
+	const kind = 'submitSuggestionFeedback';
+	const { ruleId, rating, comment } = req;
+	if (
+		!__SUGGESTION_FEEDBACK__?.starRatingOdds ||
+		typeof ruleId !== 'string' ||
+		!ruleId.trim() ||
+		!Number.isInteger(rating) ||
+		rating < 1 ||
+		rating > 5 ||
+		typeof comment !== 'string'
+	)
+		return { kind, success: false };
+
+	try {
+		const body = await suggestionMetadata(ruleId, __SUGGESTION_FEEDBACK__.commit, req.context);
+		body.set('rating', String(rating));
+		const trimmedComment = comment.trim();
+		if (trimmedComment) body.set('comment', trimmedComment);
+		return { kind, success: await postSuggestionAnalytics('suggestion-feedback', body) };
+	} catch {
+		return { kind, success: false };
+	}
+}
+
 async function handleGetInstalledOn(_req: GetInstalledOnRequest): Promise<GetInstalledOnResponse> {
 	await setInstalledOnIfMissing();
 	return { kind: 'getInstalledOn', installedOn: await getInstalledOn() };
@@ -662,7 +868,7 @@ async function getLintConfig(): Promise<LintConfig> {
 	return JSON.parse(resp.lintConfig);
 }
 
-/** Get the ignored lint state from permanent storage. */
+/** Update the linter's ignored suggestions and save them to permanent storage. */
 async function setIgnoredLints(state: string): Promise<void> {
 	await linter.importIgnoredLints(state);
 	linterHasPersistedState = true;
@@ -764,9 +970,36 @@ function formatDomainKey(domain: string): string {
 	return `domainStatus ${domain}`;
 }
 
+/** Storage keys use `www.`-stripped hostnames. */
+function stripWww(domain: string): string {
+	return domain.replace(/^www\./, '');
+}
+
+async function getStoredDomainStatuses(): Promise<Array<{ domain: string; enabled: boolean }>> {
+	const all = await chrome.storage.local.get();
+	const prefix = formatDomainKey(''); // yields 'domainStatus '
+
+	return Object.entries(all)
+		.filter(([key, value]) => typeof value === 'boolean' && key.startsWith(prefix))
+		.map(([key, enabled]) => ({
+			domain: key.substring(prefix.length),
+			enabled: enabled as boolean,
+		}))
+		.sort((a, b) => a.domain.localeCompare(b.domain));
+}
+
+/**
+ * Try the canonical key first, then the legacy `www.` key, for either hostname.
+ */
 function getDomainLookupCandidates(domain: string): string[] {
-	const withoutWww = domain.replace(/^www\./, '');
-	return withoutWww === domain ? [domain] : [domain, withoutWww];
+	const bare = stripWww(domain);
+	return [bare, `www.${bare}`];
+}
+
+/** True if the domain is a bundled default or a `www.`-stripped alias of one. */
+function isDefaultDomain(domain: string): boolean {
+	const bare = stripWww(domain);
+	return defaultEnabledDomainSet.has(bare) || defaultEnabledDomainSet.has(`www.${bare}`);
 }
 
 /**
@@ -796,9 +1029,7 @@ async function enabledForDomain(domain: string): Promise<boolean> {
 		return stored;
 	}
 
-	if (
-		getDomainLookupCandidates(domain).some((candidate) => defaultEnabledDomainSet.has(candidate))
-	) {
+	if (isDefaultDomain(domain)) {
 		return true;
 	}
 
@@ -808,17 +1039,27 @@ async function enabledForDomain(domain: string): Promise<boolean> {
 /** Set whether Harper is enabled for a given domain.
  *
  * @param overrideValue dictates whether this should override a previous setting.
+ * @returns whether the effective enable/disable state changed.
  * */
-async function setDomainEnable(domain: string, status: boolean, overrideValue = true) {
+async function setDomainEnable(
+	domain: string,
+	status: boolean,
+	overrideValue = true,
+): Promise<boolean> {
 	let shouldSet = !(await isDomainSet(domain));
 
 	if (overrideValue) {
 		shouldSet = true;
 	}
 
-	if (shouldSet) {
-		await chrome.storage.local.set({ [formatDomainKey(domain)]: status });
+	if (!shouldSet) {
+		return false;
 	}
+
+	const changed = (await enabledForDomain(domain)) !== status;
+	await chrome.storage.local.set({ [formatDomainKey(stripWww(domain))]: status });
+
+	return changed;
 }
 
 /** Set whether Harper is enabled by default. */
@@ -859,7 +1100,8 @@ async function addToDictionary(words: string[]): Promise<void> {
 /** Grab the user dictionary from persistent storage. */
 async function getUserDictionary(): Promise<string[]> {
 	const resp = await chrome.storage.local.get({ userDictionary: [] });
-	return resp.userDictionary;
+	// `resetDictionary` stores null, which the default above does not replace.
+	return resp.userDictionary ?? [];
 }
 
 /** Record the date the extension was installed, if it's missing. */
@@ -903,7 +1145,7 @@ function bytesToBase64(bytes: Uint8Array): string {
 	return btoa(binary);
 }
 
-function base64ToBytes(encoded: string): Uint8Array {
+function base64ToBytes(encoded: string) {
 	const binary = atob(encoded);
 	const bytes = new Uint8Array(binary.length);
 	for (let i = 0; i < binary.length; i++) {

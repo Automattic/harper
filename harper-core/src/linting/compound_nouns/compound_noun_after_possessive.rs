@@ -65,6 +65,9 @@ impl ExprLinter for CompoundNounAfterPossessive {
         if word_apostrophe_s == "let's" || word_apostrophe_s == "that's" {
             return None;
         }
+        if super::is_subject_verb_pair(&matched_tokens[2], &matched_tokens[4]) {
+            return None;
+        }
         let span = matched_tokens[2..].span()?;
         // If the pattern matched, this will not return `None`.
         let word =
@@ -98,28 +101,26 @@ mod tests {
         CompoundNounAfterPossessive::default()
     );
     use super::CompoundNounAfterPossessive;
-    use crate::linting::tests::assert_lint_count;
+    use crate::linting::tests::assert_no_lints;
 
     #[test]
     fn lets_is_not_possessive() {
-        assert_lint_count("Let's check out this article.", test_linter(), 0);
+        assert_no_lints("Let's check out this article.", test_linter());
     }
 
     #[test]
     fn lets_is_not_possessive_typographic_apostrophe() {
-        assert_lint_count(
+        assert_no_lints(
             "“Let’s go on with the game,” the Queen said to Alice;",
             test_linter(),
-            0,
         )
     }
 
     #[test]
     fn thats_is_not_possessive() {
-        assert_lint_count(
+        assert_no_lints(
             "And you might not be thinking that that's a very big issue, but ...",
             test_linter(),
-            0,
         );
     }
 }

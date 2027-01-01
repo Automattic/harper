@@ -63,7 +63,7 @@ fn generate_lint_for_tokens(a: &Token, b: &Token, document: &Document) -> Option
 #[cfg(test)]
 mod tests {
     use crate::linting::tests::{
-        assert_lint_count, assert_markdown_suggestion_result, assert_suggestion_result,
+        assert_markdown_suggestion_result, assert_no_lints, assert_suggestion_result,
     };
 
     use super::CurrencyPlacement;
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn blog_title_allows_correct() {
-        assert_lint_count("The Best $25 I Ever Spent", CurrencyPlacement::default(), 0);
+        assert_no_lints("The Best $25 I Ever Spent", CurrencyPlacement::default());
     }
 
     #[test]
@@ -137,6 +137,38 @@ mod tests {
     }
 
     #[test]
+    fn yen_allows_correct() {
+        assert_no_lints("It cost ¥380.", CurrencyPlacement::default());
+    }
+
+    #[test]
+    fn multiple_yen() {
+        assert_suggestion_result(
+            "They were either 380¥ 24¥ or 23¥.",
+            CurrencyPlacement::default(),
+            "They were either ¥380 ¥24 or ¥23.",
+        );
+    }
+
+    #[test]
+    fn yen_with_space() {
+        assert_suggestion_result(
+            "It cost ¥ 380.",
+            CurrencyPlacement::default(),
+            "It cost ¥380.",
+        );
+    }
+
+    #[test]
+    fn yen_after_with_space() {
+        assert_suggestion_result(
+            "It cost 380 ¥.",
+            CurrencyPlacement::default(),
+            "It cost ¥380.",
+        );
+    }
+
+    #[test]
     fn suffix() {
         assert_suggestion_result(
             "It was my 20th$.",
@@ -147,6 +179,6 @@ mod tests {
 
     #[test]
     fn seven_even_two_decimal_clean() {
-        assert_lint_count("$7.00", CurrencyPlacement::default(), 0);
+        assert_no_lints("$7.00", CurrencyPlacement::default());
     }
 }

@@ -99,9 +99,10 @@ impl<T: Dictionary> Linter for InflectedVerbAfterTo<T> {
                 if ed && ed_specific_heuristics() == ExpectsInfinitive {
                     lint_from_stem(&chars[..chars.len() - 2]);
                 };
+                // "-d" past forms ("organized", "expired") are just as often participles
+                // used as adjectives, so they need the same check as "-ed" ones.
                 let d = check_stem(&chars[..chars.len() - 1]);
-                // Add -d specific heuristics when needed
-                if d {
+                if d && ed_specific_heuristics() == ExpectsInfinitive {
                     lint_from_stem(&chars[..chars.len() - 1]);
                 };
             }
@@ -131,33 +132,30 @@ impl<T: Dictionary> Linter for InflectedVerbAfterTo<T> {
 #[cfg(test)]
 mod tests {
     use super::InflectedVerbAfterTo;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
     use crate::spell::FstDictionary;
 
     #[test]
     fn dont_flag_to_check_both_verb_and_noun() {
-        assert_lint_count(
+        assert_no_lints(
             "to check",
             InflectedVerbAfterTo::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_to_checks_both_verb_and_noun() {
-        assert_lint_count(
+        assert_no_lints(
             "to checks",
             InflectedVerbAfterTo::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_to_cheques_not_a_verb() {
-        assert_lint_count(
+        assert_no_lints(
             "to cheques",
             InflectedVerbAfterTo::new(FstDictionary::curated()),
-            0,
         );
     }
 
@@ -173,28 +171,25 @@ mod tests {
 
     #[test]
     fn dont_flag_check_ed() {
-        assert_lint_count(
+        assert_no_lints(
             "to checked",
             InflectedVerbAfterTo::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_noun_belief_s() {
-        assert_lint_count(
+        assert_no_lints(
             "to beliefs",
             InflectedVerbAfterTo::new(FstDictionary::curated()),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_noun_meat_s() {
-        assert_lint_count(
+        assert_no_lints(
             "to meats",
             InflectedVerbAfterTo::new(FstDictionary::curated()),
-            0,
         );
     }
 
@@ -210,10 +205,9 @@ mod tests {
 
     #[test]
     fn dont_flag_embarrass_not_in_dictionary() {
-        assert_lint_count(
+        assert_no_lints(
             "Second I'm going to embarrass you for a.",
             InflectedVerbAfterTo::new(FstDictionary::curated()),
-            0,
         );
     }
 
@@ -275,10 +269,9 @@ mod tests {
 
     #[test]
     fn cant_flag_express_ed_also_noun() {
-        assert_lint_count(
+        assert_no_lints(
             "I failed to clearly expressed my point.",
             InflectedVerbAfterTo::new(FstDictionary::curated()),
-            0,
         );
     }
 
@@ -295,10 +288,34 @@ mod tests {
     #[test]
     fn issue_241() {
         // Hypothesis: when before "to" is not an adj, assume "to" is a preposition
-        assert_lint_count(
+        assert_no_lints(
             "Comparison to Expected Results",
             InflectedVerbAfterTo::new(FstDictionary::curated()),
-            0,
+        );
+    }
+
+    #[test]
+    fn issue_5055_dont_flag_to_organized_crime() {
+        assert_no_lints(
+            "Al Capone had connections to organized crime.",
+            InflectedVerbAfterTo::new(FstDictionary::curated()),
+        );
+    }
+
+    #[test]
+    fn dont_flag_d_participle_after_noun() {
+        assert_no_lints(
+            "The company has a commitment to localized content.",
+            InflectedVerbAfterTo::new(FstDictionary::curated()),
+        );
+    }
+
+    #[test]
+    fn corrects_d_ending_after_verb() {
+        assert_suggestion_result(
+            "I had to organized the files.",
+            InflectedVerbAfterTo::new(FstDictionary::curated()),
+            "I had to organize the files.",
         );
     }
 }

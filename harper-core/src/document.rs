@@ -97,7 +97,7 @@ impl Document {
     ///
     /// This avoids running potentially expensive metadata generation code, so this is more
     /// efficient if you don't need that information.
-    pub(crate) fn new_basic_tokenize(text: &str, parser: &impl Parser) -> Self {
+    pub fn new_basic_tokenize(text: &str, parser: &impl Parser) -> Self {
         let source: Lrc<_> = text.chars().collect();
         let tokens = parser.parse(&source);
         let mut document = Self { source, tokens };
@@ -327,7 +327,6 @@ impl Document {
         }
 
         self.tokens
-            .as_slice()
             .split(|t| !(is_np_member(t) || t.kind.is_whitespace()))
             .filter_map(|s| {
                 let s = trim(s);

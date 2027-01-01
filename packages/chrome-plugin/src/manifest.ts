@@ -1,5 +1,5 @@
 import { defineManifest } from '@crxjs/vite-plugin';
-import packageData from '../package.json';
+import packageData from '../package.json' with { type: 'json' };
 
 const isDev = process.env.NODE_ENV == 'development';
 
@@ -38,7 +38,7 @@ export function makeExtensionCSP(isDev: boolean): string {
 }
 
 export default defineManifest({
-	name: `Private Grammar Checker - Harper${isDev ? ' ➡️ Dev' : ''}`,
+	name: `Private Grammar & Spell Checker - Harper${isDev ? ' ➡️ Dev' : ''}`,
 	description: packageData.description,
 	version: packageData.version,
 	manifest_version: 3,

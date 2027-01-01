@@ -20,20 +20,14 @@ trait PronounKnewExt {
 impl Default for PronounKnew {
     fn default() -> Self {
         // The pronoun that would occur before a verb would be a subject pronoun.
-        // But "its" commonly occurs before "new" and is a possessive pronoun. (Much more commonly a determiner)
-        // Since "his" and "her" are possessive and object pronouns respectively, we ignore them too.
-        let pronoun_pattern = |tok: &Token, source: &[char]| {
+        // Indefinite pronouns commonly appear in noun phrases like "anyone new",
+        // so only subject personal pronouns should match this rule.
+        let pronoun_pattern = |tok: &Token, _source: &[char]| {
             if !tok.kind.is_upos(UPOS::PRON) {
                 return false;
             }
 
-            if tok.kind.is_possessive_determiner() || !tok.kind.is_pronoun() {
-                return false;
-            }
-
-            let pronorm = tok.get_str(source).to_lowercase();
-            let excluded = ["every", "something", "nothing"];
-            !excluded.contains(&&*pronorm)
+            tok.kind.is_personal_pronoun() && tok.kind.is_subject_pronoun()
         };
 
         let pronoun_then_new = SequenceExpr::with(pronoun_pattern)
@@ -111,58 +105,69 @@ mod tests {
 
     #[test]
     fn does_not_flag_without_pronoun() {
-        assert_lint_count("The software is new.", PronounKnew::default(), 0);
+        assert_no_lints("The software is new.", PronounKnew::default());
     }
 
     #[test]
     fn does_not_flag_other_context() {
-        assert_lint_count("They called it \"new\".", PronounKnew::default(), 0);
+        assert_no_lints("They called it \"new\".", PronounKnew::default());
     }
 
     #[test]
     fn does_not_flag_with_its() {
-        assert_lint_count(
+        assert_no_lints(
             "In 2015, the US was paying on average around 2% for its new issuance bonds.",
             PronounKnew::default(),
-            0,
         );
     }
 
     #[test]
     fn does_not_flag_with_his() {
-        assert_lint_count("His new car is fast.", PronounKnew::default(), 0);
+        assert_no_lints("His new car is fast.", PronounKnew::default());
     }
 
     #[test]
     fn does_not_flag_with_her() {
-        assert_lint_count("Her new car is fast.", PronounKnew::default(), 0);
+        assert_no_lints("Her new car is fast.", PronounKnew::default());
     }
 
     #[test]
     fn does_not_flag_with_nothing_1298() {
-        assert_lint_count("This is nothing new.", PronounKnew::default(), 0);
+        assert_no_lints("This is nothing new.", PronounKnew::default());
+    }
+
+    #[test]
+    fn does_not_flag_with_anyone_new_3257() {
+        assert_no_lints("before inviting anyone new in.", PronounKnew::default());
+    }
+
+    #[test]
+    fn does_not_flag_with_indefinite_pronouns_before_new() {
+        assert_no_lints("We need someone new for the role.", PronounKnew::default());
+        assert_no_lints(
+            "Everyone new should read the guide.",
+            PronounKnew::default(),
+        );
     }
 
     #[test]
     fn issue_1381_tricks() {
-        assert_lint_count("To learn some new tricks.", PronounKnew::default(), 0);
+        assert_no_lints("To learn some new tricks.", PronounKnew::default());
     }
 
     #[test]
     fn issue_1381_template() {
-        assert_lint_count(
+        assert_no_lints(
             "Let's build this new template function.",
             PronounKnew::default(),
-            0,
         );
     }
 
     #[test]
     fn issue_1381_file() {
-        assert_lint_count(
+        assert_no_lints(
             "Move the function definition inside of that new file.",
             PronounKnew::default(),
-            0,
         );
     }
 

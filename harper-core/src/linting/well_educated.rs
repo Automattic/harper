@@ -59,7 +59,7 @@ impl ExprLinter for WellEducated {
 #[cfg(test)]
 mod tests {
     use super::WellEducated;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_simple_sentence() {
@@ -126,24 +126,19 @@ mod tests {
 
     #[test]
     fn allows_well_educated() {
-        assert_lint_count("She is well-educated.", WellEducated::default(), 0);
+        assert_no_lints("She is well-educated.", WellEducated::default());
     }
 
     #[test]
     fn allows_good_education_phrase() {
-        assert_lint_count(
-            "They received a good education.",
-            WellEducated::default(),
-            0,
-        );
+        assert_no_lints("They received a good education.", WellEducated::default());
     }
 
     #[test]
     fn allows_good_to_be_educated() {
-        assert_lint_count(
+        assert_no_lints(
             "It is good to be educated about local history.",
             WellEducated::default(),
-            0,
         );
     }
 }

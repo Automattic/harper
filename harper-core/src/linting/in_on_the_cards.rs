@@ -87,7 +87,7 @@ mod tests {
     use super::InOnTheCards;
     use crate::{
         Dialect,
-        linting::tests::{assert_lint_count, assert_suggestion_result},
+        linting::tests::{assert_no_lints, assert_suggestion_result},
     };
 
     // On the cards
@@ -103,10 +103,9 @@ mod tests {
 
     #[test]
     fn dont_correct_is_on_for_british() {
-        assert_lint_count(
+        assert_no_lints(
             "Yes, I think this is on the cards.",
             InOnTheCards::new(Dialect::British),
-            0,
         );
     }
 
@@ -195,10 +194,9 @@ mod tests {
 
     #[test]
     fn dont_correct_is_in_for_american() {
-        assert_lint_count(
+        assert_no_lints(
             "Not sure if such a project is in the cards",
             InOnTheCards::new(Dialect::American),
-            0,
         );
     }
 

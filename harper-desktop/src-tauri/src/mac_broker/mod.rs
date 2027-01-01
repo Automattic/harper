@@ -6,9 +6,10 @@ mod app_icons;
 mod core_foundation_utilities;
 mod focused_target;
 mod focused_window_pid;
+mod screenshot;
+mod text_handler;
 mod window_stability;
 
-use accessibility::TreeWalker;
 use accessibility::ui_element::AXUIElement;
 use accessibility_sys::{
     AXIsProcessTrusted, AXIsProcessTrustedWithOptions, kAXFocusedUIElementAttribute,
@@ -43,9 +44,10 @@ use self::accessibility_activation::{
     is_unsupported_accessibility_activation_error, release_accessibility_activation,
     set_enhanced_user_interface_preserving_previous, verify_accessibility_activation,
 };
-use self::accessibility_text::RectCollector;
 use self::core_foundation_utilities::ax_element_attribute;
 use self::focused_target::FocusedTarget;
+use self::screenshot::ScreenshotPoll;
+use self::text_handler::TextHandler;
 use self::window_stability::{
     WINDOW_MOVEMENT_SETTLE_DURATION, WindowMovementState, frontmost_window_frame_for_pid,
     settled_window_state, window_frame_changed,
@@ -63,22 +65,26 @@ pub struct MacBroker {
     /// Tauri requires a Send broker; retained AX handles must stay on their capturing thread.
     /// The wrapper enforces that restriction for access and drop. Only the highlighter populates it.
     last_focused: Option<SendWrapper<FocusedTarget>>,
-    is_integration_enabled: Box<dyn FnMut(&str) -> bool + Send>,
+    is_integration_enabled: Box<dyn FnMut(&str) -> bool + Send + Sync>,
     application_icon_cache: Mutex<HashMap<String, Vec<u8>>>,
+    text_handler: text_handler::RoutingTextHandler,
     window_movement: Option<WindowMovementState>,
     accessibility_activation: Option<AccessibilityActivationState>,
+    screenshot_poll: ScreenshotPoll,
 }
 
 impl MacBroker {
     /// Creates a broker with an app policy that may register newly encountered bundle IDs.
     /// The policy is called before reading the app's text and may change as settings are refreshed.
-    pub fn new(is_integration_enabled: impl FnMut(&str) -> bool + Send + 'static) -> Self {
+    pub fn new(is_integration_enabled: impl FnMut(&str) -> bool + Send + Sync + 'static) -> Self {
         Self {
             last_focused: None,
             is_integration_enabled: Box::new(is_integration_enabled),
             application_icon_cache: Mutex::new(HashMap::new()),
+            text_handler: Default::default(),
             window_movement: None,
             accessibility_activation: None,
+            screenshot_poll: ScreenshotPoll::new(Instant::now()),
         }
     }
 
@@ -288,11 +294,15 @@ impl Drop for MacBroker {
     }
 }
 
-pub(super) type LintCallback<'a> = dyn FnMut(&str) -> BTreeMap<String, Vec<Lint>> + 'a;
+type LintCallback<'a> = dyn FnMut(&str) -> BTreeMap<String, Vec<Lint>> + 'a;
 
 impl OsBroker for MacBroker {
     fn is_harper_desktop(app_id: &str) -> bool {
         app_id == BUNDLE_ID
+    }
+
+    fn should_hide_overlay(&mut self) -> bool {
+        self.screenshot_poll.is_running()
     }
 
     fn get_boxes(&mut self, lint_text: &mut LintCallback) -> Option<Vec<ActionableLint>> {
@@ -350,12 +360,8 @@ impl OsBroker for MacBroker {
             return Some(Vec::new());
         };
 
-        let walker = TreeWalker::new();
-        let collector = RectCollector::new(lint_text);
-
-        walker.walk(&focused, &collector);
-
-        collector.unwrap_rects()
+        self.text_handler
+            .collect_lints(pid, &bundle_identifier, &focused, lint_text)
     }
 
     fn cursor_position(&self) -> Option<egui::Pos2> {

@@ -1,0 +1,8 @@
+expr main <(pandoras box), pandoras>
+
+let message "Did you mean `pandora's box` instead of `pandoras box`?"
+let description "Corrects `pandoras box` to `pandora's box`."
+let kind "Punctuation"
+let becomes "pandora's"
+
+test "Probably one of the biggest mysteries from this show is they use Pandoras box to try to trap Pan in it who tricks them and someone else is trapped instead." "Probably one of the biggest mysteries from this show is they use Pandora's box to try to trap Pan in it who tricks them and someone else is trapped instead."

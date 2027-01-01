@@ -51,7 +51,7 @@ impl ExprLinter for JohnsHopkins {
 #[cfg(test)]
 mod tests {
     use super::JohnsHopkins;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_university_reference() {
@@ -118,24 +118,19 @@ mod tests {
 
     #[test]
     fn allows_correct_spelling() {
-        assert_lint_count(
+        assert_no_lints(
             "Johns Hopkins University has a great program.",
             JohnsHopkins::default(),
-            0,
         );
     }
 
     #[test]
     fn allows_apostrophized_form() {
-        assert_lint_count(
-            "John Hopkins's novel won awards.",
-            JohnsHopkins::default(),
-            0,
-        );
+        assert_no_lints("John Hopkins's novel won awards.", JohnsHopkins::default());
     }
 
     #[test]
     fn allows_reversed_name_order() {
-        assert_lint_count("Hopkins, John is a contact.", JohnsHopkins::default(), 0);
+        assert_no_lints("Hopkins, John is a contact.", JohnsHopkins::default());
     }
 }

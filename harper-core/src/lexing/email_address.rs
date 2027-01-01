@@ -5,7 +5,7 @@ use super::hostname::lex_hostname;
 use crate::TokenKind;
 
 /// The maximum length of an email address, in characters.
-pub(crate) const MAX_EMAIL_LEN: usize = 254;
+const MAX_EMAIL_LEN: usize = 254;
 
 pub fn lex_email_address(source: &[char]) -> Option<FoundToken> {
     let source = &source[..usize::min(source.len(), MAX_EMAIL_LEN)];
@@ -116,11 +116,7 @@ fn valid_unquoted_character(c: char) -> bool {
         '~', '.',
     ];
 
-    if others.contains(&c) {
-        return true;
-    }
-
-    false
+    others.contains(&c)
 }
 
 #[cfg(test)]

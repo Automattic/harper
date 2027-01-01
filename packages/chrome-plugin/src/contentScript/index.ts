@@ -25,11 +25,23 @@ const fw = new LintFramework(
 		openOptions: () => ProtocolClient.openOptions(),
 		addToUserDictionary: (words) => ProtocolClient.addToUserDictionary(words),
 		reportError: (lint: UnpackedLint, ruleId: string) =>
-			ProtocolClient.openReportError(
-				padWithContext(lint.source, lint.span.start, lint.span.end, 15),
-				ruleId,
-				'',
-			),
+			ProtocolClient.openReportError(lintContext(lint), ruleId, ''),
+		feedback:
+			__SUGGESTION_FEEDBACK__ && __SUGGESTION_FEEDBACK__.starRatingOdds > 0
+				? {
+						starRatingOdds: __SUGGESTION_FEEDBACK__.starRatingOdds,
+						contextForLint: __SUGGESTION_FEEDBACK__.includeContext ? lintContext : undefined,
+						submit: ProtocolClient.submitSuggestionFeedback,
+					}
+				: undefined,
+		submitSuggestionAction: __SUGGESTION_FEEDBACK__?.suggestionActionsEnabled
+			? (ruleId, action, lint) =>
+					ProtocolClient.submitSuggestionAction(
+						ruleId,
+						action,
+						__SUGGESTION_FEEDBACK__?.includeContext ? lintContext(lint) : undefined,
+					)
+			: undefined,
 		setRuleEnabled: async (ruleId, enabled) => {
 			await ProtocolClient.setRuleEnabled(ruleId, enabled);
 			fw.update();
@@ -37,19 +49,34 @@ const fw = new LintFramework(
 	},
 );
 
+// Read once at startup; changes to this preference require a page reload.
+ProtocolClient.getOpenSuggestionsOnHover()
+	.then((enabled) => fw.setOpenSuggestionsOnHover(enabled))
+	.catch((error) => console.error('Failed to load suggestion hover setting:', error));
+
 const syncGoogleDocsBridge = createGoogleDocsBridgeSync(fw);
 
-function padWithContext(source: string, start: number, end: number, contextLength: number): string {
+/** Use the flagged text and up to 15 characters on each side, as in manual lint reports. */
+function lintContext({ source, span: { start, end } }: UnpackedLint): string {
 	const normalizedStart = Math.max(0, Math.min(start, source.length));
 	const normalizedEnd = Math.max(normalizedStart, Math.min(end, source.length));
-	const contextStart = Math.max(0, normalizedStart - contextLength);
-	const contextEnd = Math.min(source.length, normalizedEnd + contextLength);
+	const contextStart = Math.max(0, normalizedStart - 15);
+	const contextEnd = Math.min(source.length, normalizedEnd + 15);
 
 	return source.slice(contextStart, contextEnd);
 }
 
+// Firefox suspends an idle event page after 30 seconds. One ping every 20 seconds from the top
+// frame of each tab keeps it alive; pinging from every frame on every tick costs real CPU on pages
+// with many iframes.
+const KEEP_ALIVE_INTERVAL_MS = 20_000;
+let lastKeepAlive = 0;
+
 const keepAliveCallback = () => {
-	ProtocolClient.lint('', 'example.com', {});
+	if (window === window.top && Date.now() - lastKeepAlive >= KEEP_ALIVE_INTERVAL_MS) {
+		lastKeepAlive = Date.now();
+		ProtocolClient.keepAlive().catch(() => {});
+	}
 	void syncGoogleDocsBridge();
 
 	setTimeout(keepAliveCallback, 400);
@@ -170,13 +197,23 @@ function scan() {
 		// editor, so treat it the same way we treat Lexical editors: don't skip it purely because
 		// spellcheck is disabled.
 		const isQuillEditor = element.classList.contains('ql-editor');
+		// Hermes disables browser spellcheck because its composer also accepts commands and code.
+		const isHermesComposer = element.matches(
+			'[data-slot="composer-surface"] [data-slot="composer-rich-input"][role="textbox"][contenteditable="true"]',
+		);
+		// Allow Gmail and Outlook compose fields even when they disable browser spellcheck.
+		const isWebmail =
+			window.location.hostname === 'mail.google.com' ||
+			window.location.hostname === 'outlook.live.com';
 
 		if (
 			element.matches('[role="combobox"]') ||
 			element.getAttribute('data-enable-grammarly') === 'false' ||
 			(element.getAttribute('spellcheck') === 'false' &&
+				!isWebmail &&
 				!isLexicalEditor &&
 				!isQuillEditor &&
+				!isHermesComposer &&
 				element.getAttribute('data-language') !== 'markdown')
 		) {
 			return;
@@ -203,7 +240,14 @@ function scan() {
 		const seenBlockContainers = new Set<Element>();
 
 		for (const leaf of leafs) {
-			if (leaf.parentElement?.closest('[contenteditable="false"],[disabled],[readonly]') != null) {
+			// Use `isContentEditable` rather than `closest('[contenteditable="false"]')`: editors
+			// such as the non-iframed block editor put editable blocks inside a non-editable wrapper.
+			const leafElement = leaf instanceof Element ? leaf : leaf.parentElement;
+			if (
+				!(leafElement instanceof HTMLElement) ||
+				!leafElement.isContentEditable ||
+				leafElement.closest('[disabled],[readonly]') != null
+			) {
 				continue;
 			}
 
@@ -220,6 +264,16 @@ function scan() {
 			}
 
 			fw.addTarget(blockContainer);
+		}
+
+		// An empty editor can be its own target before the host inserts paragraphs.
+		// Stop linting that ancestor once all its leaves belong to closer blocks.
+		if (
+			!element.matches('textarea, input') &&
+			!seenBlockContainers.has(element) &&
+			fw.hasTarget(element)
+		) {
+			void fw.removeTarget(element as HTMLElement);
 		}
 	});
 }

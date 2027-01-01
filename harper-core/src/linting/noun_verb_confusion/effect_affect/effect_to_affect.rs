@@ -7,7 +7,7 @@ use crate::{
     linting::{ExprLinter, Lint, LintKind, Suggestion},
 };
 
-pub(super) struct EffectToAffect {
+pub struct EffectToAffect {
     expr: ExprMap<usize>,
 }
 
@@ -93,6 +93,16 @@ impl ExprLinter for EffectToAffect {
                         && !tok.kind.is_upos(UPOS::VERB)
                         && !tok.kind.is_upos(UPOS::AUX))
             })
+        {
+            return None;
+        }
+
+        // "The greenhouse effect causes warming": the verb `effect` can't follow a singular noun.
+        if target.get_str(source).eq_ignore_ascii_case("effect")
+            && first_following
+                .kind
+                .is_verb_third_person_singular_present_form()
+            && preceding.is_some_and(|tok| tok.kind.is_singular_noun())
         {
             return None;
         }

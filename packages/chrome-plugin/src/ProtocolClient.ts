@@ -1,7 +1,16 @@
 import type { Dialect, LintConfig, LintOptions, StructuredLintConfig } from 'harper.js';
-import type { UnpackedLintGroups } from 'lint-framework';
+import type { SuggestionAction, UnpackedLintGroups } from 'lint-framework';
 import { LRUCache } from 'lru-cache';
-import type { ActivationKey, Hotkey, WeirpackMeta } from './protocol';
+import type {
+	ActivationKey,
+	DomainStatus,
+	Hotkey,
+	SetDomainStatusResponse,
+	SubmitSuggestionActionRequest,
+	SubmitSuggestionFeedbackRequest,
+	SubmitSuggestionFeedbackResponse,
+	WeirpackMeta,
+} from './protocol';
 
 export default class ProtocolClient {
 	private static readonly lintCache = new LRUCache<string, Promise<UnpackedLintGroups>>({
@@ -38,6 +47,20 @@ export default class ProtocolClient {
 		return p;
 	}
 
+	/**
+	 * Wake the background so the browser does not suspend it while a page is open.
+	 * Deliberately bypasses `lintCache`: a cached ping would reach the background
+	 * only once per cache TTL, which is longer than the browser's idle timeout.
+	 */
+	public static async keepAlive(): Promise<void> {
+		await chrome.runtime.sendMessage({
+			kind: 'lint',
+			text: '',
+			domain: 'example.com',
+			options: {},
+		});
+	}
+
 	public static async getLintConfig(): Promise<LintConfig> {
 		return (await chrome.runtime.sendMessage({ kind: 'getConfig' })).config;
 	}
@@ -66,6 +89,7 @@ export default class ProtocolClient {
 	}
 
 	public static async setDialect(dialect: Dialect): Promise<void> {
+		this.lintCache.clear();
 		await chrome.runtime.sendMessage({ kind: 'setDialect', dialect });
 	}
 
@@ -78,6 +102,16 @@ export default class ProtocolClient {
 		await chrome.runtime.sendMessage({ kind: 'setIsolateEnglish', isolateEnglish });
 	}
 
+	/** Read whether pointer hover should open suggestion popups. */
+	public static async getOpenSuggestionsOnHover(): Promise<boolean> {
+		return (await chrome.runtime.sendMessage({ kind: 'getOpenSuggestionsOnHover' })).enabled;
+	}
+
+	/** Persist the optional hover behavior for all extension tabs. */
+	public static async setOpenSuggestionsOnHover(enabled: boolean): Promise<void> {
+		await chrome.runtime.sendMessage({ kind: 'setOpenSuggestionsOnHover', enabled });
+	}
+
 	public static async getDelay(): Promise<number> {
 		return (await chrome.runtime.sendMessage({ kind: 'getDelay' })).delay;
 	}
@@ -87,7 +121,6 @@ export default class ProtocolClient {
 	}
 
 	public static async getDomainEnabled(domain: string): Promise<boolean> {
-		this.lintCache.clear();
 		return (await chrome.runtime.sendMessage({ kind: 'getDomainStatus', domain })).enabled;
 	}
 
@@ -100,16 +133,33 @@ export default class ProtocolClient {
 		enabled: boolean,
 		overrideValue = true,
 	): Promise<void> {
-		await chrome.runtime.sendMessage({
+		const response = (await chrome.runtime.sendMessage({
 			kind: 'setDomainStatus',
 			enabled,
 			domain,
 			overrideValue,
-		});
+		})) as SetDomainStatusResponse;
+
+		if (response.changed) {
+			this.lintCache.clear();
+		}
+	}
+
+	public static async getConfiguredDomains(): Promise<DomainStatus[]> {
+		return (await chrome.runtime.sendMessage({ kind: 'getConfiguredDomains' })).domains;
+	}
+
+	public static async setDefaultDomainsEnabled(enabled: boolean): Promise<void> {
+		this.lintCache.clear();
+		await chrome.runtime.sendMessage({ kind: 'setDefaultDomainsStatus', enabled });
+	}
+
+	public static async resetDomain(domain: string): Promise<void> {
+		this.lintCache.clear();
+		await chrome.runtime.sendMessage({ kind: 'resetDomain', domain });
 	}
 
 	public static async getDefaultEnabled(): Promise<boolean> {
-		this.lintCache.clear();
 		return (await chrome.runtime.sendMessage({ kind: 'getDefaultStatus' })).enabled;
 	}
 
@@ -118,6 +168,7 @@ export default class ProtocolClient {
 	}
 
 	public static async setDefaultEnabled(enabled: boolean): Promise<void> {
+		this.lintCache.clear();
 		await chrome.runtime.sendMessage({ kind: 'setDefaultStatus', enabled });
 	}
 
@@ -168,6 +219,14 @@ export default class ProtocolClient {
 		await chrome.runtime.sendMessage({ kind: 'setReviewed', reviewed });
 	}
 
+	/** Clear and persist ignored suggestions for all websites. Open pages may need a reload. */
+	public static async clearIgnoredLints(): Promise<void> {
+		const response = await chrome.runtime.sendMessage({ kind: 'clearIgnoredLints' });
+		if (response?.kind !== 'clearIgnoredLints' || !response.success) {
+			throw new Error('Could not clear ignored suggestions. Please try again.');
+		}
+	}
+
 	public static async ignoreHash(hash: string): Promise<void> {
 		await chrome.runtime.sendMessage({ kind: 'ignoreLint', contextHash: hash });
 		this.lintCache.clear();
@@ -196,6 +255,37 @@ export default class ProtocolClient {
 		formData: Record<string, string>,
 	): Promise<boolean> {
 		return (await chrome.runtime.sendMessage({ kind: 'postFormData', url, formData })).success;
+	}
+
+	public static async submitSuggestionAction(
+		ruleId: string,
+		action: SuggestionAction,
+		context?: string,
+	): Promise<void> {
+		const request: SubmitSuggestionActionRequest = {
+			kind: 'submitSuggestionAction',
+			ruleId,
+			action,
+			context,
+		};
+		await chrome.runtime.sendMessage(request);
+	}
+
+	public static async submitSuggestionFeedback(
+		ruleId: string,
+		rating: number,
+		comment: string,
+		context?: string,
+	): Promise<boolean> {
+		const request: SubmitSuggestionFeedbackRequest = {
+			kind: 'submitSuggestionFeedback',
+			ruleId,
+			rating,
+			comment,
+			context,
+		};
+		const response: SubmitSuggestionFeedbackResponse = await chrome.runtime.sendMessage(request);
+		return response?.success === true;
 	}
 
 	public static async getWeirpacks(): Promise<WeirpackMeta[]> {

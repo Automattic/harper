@@ -23,8 +23,7 @@ macro_rules! create_test {
                  let mut linter = LintGroup::new_curated(dict, Dialect::American);
                  let lints = linter.lint(&document);
 
-                 dbg!(&lints);
-                 assert_eq!(lints.len(), $correct_expected);
+                 assert_eq!(lints.len(), $correct_expected, "Unexpected lints: {lints:#?}");
 
                  // Make sure that all generated tokens span real characters
                  for token in document.tokens(){
@@ -46,3 +45,9 @@ create_test!(em_dash.tex, 0);
 create_test!(issue_2835.tex, 3);
 create_test!(issue_4481.tex, 1);
 create_test!(real_world_grammar.tex, 2);
+create_test!(issue_3791.tex, 2);
+create_test!(arxiv_2404_19737.tex, 14);
+create_test!(arxiv_2105_13857.tex, 18);
+// Escaped dollars inside math no longer expose f_i or the currency literal to linting.
+create_test!(arxiv_2307_14310.tex, 11);
+create_test!(arxiv_2404_19737_stray_dollar.tex, 9);

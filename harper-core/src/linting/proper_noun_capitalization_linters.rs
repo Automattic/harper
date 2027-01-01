@@ -1,4 +1,4 @@
-use crate::expr::{Expr, ExprMap, FixedPhrase};
+use crate::expr::{Expr, ExprMap, FixedPhrase, LongestMatchOf};
 use hashbrown::HashMap;
 use serde::{Deserialize, Serialize};
 
@@ -113,14 +113,46 @@ pub fn lint_group() -> LintGroup {
     lint_group_from_json(include_str!("../../proper_noun_rules.json"))
 }
 
+/// Matches every proper noun in `proper_noun_rules.json`, in any capitalization.
+pub fn proper_nouns_expr() -> LongestMatchOf {
+    let rules: HashMap<String, RuleEntry> =
+        serde_json::from_str(include_str!("../../proper_noun_rules.json")).unwrap();
+
+    LongestMatchOf::new(
+        rules
+            .into_values()
+            .flat_map(|rule| rule.canonical)
+            .map(|name| Box::new(FixedPhrase::from_phrase(&name)) as Box<dyn Expr>),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::lint_group;
     use crate::linting::LintGroup;
     use crate::linting::create_test_pool;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     create_test_pool!(LintGroup, LintGroup, lint_group());
+
+    #[test]
+    fn name_with_american_spelling_lowercase() {
+        assert_suggestion_result("pearl harbor", test_linter(), "Pearl Harbor");
+    }
+
+    #[test]
+    fn world_health_organization_lowercase() {
+        assert_suggestion_result(
+            "world health organization",
+            test_linter(),
+            "World Health Organization",
+        );
+    }
+
+    #[test]
+    fn name_with_british_spelling_lowercase() {
+        assert_suggestion_result("ministry of defence", test_linter(), "Ministry of Defence");
+    }
 
     #[test]
     fn americas_lowercase() {
@@ -136,8 +168,8 @@ mod tests {
 
     #[test]
     fn americas_allow_correct() {
-        assert_lint_count("South America", test_linter(), 0);
-        assert_lint_count("North America", test_linter(), 0);
+        assert_no_lints("South America", test_linter());
+        assert_no_lints("North America", test_linter());
     }
 
     #[test]
@@ -165,12 +197,12 @@ mod tests {
 
     #[test]
     fn united_nations_allow_correct() {
-        assert_lint_count("United Nations", test_linter(), 0);
+        assert_no_lints("United Nations", test_linter());
     }
 
     #[test]
     fn meta_allow_correct() {
-        assert_lint_count("Meta Quest", test_linter(), 0);
+        assert_no_lints("Meta Quest", test_linter());
     }
 
     #[test]
@@ -198,7 +230,7 @@ mod tests {
 
     #[test]
     fn apple_ipod_allow_correct() {
-        assert_lint_count("Apple iPod", lint_group(), 0);
+        assert_no_lints("Apple iPod", lint_group());
     }
 
     #[test]
@@ -209,8 +241,8 @@ mod tests {
 
     #[test]
     fn apple_macbook_family_allow_correct() {
-        assert_lint_count("MacBook Pro", lint_group(), 0);
-        assert_lint_count("MacBook Air", lint_group(), 0);
+        assert_no_lints("MacBook Pro", lint_group());
+        assert_no_lints("MacBook Air", lint_group());
     }
 
     #[test]
@@ -221,8 +253,8 @@ mod tests {
 
     #[test]
     fn apple_mac_family_allow_correct() {
-        assert_lint_count("Mac Pro", lint_group(), 0);
-        assert_lint_count("Mac Mini", lint_group(), 0);
+        assert_no_lints("Mac Pro", lint_group());
+        assert_no_lints("Mac Mini", lint_group());
     }
 
     #[test]
@@ -233,8 +265,8 @@ mod tests {
 
     #[test]
     fn apple_airpods_family_allow_correct() {
-        assert_lint_count("AirPods Pro", lint_group(), 0);
-        assert_lint_count("AirPods Max", lint_group(), 0);
+        assert_no_lints("AirPods Pro", lint_group());
+        assert_no_lints("AirPods Max", lint_group());
     }
 
     #[test]
@@ -279,27 +311,27 @@ mod tests {
 
     #[test]
     fn test_atlantic_ocean_correct() {
-        assert_lint_count("Atlantic Ocean", test_linter(), 0);
+        assert_no_lints("Atlantic Ocean", test_linter());
     }
 
     #[test]
     fn test_pacific_ocean_correct() {
-        assert_lint_count("Pacific Ocean", test_linter(), 0);
+        assert_no_lints("Pacific Ocean", test_linter());
     }
 
     #[test]
     fn test_indian_ocean_correct() {
-        assert_lint_count("Indian Ocean", test_linter(), 0);
+        assert_no_lints("Indian Ocean", test_linter());
     }
 
     #[test]
     fn test_mediterranean_sea_correct() {
-        assert_lint_count("Mediterranean Sea", test_linter(), 0);
+        assert_no_lints("Mediterranean Sea", test_linter());
     }
 
     #[test]
     fn test_south_china_sea_correct() {
-        assert_lint_count("South China Sea", test_linter(), 0);
+        assert_no_lints("South China Sea", test_linter());
     }
 
     #[test]
@@ -401,22 +433,22 @@ mod tests {
 
     #[test]
     fn chrome_extension_across_sentence_boundary_not_present() {
-        assert_lint_count("Chrome. Extension", test_linter(), 0);
+        assert_no_lints("Chrome. Extension", test_linter());
     }
 
     #[test]
     fn chrome_extension_allows_correct_case() {
-        assert_lint_count("Chrome Extension", test_linter(), 0);
+        assert_no_lints("Chrome Extension", test_linter());
     }
 
     #[test]
     fn chrome_extension_allows_correct_case_in_sentence() {
-        assert_lint_count("The Chrome Extension is ready.", test_linter(), 0);
+        assert_no_lints("The Chrome Extension is ready.", test_linter());
     }
 
     #[test]
     fn browser_extension_not_flagged() {
-        assert_lint_count("browser extension", test_linter(), 0);
+        assert_no_lints("browser extension", test_linter());
     }
 
     #[test]

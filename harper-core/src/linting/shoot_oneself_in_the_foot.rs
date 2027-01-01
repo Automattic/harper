@@ -88,32 +88,29 @@ impl ExprLinter for ShootOneselfInTheFoot {
 #[cfg(test)]
 mod tests {
     use super::ShootOneselfInTheFoot;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn ignore_correct() {
-        assert_lint_count(
+        assert_no_lints(
             "Don't shoot yourself in the foot.",
             ShootOneselfInTheFoot::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_title_case() {
-        assert_lint_count(
+        assert_no_lints(
             "Don't Shoot Yourself In The Foot.",
             ShootOneselfInTheFoot::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_all_caps() {
-        assert_lint_count(
+        assert_no_lints(
             "DON'T SHOOT YOURSELF IN THE FOOT.",
             ShootOneselfInTheFoot::default(),
-            0,
         );
     }
 
@@ -146,19 +143,17 @@ mod tests {
 
     #[test]
     fn ignore_themselves_foot() {
-        assert_lint_count(
+        assert_no_lints(
             "Thou shalt not make a rule that prevents C++ programmers from shooting themselves in the foot.",
             ShootOneselfInTheFoot::default(),
-            0,
         );
     }
 
     #[test]
     fn ignore_ourselves_feet() {
-        assert_lint_count(
+        assert_no_lints(
             "It will help avoiding shooting ourselves in the feet.",
             ShootOneselfInTheFoot::default(),
-            0,
         );
     }
 
@@ -173,19 +168,17 @@ mod tests {
 
     #[test]
     fn ignore_shoots_himself() {
-        assert_suggestion_result(
+        assert_no_lints(
             "the administrator shoots himself in the foot and then hops around",
             ShootOneselfInTheFoot::default(),
-            "the administrator shoots himself in the foot and then hops around",
         );
     }
 
     #[test]
     fn ignore_shooting_oneself_in_the_foot() {
-        assert_lint_count(
+        assert_no_lints(
             "A historical document of shooting oneself in the foot, if you will.",
             ShootOneselfInTheFoot::default(),
-            0,
         );
     }
 
@@ -218,10 +211,9 @@ mod tests {
 
     #[test]
     fn ignore_oneself_in_the_toes() {
-        assert_lint_count(
+        assert_no_lints(
             "Forgetting to declare some variable local withing a function definition is a common way to shoot oneself in the toes",
             ShootOneselfInTheFoot::default(),
-            0,
         );
     }
 }

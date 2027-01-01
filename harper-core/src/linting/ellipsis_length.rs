@@ -44,11 +44,11 @@ impl Linter for EllipsisLength {
 #[cfg(test)]
 mod tests {
     use super::EllipsisLength;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_lint_count, assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn allows_correct_ellipsis() {
-        assert_lint_count("...", EllipsisLength, 0);
+        assert_no_lints("...", EllipsisLength);
     }
 
     #[test]

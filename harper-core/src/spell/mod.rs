@@ -2,21 +2,24 @@
 //! dictionary lookups).
 
 use itertools::Itertools;
+use smallvec::ToSmallVec;
 
-use crate::{CharString, CharStringExt, DictWordMetadata};
+use crate::{CharString, CharStringExt, Dialect, DictWordMetadata};
 
 pub use self::dictionary::Dictionary;
 pub use self::fst_dictionary::FstDictionary;
 pub use self::merged_dictionary::MergedDictionary;
 pub use self::mutable_dictionary::MutableDictionary;
+pub use self::surrounding_words::{context_word, surrounding_words};
 pub use self::trie_dictionary::TrieDictionary;
-pub use self::word_id::WordId;
+pub use self::word_id::{CanonicalWordId, CaseFoldedWordId};
 
 mod dictionary;
 mod fst_dictionary;
 mod merged_dictionary;
 mod mutable_dictionary;
 mod rune;
+mod surrounding_words;
 mod trie_dictionary;
 mod word_id;
 mod word_map;
@@ -38,7 +41,7 @@ impl PartialOrd for FuzzyMatchResult<'_> {
 /// with 'ou' and the other with 'o'.
 ///
 /// E.g. "color" and "colour"
-pub(crate) fn is_ou_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_ou_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len().abs_diff(b.len()) != 1 {
         return false;
     }
@@ -82,7 +85,7 @@ pub(crate) fn is_ou_misspelling(a: &[char], b: &[char]) -> bool {
 /// - `s` and `z`. E.g."realize" and "realise"
 /// - `s` and `c`. E.g. "defense" and "defence"
 /// - `k` and `c`. E.g. "skepticism" and "scepticism"
-pub(crate) fn is_cksz_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_cksz_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -125,7 +128,7 @@ pub(crate) fn is_cksz_misspelling(a: &[char], b: &[char]) -> bool {
 /// with '-er' and the other with '-re'.
 ///
 /// E.g. "meter" and "metre"
-pub(crate) fn is_er_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_er_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len() != b.len() || a.len() <= 4 {
         return false;
     }
@@ -151,7 +154,7 @@ pub(crate) fn is_er_misspelling(a: &[char], b: &[char]) -> bool {
 /// with 'll' and the other with 'l'.
 ///
 /// E.g. "traveller" and "traveler"
-pub(crate) fn is_ll_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_ll_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len().abs_diff(b.len()) != 1 {
         return false;
     }
@@ -201,7 +204,7 @@ pub fn is_th_h_missing(a: &[char], b: &[char]) -> bool {
 /// with 'ay' and the other with 'ey'.
 ///
 /// E.g. "gray" and "grey"
-pub(crate) fn is_ay_ey_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_ay_ey_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -244,7 +247,7 @@ pub(crate) fn is_ay_ey_misspelling(a: &[char], b: &[char]) -> bool {
 /// with 'ei' and the other with 'ie'.
 ///
 /// E.g. "recieved" instead of "received", "cheif" instead of "chief"
-pub(crate) fn is_ei_ie_misspelling(a: &[char], b: &[char]) -> bool {
+fn is_ei_ie_misspelling(a: &[char], b: &[char]) -> bool {
     if a.len() != b.len() {
         return false;
     }
@@ -379,14 +382,16 @@ fn score_suggestion(misspelled_word: &[char], sug: &FuzzyMatchResult) -> i32 {
     score
 }
 
-/// Order the suggestions to be shown to the user.
+/// Order the suggestions to be shown to the user, each with its score. Lower scores are better.
 fn order_suggestions<'b>(
     misspelled_word: &[char],
-    mut matches: Vec<FuzzyMatchResult<'b>>,
-) -> Vec<&'b [char]> {
-    matches.sort_by_cached_key(|v| score_suggestion(misspelled_word, v));
-
-    matches.into_iter().map(|v| v.word).collect()
+    matches: Vec<FuzzyMatchResult<'b>>,
+) -> Vec<(&'b [char], i32)> {
+    matches
+        .into_iter()
+        .map(|v| (v.word, score_suggestion(misspelled_word, &v)))
+        .sorted_by_key(|(_, score)| *score)
+        .collect()
 }
 
 /// Get the closest matches in the provided [`Dictionary`] and rank them
@@ -403,6 +408,36 @@ pub fn suggest_correct_spelling<'a>(
         .collect();
 
     order_suggestions(misspelled_word, matches)
+        .into_iter()
+        .map(|(word, _)| word)
+        .collect()
+}
+
+/// Spelling candidates for a misspelled word with their scores, in Harper's spelling order.
+///
+/// Widens the edit distance until a match appears.
+pub fn spelling_candidates(
+    word: &[char],
+    dictionary: &impl Dictionary,
+    dialect: Dialect,
+    limit: usize,
+) -> Vec<(CharString, i32)> {
+    (2..5)
+        .map(|dist| {
+            order_suggestions(word, dictionary.fuzzy_match(word, dist, 200))
+                .into_iter()
+                .filter(|(candidate, _)| {
+                    dictionary
+                        .get_word_metadata(candidate)
+                        .is_some_and(|meta| meta.dialects.is_dialect_enabled(dialect))
+                })
+                .unique_by(|(candidate, _)| candidate.to_lower())
+                .map(|(candidate, score)| (candidate.to_smallvec(), score))
+                .take(limit)
+                .collect::<Vec<_>>()
+        })
+        .find(|suggestions| !suggestions.is_empty())
+        .unwrap_or_default()
 }
 
 /// Convenience function over [`suggest_correct_spelling`] that does conversions

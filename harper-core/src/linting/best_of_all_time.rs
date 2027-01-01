@@ -55,7 +55,7 @@ impl ExprLinter for BestOfAllTime {
                 span: times_span,
                 lint_kind: LintKind::WordChoice,
                 suggestions: vec![Suggestion::ReplaceWith(time_singular.to_vec())],
-                message: "This expression uses singular `time`".to_owned(),
+                message: "This expression uses singular `time`.".to_owned(),
                 ..Default::default()
             });
         }
@@ -64,22 +64,21 @@ impl ExprLinter for BestOfAllTime {
     }
 
     fn description(&self) -> &'static str {
-        "Checks for nonstandard `of all times` in superlatives instead of singular `time`"
+        "Checks for nonstandard `of all times` in superlatives instead of singular `time`."
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     use super::BestOfAllTime;
 
     #[test]
     fn dont_flag_list_of_all_times() {
-        assert_lint_count(
+        assert_no_lints(
             "Provides a formatted list of all times that SDO was non-nominal",
             BestOfAllTime::default(),
-            0,
         );
     }
 
@@ -121,19 +120,17 @@ mod tests {
 
     #[test]
     fn dont_flag_sum_of_all_times() {
-        assert_lint_count(
+        assert_no_lints(
             "The original TotalTime seems not be the sum of all times",
             BestOfAllTime::default(),
-            0,
         );
     }
 
     #[test]
     fn dont_flag_history_stacks_of_all_times() {
-        assert_lint_count(
+        assert_no_lints(
             "Didn't this imply all history stacks of all times, which itself implied all those saved.",
             BestOfAllTime::default(),
-            0,
         );
     }
 

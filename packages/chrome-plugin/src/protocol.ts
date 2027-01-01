@@ -1,5 +1,5 @@
 import type { Dialect, LintConfig, LintOptions, StructuredLintConfig } from 'harper.js';
-import type { UnpackedLintGroups } from 'lint-framework';
+import type { SuggestionAction, UnpackedLintGroups } from 'lint-framework';
 
 export type Request =
 	| LintRequest
@@ -11,9 +11,14 @@ export type Request =
 	| GetDialectRequest
 	| GetIsolateEnglishRequest
 	| SetIsolateEnglishRequest
+	| GetOpenSuggestionsOnHoverRequest
+	| SetOpenSuggestionsOnHoverRequest
 	| GetDelayRequest
 	| SetDelayRequest
 	| SetDomainStatusRequest
+	| GetConfiguredDomainsRequest
+	| SetDefaultDomainsStatusRequest
+	| ResetDomainRequest
 	| SetDefaultStatusRequest
 	| GetDomainStatusRequest
 	| GetDefaultStatusRequest
@@ -21,6 +26,7 @@ export type Request =
 	| AddToUserDictionaryRequest
 	| SetUserDictionaryRequest
 	| IgnoreLintRequest
+	| ClearIgnoredLintsRequest
 	| GetUserDictionaryRequest
 	| GetActivationKeyRequest
 	| SetActivationKeyRequest
@@ -32,6 +38,8 @@ export type Request =
 	| SetReviewedRequest
 	| OpenReportErrorRequest
 	| PostFormDataRequest
+	| SubmitSuggestionActionRequest
+	| SubmitSuggestionFeedbackRequest
 	| GetWeirpacksRequest
 	| AddWeirpackRequest
 	| RemoveWeirpackRequest;
@@ -41,11 +49,15 @@ export type Response =
 	| GetConfigResponse
 	| GetStructuredConfigResponse
 	| UnitResponse
+	| ClearIgnoredLintsResponse
 	| GetLintDescriptionsResponse
 	| GetDialectResponse
 	| GetIsolateEnglishResponse
+	| GetOpenSuggestionsOnHoverResponse
 	| GetDelayResponse
 	| GetDomainStatusResponse
+	| SetDomainStatusResponse
+	| GetConfiguredDomainsResponse
 	| GetDefaultStatusResponse
 	| GetEnabledDomainsResponse
 	| GetUserDictionaryResponse
@@ -54,6 +66,8 @@ export type Response =
 	| GetInstalledOnResponse
 	| GetReviewedResponse
 	| PostFormDataResponse
+	| SubmitSuggestionActionResponse
+	| SubmitSuggestionFeedbackResponse
 	| GetWeirpacksResponse;
 
 export type LintRequest = {
@@ -94,6 +108,20 @@ export type SetConfigRequest = {
 export type SetDialectRequest = {
 	kind: 'setDialect';
 	dialect: Dialect;
+};
+
+export type GetOpenSuggestionsOnHoverRequest = {
+	kind: 'getOpenSuggestionsOnHover';
+};
+
+export type SetOpenSuggestionsOnHoverRequest = {
+	kind: 'setOpenSuggestionsOnHover';
+	enabled: boolean;
+};
+
+export type GetOpenSuggestionsOnHoverResponse = {
+	kind: 'getOpenSuggestionsOnHover';
+	enabled: boolean;
 };
 
 export type GetDelayRequest = {
@@ -153,6 +181,21 @@ export type GetDomainStatusResponse = {
 	enabled: boolean;
 };
 
+export type DomainStatus = {
+	domain: string;
+	enabled: boolean;
+	isDefault: boolean;
+};
+
+export type GetConfiguredDomainsRequest = {
+	kind: 'getConfiguredDomains';
+};
+
+export type GetConfiguredDomainsResponse = {
+	kind: 'getConfiguredDomains';
+	domains: DomainStatus[];
+};
+
 export type GetDefaultStatusRequest = {
 	kind: 'getDefaultStatus';
 };
@@ -177,6 +220,22 @@ export type SetDomainStatusRequest = {
 	enabled: boolean;
 	/** Dictates whether this should override a previous setting. */
 	overrideValue: boolean;
+};
+
+export type SetDomainStatusResponse = {
+	kind: 'setDomainStatus';
+	/** Whether the effective enable/disable state actually changed. */
+	changed: boolean;
+};
+
+export type SetDefaultDomainsStatusRequest = {
+	kind: 'setDefaultDomainsStatus';
+	enabled: boolean;
+};
+
+export type ResetDomainRequest = {
+	kind: 'resetDomain';
+	domain: string;
 };
 
 export type SetDefaultStatusRequest = {
@@ -224,6 +283,16 @@ export type GetReviewedResponse = {
 export type SetReviewedRequest = {
 	kind: 'setReviewed';
 	reviewed: boolean;
+};
+
+/** Clear ignored suggestions across all websites without changing other settings. */
+export type ClearIgnoredLintsRequest = {
+	kind: 'clearIgnoredLints';
+};
+
+export type ClearIgnoredLintsResponse = {
+	kind: 'clearIgnoredLints';
+	success: boolean;
 };
 
 export type IgnoreLintRequest = {
@@ -300,6 +369,31 @@ export type PostFormDataRequest = {
 	kind: 'postFormData';
 	url: string;
 	formData: Record<string, string>;
+};
+
+export type SubmitSuggestionActionRequest = {
+	kind: 'submitSuggestionAction';
+	ruleId: string;
+	action: SuggestionAction;
+	context?: string;
+};
+
+export type SubmitSuggestionActionResponse = {
+	kind: 'submitSuggestionAction';
+	success: boolean;
+};
+
+export type SubmitSuggestionFeedbackRequest = {
+	kind: 'submitSuggestionFeedback';
+	ruleId: string;
+	rating: number;
+	comment: string;
+	context?: string;
+};
+
+export type SubmitSuggestionFeedbackResponse = {
+	kind: 'submitSuggestionFeedback';
+	success: boolean;
 };
 
 export type WeirpackMeta = {

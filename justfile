@@ -22,7 +22,7 @@ soft-clean:
   rm -rf "{{justfile_directory()}}"/packages/lint-framework/{dist}
   rm -rf "{{justfile_directory()}}"/packages/obsidian-plugin/{harper-obsidian-plugin.zip,main.js}
   rm -rf "{{justfile_directory()}}"/packages/vscode-plugin/{.vscode-test,bin,build}
-  rm -rf "{{justfile_directory()}}"/packages/web/{.svelte-kit,.sveltepress,build}
+  rm -rf "{{justfile_directory()}}"/packages/weir-studio/build
   rm -rf "{{justfile_directory()}}"/packages/wordpress-plugin/{build,harper.zip}
   rm -rf "{{justfile_directory()}}"/harper-desktop/{.svelte-kit,build,package}
   rm -rf "{{justfile_directory()}}"/harper-wasm/pkg
@@ -61,6 +61,15 @@ build-harper-editor: build-lint-framework build-components
   cd "{{justfile_directory()}}/packages/harper-editor"
   pnpm install --engine-strict=false
   pnpm build
+
+# Build the editor as plain files a web page can load, engine included
+build-editor-embed: build-lint-framework build-components
+  #!/usr/bin/env bash
+  set -eo pipefail
+
+  cd "{{justfile_directory()}}/packages/harper-editor"
+  pnpm install --engine-strict=false
+  pnpm build:embed
 
 # Build the WebAssembly module
 build-wasm:
@@ -110,7 +119,7 @@ test-harperjs: build-harperjs
 
   pnpm install
   cd "{{justfile_directory()}}/packages/harper.js"
-  pnpm playwright install
+  pnpm playwright install chromium firefox
   pnpm test
 
   # Test runnable examples
@@ -123,7 +132,7 @@ test-obsidian: build-obsidian
 
   pnpm install
   cd "{{justfile_directory()}}/packages/obsidian-plugin"
-  pnpm playwright install
+  pnpm playwright install chromium
   pnpm test
 
 alias dev-wordpress := dev-wp
@@ -148,23 +157,23 @@ build-wp: build-harperjs
   pnpm build
   pnpm plugin-zip
 
-# Compile the website's dependencies and start a development server. Note that if you make changes to `harper-wasm`, you will have to re-run this command.
-dev-web: build-harperjs build-lint-framework build-components build-harper-editor
+# Compile Weir Studio's dependencies and start a development server. Note that if you make changes to `harper-wasm`, you will have to re-run this command.
+dev-weir-studio: build-harperjs build-components
   #!/usr/bin/env bash
   set -eo pipefail
 
-  cd "{{justfile_directory()}}/packages/web"
+  cd "{{justfile_directory()}}/packages/weir-studio"
   pnpm install
   pnpm dev
 
-# Build the Harper website.
-build-web: build-harperjs build-lint-framework build-components build-harper-editor
+# Build Weir Studio as plain files a web page can load, engine included
+build-weir-studio-embed: build-harperjs build-components
   #!/usr/bin/env bash
   set -eo pipefail
 
-  cd "{{justfile_directory()}}/packages/web"
-  pnpm install
-  ENABLE_ADMIN_ROUTES=false pnpm build
+  cd "{{justfile_directory()}}/packages/weir-studio"
+  pnpm install --engine-strict=false
+  pnpm build
 
 # Start a development server for Harper Desktop.
 dev-desktop: build-harperjs build-lint-framework build-components build-harper-editor
@@ -200,7 +209,7 @@ check-desktop-rust:
 
   cd "{{justfile_directory()}}/harper-desktop/src-tauri"
   cargo fmt -- --check
-  cargo clippy --all-targets -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
+  cargo clippy --all-targets -- -Dwarnings
 
 # Build Harper Desktop Linux bundles.
 build-desktop-linux: build-harperjs build-lint-framework build-components build-harper-editor
@@ -221,6 +230,19 @@ build-desktop-windows: build-harperjs build-lint-framework build-components buil
   cd "{{justfile_directory()}}/harper-desktop"
   pnpm install
   pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc -b nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+
+# Build native Windows bundles using a CI-generated Azure signing config.
+build-desktop-windows-signed signing_config: build-harperjs build-lint-framework build-components build-harper-editor
+  #!/usr/bin/env bash
+  set -eo pipefail
+
+  cd "{{justfile_directory()}}/harper-desktop"
+  pnpm install
+  pnpm tauri build --target x86_64-pc-windows-msvc -b nsis --config {{quote(signing_config)}}
+
+# Test desktop signing and release scripts without CI credentials.
+test-desktop-release:
+  node --test .buildkite/commands/*.test.cjs
 
 # Build Harper Desktop for Apple Silicon only — faster than the universal recipe below.
 build-desktop-macos-arm64: build-harperjs build-lint-framework build-components build-harper-editor
@@ -271,7 +293,9 @@ build-obsidian: build-harperjs
     exit 1
   fi
 
-  zip harper-obsidian-plugin.zip manifest.json main.js
+  assets=(main.js styles.css)
+  if [[ -f manifest.json ]]; then assets+=(manifest.json); fi
+  zip -FS harper-obsidian-plugin.zip "${assets[@]}"
 
 # Build the Chrome extension.
 alias build-chrome := build-chrome-plugin
@@ -317,15 +341,9 @@ test-chrome-plugin: build-chrome-plugin
 
   pnpm install
   cd "{{justfile_directory()}}/packages/chrome-plugin"
-  pnpm playwright install
+  pnpm playwright install chromium
 
-  # For environments without displays like CI servers or containers
-  if [[ "$(uname)" == "Linux" ]]; then
-    env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 \
-    xvfb-run --auto-servernum pnpm test --project chromium 
-  else
-    pnpm test --project chromium 
-  fi
+  pnpm test --project chromium
 
 
 alias test-firefox := test-firefox-plugin
@@ -336,15 +354,9 @@ test-firefox-plugin: build-firefox-plugin
 
   pnpm install
   cd "{{justfile_directory()}}/packages/chrome-plugin"
-  pnpm playwright install
+  pnpm playwright install firefox
 
-  # For environments without displays like CI servers or containers
-  if [[ "$(uname)" == "Linux" ]]; then
-    env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 \
-    xvfb-run --auto-servernum pnpm test --project firefox 
-  else
-    pnpm test --project firefox 
-  fi
+  pnpm exec playwright test --project firefox
 
 # Run VSCode plugin unit and integration tests.
 alias test-vscode-extension := test-vscode
@@ -460,7 +472,8 @@ check-rust: audit-dictionary
   set -eo pipefail
 
   cargo fmt -- --check
-  cargo clippy -- -Dwarnings -D clippy::dbg_macro -D clippy::needless_raw_string_hashes
+  ast-grep scan --config sgconfig.yml --globs '*.rs'
+  cargo clippy -- -Dwarnings
 
   cargo hack check --each-feature
   just check-desktop-rust
@@ -468,14 +481,21 @@ check-rust: audit-dictionary
 # Perform format and type checking.
 check: check-rust check-js
 
-check-js: build-harperjs build-lint-framework build-components build-harper-editor build-web
+check-js: build-harperjs build-lint-framework build-components build-harper-editor
   #!/usr/bin/env bash
   set -eo pipefail
 
+  ast-grep scan --config sgconfig.yml --globs '*.js' --globs '*.jsx' --globs '*.mjs' --globs '*.cjs' --globs '!**/node_modules/**'
   pnpm install
   pnpm check
 
   cd "{{justfile_directory()}}/packages/chrome-plugin"
+  pnpm check
+
+  cd "{{justfile_directory()}}/packages/obsidian-plugin"
+  pnpm check
+
+  cd "{{justfile_directory()}}/packages/wordpress-plugin"
   pnpm check
 
   cd "{{justfile_directory()}}/packages/components"
@@ -484,14 +504,14 @@ check-js: build-harperjs build-lint-framework build-components build-harper-edit
   cd "{{justfile_directory()}}/packages/harper-editor"
   pnpm check
 
-  cd "{{justfile_directory()}}/packages/web"
-  ENABLE_ADMIN_ROUTES=false pnpm check
+  cd "{{justfile_directory()}}/packages/weir-studio"
+  pnpm check
 
 # Populate build caches and install necessary local tooling (tools callable via `pnpm run <tool>`).
-setup: build-harperjs test-harperjs test-vscode build-web build-wp build-obsidian build-chrome-plugin
+setup: build-harperjs test-harperjs test-vscode build-wp build-obsidian build-chrome-plugin
 
 # Perform full format and type checking, build all projects and run all tests. Run this before pushing your code.
-precommit: check test build-harperjs build-obsidian build-web build-wp build-firefox-plugin build-chrome-plugin
+precommit: check test build-harperjs build-obsidian build-weir-studio-embed build-wp build-firefox-plugin build-chrome-plugin
   #!/usr/bin/env bash
   set -eo pipefail
 
@@ -1000,8 +1020,8 @@ grep-config-settings query:
   
   config.forEach(g => {
     const matches = g.Group.child.settings
-      .filter(s => s.Bool.name.toLowerCase().includes(q))
-      .map(s => s.Bool.name);
+      .map(s => s.Bool?.name ?? s.OneOfMany?.name)
+      .filter(name => name && name.toLowerCase().includes(q));
     
     if (matches.length) {
       console.log(`\x1b[1m${g.Group.label}\x1b[0m:`);

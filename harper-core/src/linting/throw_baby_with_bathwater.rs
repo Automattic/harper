@@ -26,7 +26,7 @@ impl Default for ThrowBabyWithBathwater {
             .then_any_of([
                 Box::new(the_sp_baby_sp.clone()) as Box<dyn Expr>,
                 Box::new(SequenceExpr::with(away_sp.clone()).then(the_sp_baby_sp.clone())),
-                Box::new(SequenceExpr::with(the_sp_baby_sp.clone()).then(away_sp)),
+                Box::new(SequenceExpr::with(the_sp_baby_sp).then(away_sp)),
             ])
             .then_word_seq(&["with", "the"])
             .t_ws()
@@ -102,7 +102,7 @@ impl ExprLinter for ThrowBabyWithBathwater {
     }
 
     fn description(&self) -> &str {
-        "Corrects wrong or nonstandard variants of the idiom 'to throw the baby out with the bathwater'"
+        "Corrects wrong or nonstandard variants of the idiom 'to throw the baby out with the bathwater'."
     }
 }
 

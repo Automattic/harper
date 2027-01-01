@@ -41,7 +41,7 @@ impl ExprLinter for ThisTypeOfThing {
     }
 
     fn description(&self) -> &str {
-        "Checks that the parts of `this/these type(s) of thing(s)` agree in grammatical number"
+        "Checks that the parts of `this/these type(s) of thing(s)` agree in grammatical number."
     }
 
     fn match_to_lint(&self, toks: &[Token], src: &[char]) -> Option<Lint> {
@@ -201,7 +201,7 @@ mod tests {
     #[test]
     fn fix_these_sorts_of_thing() {
         assert_suggestion_result(
-            "What I would like to understand is what the syntactic structure is for these sorts of things.",
+            "What I would like to understand is what the syntactic structure is for these sorts of thing.",
             ThisTypeOfThing::default(),
             "What I would like to understand is what the syntactic structure is for these sorts of things.",
         );

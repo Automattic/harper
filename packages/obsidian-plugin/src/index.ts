@@ -1,8 +1,18 @@
 import type { EditorView } from '@codemirror/view';
 import { Dialect } from 'harper.js';
-import { addIcon, editorInfoField, MarkdownView, Menu, Notice, Plugin } from 'obsidian';
+import {
+	addIcon,
+	editorInfoField,
+	MarkdownView,
+	Menu,
+	Notice,
+	Plugin,
+	sanitizeHTMLToDom,
+	setIcon,
+} from 'obsidian';
 import logoSvg from '../logo.svg?raw';
 import logoSvgDisabled from '../logo-disabled.svg?raw';
+import { ConfirmModal } from './ConfirmModal';
 import { HarperSettingTab } from './HarperSettingTab';
 import {
 	addWordToDictionaryFromVisibleTooltip,
@@ -17,7 +27,8 @@ import {
 	navigateDiagnostic,
 } from './lint';
 import { SidebarView } from './SidebarView';
-import State from './State';
+import State, { type Settings } from './State';
+import { formatDialect } from './statusBar';
 
 export default class HarperPlugin extends Plugin {
 	state: State | null = null;
@@ -32,12 +43,14 @@ export default class HarperPlugin extends Plugin {
 		}
 
 		addIcon('harper-logo', logoSvg);
+		addIcon('harper-logo-disabled', logoSvgDisabled);
 
 		this.app.workspace.onLayoutReady(async () => {
 			this.state = new State(
 				(n) => this.saveData(n),
 				() => this.app.workspace.updateOptions(),
 				editorInfoField,
+				sanitizeHTMLToDom,
 			);
 
 			this.registerEditorExtension(this.state.getCMEditorExtensions());
@@ -58,6 +71,7 @@ export default class HarperPlugin extends Plugin {
 			return;
 		}
 		const leaf = this.app.workspace.getRightLeaf(false);
+		if (leaf == null) return;
 		await leaf.setViewState({
 			type: 'harper-sidebar-view',
 			active: true,
@@ -89,7 +103,7 @@ export default class HarperPlugin extends Plugin {
 			return;
 		}
 
-		await this.state.initializeFromSettings(data);
+		await this.state.initializeFromSettings(data, false);
 
 		if (!(data?.lintEnabled ?? true)) {
 			this.state.disableEditorLinter(false);
@@ -98,46 +112,23 @@ export default class HarperPlugin extends Plugin {
 		}
 
 		this.settings?.update();
-		this.updateStatusBar(data?.dialect ?? Dialect.American);
-	}
-
-	private getDialectStatus(dialectNum: Dialect): string {
-		const code = {
-			American: 'US',
-			British: 'GB',
-			Australian: 'AU',
-			Canadian: 'CA',
-		}[Dialect[dialectNum]];
-		if (code === undefined) {
-			return '';
-		}
-		return `${code
-			.split('')
-			.map((c) => String.fromCodePoint(c.charCodeAt(0) + 127397))
-			.join('')}${code}`;
+		this.updateStatusBar(data ?? {});
 	}
 
 	private setupStatusBar() {
+		const state = this.state;
+		if (state == null) return;
+
 		const statusBarItem: HTMLElement = this.addStatusBarItem();
 		statusBarItem.className += ' mod-clickable';
 
-		const button = document.createElement('span');
-		button.style.display = 'flex';
-		button.style.alignItems = 'center';
+		const button = statusBarItem.createSpan({ cls: 'harper-status' });
+		this.logo = button.createSpan({ cls: 'harper-status-icon' });
+		this.dialectSpan = button.createSpan();
+		this.updateStatusBar();
 
-		const logo = document.createElement('span');
-		logo.style.width = '24px';
-		logo.innerHTML = this.state.hasEditorLinter() ? logoSvg : logoSvgDisabled;
-		this.logo = logo;
-		button.appendChild(logo);
-
-		const dialect = document.createElement('span');
-		this.dialectSpan = dialect;
-
-		this.state.getSettings().then((settings) => {
-			const dialectNum = settings.dialect ?? Dialect.American;
-			this.updateStatusBar(dialectNum);
-			button.appendChild(dialect);
+		state.getSettings().then((settings) => {
+			this.updateStatusBar(settings);
 		});
 
 		button.addEventListener('click', (event) => {
@@ -145,7 +136,7 @@ export default class HarperPlugin extends Plugin {
 
 			menu.addItem((item) =>
 				item
-					.setTitle(`${this.state.hasEditorLinter() ? 'Disable' : 'Enable'} automatic checking`)
+					.setTitle(`${state.hasEditorLinter() ? 'Disable' : 'Enable'} automatic checking`)
 					.setIcon('documents')
 					.onClick(() => {
 						this.toggleAutoLint();
@@ -163,13 +154,11 @@ export default class HarperPlugin extends Plugin {
 
 			menu.showAtMouseEvent(event);
 		});
-
-		statusBarItem.appendChild(button);
 	}
 
 	/** Preferred over directly calling `this.state.toggleAutoLint()` */
 	private toggleAutoLint() {
-		this.state.toggleAutoLint();
+		this.state?.toggleAutoLint();
 		this.updateStatusBar();
 	}
 
@@ -181,7 +170,7 @@ export default class HarperPlugin extends Plugin {
 			});
 		} else {
 			await this.activateSidebarView();
-			await this.state.reinitialize();
+			await this.state?.reinitialize();
 		}
 	}
 
@@ -250,7 +239,6 @@ export default class HarperPlugin extends Plugin {
 		this.addCommand({
 			id: 'harper-ignore-focused-diagnostic',
 			name: 'Ignore focused diagnostic',
-			hotkeys: [],
 			checkCallback: (checking) => {
 				const editorView = this.getActiveEditorView();
 				if (!editorView) return false;
@@ -292,31 +280,36 @@ export default class HarperPlugin extends Plugin {
 
 	/** Trigger the flow for ignoring all files in a document, including a confirmation modal. */
 	public async doIgnoreAllFlow() {
+		const state = this.state;
+		if (state == null) return;
+
 		const file = this.app.workspace.getActiveFile();
 		if (file != null) {
 			const text = await this.app.vault.read(file);
 
-			const lints = await this.state.getLinter().lint(text);
-			const confirmation = confirm(
-				`Are you sure you want to ignore ${lints.length} errors from Harper?`,
+			const lints = await state.getLinter().lint(text);
+			const confirmation = await ConfirmModal.ask(
+				this.app,
+				`Ignore ${lints.length} errors in ${file.name}?`,
+				'Ignore all',
 			);
 
 			if (confirmation) {
-				await this.state.ignoreLints(text, lints);
+				await state.ignoreLints(text, lints);
 			}
 		} else {
 			new Notice('No file currently open.');
 		}
 	}
 
-	public updateStatusBar(dialect?: Dialect) {
-		if (this.logo != null) {
-			this.logo.innerHTML = this.state.hasEditorLinter() ? logoSvg : logoSvgDisabled;
+	public updateStatusBar(settings?: Pick<Settings, 'dialect' | 'statusBarAppearance'>) {
+		if (this.logo != null && this.state != null) {
+			setIcon(this.logo, this.state.hasEditorLinter() ? 'harper-logo' : 'harper-logo-disabled');
 		}
-		if (typeof dialect !== 'undefined') {
-			if (this.dialectSpan != null) {
-				this.dialectSpan.innerHTML = this.getDialectStatus(dialect);
-			}
+		if (settings) {
+			this.dialectSpan?.setText(
+				formatDialect(settings.dialect ?? Dialect.American, settings.statusBarAppearance),
+			);
 		}
 	}
 }

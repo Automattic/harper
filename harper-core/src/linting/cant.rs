@@ -63,7 +63,7 @@ impl ExprLinter for Cant {
 #[cfg(test)]
 mod tests {
     use super::Cant;
-    use crate::linting::tests::{assert_lint_count, assert_suggestion_result};
+    use crate::linting::tests::{assert_no_lints, assert_suggestion_result};
 
     #[test]
     fn corrects_pronoun_cant() {
@@ -104,15 +104,14 @@ mod tests {
 
     #[test]
     fn dont_flag_if_cant_is_part_of_noun_phrase() {
-        assert_lint_count("Cant cant be the same as jargon.", Cant::default(), 0);
+        assert_no_lints("Cant cant be the same as jargon.", Cant::default());
     }
 
     #[test]
     fn dont_flag_cant_project() {
-        assert_lint_count(
+        assert_no_lints(
             "The CANT project is designed to allow people to screw around with CAN easily at layers 1/2.",
             Cant::default(),
-            0,
         );
     }
 
@@ -128,10 +127,9 @@ mod tests {
 
     #[test]
     fn dont_flag_legit_noun_sense() {
-        assert_lint_count(
+        assert_no_lints(
             "CB Slang Dictionary is the distinctive anti-language, argot or cant which developed amongst users of citizens' band radio (CB), especially truck drivers",
             Cant::default(),
-            0,
         );
     }
 }

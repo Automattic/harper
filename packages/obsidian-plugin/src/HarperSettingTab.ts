@@ -3,7 +3,8 @@ import type { StructuredLintConfig, StructuredLintSetting } from 'harper.js';
 import { Dialect } from 'harper.js';
 import { startCase } from 'lodash-es';
 import type { ButtonComponent } from 'obsidian';
-import { type App, Notice, PluginSettingTab, Setting } from 'obsidian';
+import { type App, Notice, PluginSettingTab, Setting, sanitizeHTMLToDom } from 'obsidian';
+import { ConfirmModal } from './ConfirmModal';
 import type HarperPlugin from './index.js';
 import type State from './State.js';
 import type { Settings } from './State.js';
@@ -77,9 +78,7 @@ export class HarperSettingTab extends PluginSettingTab {
 		containerEl.empty();
 
 		if (!this.settings) {
-			const loading = document.createElement('p');
-			loading.textContent = 'Loading Harper settings...';
-			containerEl.appendChild(loading);
+			containerEl.createEl('p', { text: 'Loading Harper settings...' });
 			return;
 		}
 
@@ -109,7 +108,21 @@ export class HarperSettingTab extends PluginSettingTab {
 					const dialect = Number.parseInt(value, 10);
 					settings.dialect = dialect;
 					await this.state?.initializeFromSettings(settings);
-					this.plugin.updateStatusBar(dialect);
+					this.plugin.updateStatusBar(settings);
+				});
+		});
+
+		new Setting(containerEl).setName('Status bar appearance').addDropdown((dropdown) => {
+			dropdown
+				.addOption('flag-and-code', 'Flag and country code')
+				.addOption('code', 'Country code only')
+				.addOption('logo', 'Logo only')
+				.setValue(settings.statusBarAppearance ?? 'flag-and-code')
+				.onChange(async (value) => {
+					if (value !== 'flag-and-code' && value !== 'code' && value !== 'logo') return;
+					settings.statusBarAppearance = value;
+					this.plugin.updateStatusBar(settings);
+					await this.state?.setStatusBarAppearance(value);
 				});
 		});
 
@@ -129,9 +142,9 @@ export class HarperSettingTab extends PluginSettingTab {
 				'Use a straight underline with a background color instead of the default squiggly underline.',
 			)
 			.addToggle((toggle) =>
-				toggle.setValue(this.settings.useWebStyleLints ?? false).onChange(async (value) => {
-					this.settings.useWebStyleLints = value;
-					await this.state?.initializeFromSettings(this.settings);
+				toggle.setValue(settings.useWebStyleLints ?? false).onChange(async (value) => {
+					settings.useWebStyleLints = value;
+					await this.state?.initializeFromSettings(settings);
 				}),
 			);
 
@@ -222,8 +235,10 @@ export class HarperSettingTab extends PluginSettingTab {
 				button
 					.setButtonText('Reset All to Defaults')
 					.onClick(async () => {
-						const confirmed = confirm(
+						const confirmed = await ConfirmModal.ask(
+							this.app,
 							'Reset all rule overrides to their defaults? This cannot be undone.',
+							'Reset rules',
 						);
 						if (!confirmed) return;
 						await this.state?.resetAllRulesToDefaults();
@@ -247,7 +262,11 @@ export class HarperSettingTab extends PluginSettingTab {
 				button.setWarning().onClick(async () => {
 					const anyEnabledNow = await this.state?.areAnyRulesEnabled();
 					const action = anyEnabledNow ? 'Disable' : 'Enable';
-					const confirmed = confirm(`${action} all rules? This will override individual settings.`);
+					const confirmed = await ConfirmModal.ask(
+						this.app,
+						`${action} all rules? This will override individual settings.`,
+						`${action} all`,
+					);
 					if (!confirmed) return;
 
 					await this.state?.setAllRulesEnabled(!anyEnabledNow);
@@ -258,9 +277,8 @@ export class HarperSettingTab extends PluginSettingTab {
 				});
 			});
 
-		const lintSettings = document.createElement('DIV');
+		const lintSettings = containerEl.createDiv();
 		lintSettings.id = LintSettingId;
-		containerEl.appendChild(lintSettings);
 
 		Promise.all([this.state?.getDefaultLintConfig(), this.state?.getStructuredLintConfig()]).then(
 			([defaults, structured]) => {
@@ -282,10 +300,10 @@ export class HarperSettingTab extends PluginSettingTab {
 	}
 
 	async renderLintSettingsToId(searchQuery: string, id: string) {
-		const el = document.getElementById(id);
+		const el = this.containerEl.querySelector<HTMLElement>(`#${id}`);
 		if (!el) return;
 		const effective = await this.state?.getEffectiveLintConfig();
-		this.renderLintSettings(searchQuery, el, effective);
+		this.renderLintSettings(searchQuery, el, effective ?? {});
 	}
 
 	private renderLintSettings(
@@ -293,7 +311,7 @@ export class HarperSettingTab extends PluginSettingTab {
 		containerEl: HTMLElement,
 		effectiveConfig: Record<string, boolean>,
 	) {
-		containerEl.innerHTML = '';
+		containerEl.empty();
 
 		const queryLower = searchQuery.toLowerCase();
 
@@ -311,9 +329,7 @@ export class HarperSettingTab extends PluginSettingTab {
 		);
 
 		if (rendered === 0) {
-			const empty = document.createElement('p');
-			empty.textContent = 'No rules match your search.';
-			containerEl.appendChild(empty);
+			containerEl.createEl('p', { text: 'No rules match your search.' });
 		}
 	}
 
@@ -337,8 +353,7 @@ export class HarperSettingTab extends PluginSettingTab {
 					(setting.Group.label.toLowerCase().includes(queryLower) ||
 						setting.Group.description.toLowerCase().includes(queryLower));
 
-				const childEl = document.createElement('div');
-				childEl.style.marginLeft = '1.5rem';
+				const childEl = createDiv({ cls: 'harper-rule-group' });
 
 				const childCount = this.renderStructuredSettings(
 					setting.Group.child.settings,
@@ -558,18 +573,12 @@ export class HarperSettingTab extends PluginSettingTab {
 
 		const value = this.settings.lintSettings[setting];
 		const descriptionHTML = this.descriptionsHTML?.[setting] ?? '';
-		const fragment = document.createDocumentFragment();
-		if (descriptionHTML !== '') {
-			const template = document.createElement('template');
-			template.innerHTML = descriptionHTML;
-			fragment.appendChild(template.content);
-		}
 
 		const defaultVal = this.defaultLintConfig?.[setting];
 
 		new Setting(containerEl)
 			.setName(label ?? startCase(setting))
-			.setDesc(fragment)
+			.setDesc(sanitizeHTMLToDom(descriptionHTML))
 			.addDropdown((dropdown) => {
 				this.setDropdownHoverText(
 					dropdown,
@@ -585,10 +594,13 @@ export class HarperSettingTab extends PluginSettingTab {
 					.addOption('disable', offLabel)
 					.setValue(effective ? 'enable' : 'disable')
 					.onChange(async (v) => {
+						const settings = this.settings;
+						if (!settings) return;
+
 						// The structured config only organizes rules for display.
 						// Persist changes through the flat lint config keyed by rule name.
-						this.settings.lintSettings[setting] = v === 'enable';
-						await this.state?.initializeFromSettings(this.settings);
+						settings.lintSettings[setting] = v === 'enable';
+						await this.state?.initializeFromSettings(settings);
 						this.settings = await this.state?.getSettings();
 						this.renderLintSettingsToId(this.currentRuleSearchQuery, LintSettingId);
 						this.updateToggleAllRulesButton();
@@ -618,13 +630,16 @@ export class HarperSettingTab extends PluginSettingTab {
 			}
 
 			dropdown.setValue(currentName).onChange(async (selected) => {
+				const settings = this.settings;
+				if (!settings) return;
+
 				// The structured config only organizes rules for display.
 				// Persist changes through the flat lint config keyed by rule name.
 				for (const name of setting.names) {
-					this.settings.lintSettings[name] = name === selected;
+					settings.lintSettings[name] = name === selected;
 				}
 
-				await this.state?.initializeFromSettings(this.settings);
+				await this.state?.initializeFromSettings(settings);
 				this.settings = await this.state?.getSettings();
 				this.renderLintSettingsToId(this.currentRuleSearchQuery, LintSettingId);
 				this.updateToggleAllRulesButton();

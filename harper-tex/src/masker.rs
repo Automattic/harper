@@ -103,7 +103,7 @@ fn newline_whitespace_at_cursor(cursor: usize, source: &[char]) -> Option<usize>
 }
 
 /// Display math `$$ ... $$`. Only a contiguous, unescaped `$$` closes.
-/// A single `$` inside does NOT close. Unclosed runs mask to EOF.
+/// A single `$` inside does NOT close. When no closing pair exists, mask only the two delimiters.
 fn display_math_at_cursor(cursor: usize, source: &[char]) -> Option<usize> {
     if source.get(cursor) != Some(&'$') || source.get(cursor + 1) != Some(&'$') {
         return None;
@@ -121,11 +121,11 @@ fn display_math_at_cursor(cursor: usize, source: &[char]) -> Option<usize> {
         i += 1;
     }
 
-    Some(source.len() - cursor)
+    Some(2)
 }
 
 /// Inline math `$ ... $`. Closer is the next unescaped `$`, even if it is
-/// part of a `$$` run (TeX `$`-closes-`$`). Unclosed runs mask to EOF.
+/// part of a `$$` run (TeX `$`-closes-`$`). An unmatched dollar is left visible.
 fn inline_math_at_cursor(cursor: usize, source: &[char]) -> Option<usize> {
     if source.get(cursor) != Some(&'$') {
         return None;
@@ -147,7 +147,7 @@ fn inline_math_at_cursor(cursor: usize, source: &[char]) -> Option<usize> {
         i += 1;
     }
 
-    Some(source.len() - cursor)
+    None
 }
 
 /// Math with an escaped delimiter pair: `\( ... \)` inline or `\[ ... \]`
@@ -334,7 +334,28 @@ fn command_at_cursor(cursor: usize, source: &[char], actions: &mut VecDeque<Curs
         return false;
     };
 
-    let content_commands = [
+    let diff = 1 + name.len() + square_content.map(|c| c.len() + 2).unwrap_or_default();
+
+    if let Some(curly_content) = curly_content {
+        if is_content_command(name) {
+            actions.push_back(CursorAction::PushMaskAndIncBy(diff + 1));
+            actions.push_back(CursorAction::IncBy(curly_content.len()));
+            actions.push_back(CursorAction::PushMaskAndIncBy(1));
+            true
+        } else {
+            actions.push_back(CursorAction::PushMaskAndIncBy(
+                curly_content.len() + diff + 2,
+            ));
+            true
+        }
+    } else {
+        actions.push_back(CursorAction::PushMaskAndIncBy(diff));
+        true
+    }
+}
+
+fn is_content_command(name: &[char]) -> bool {
+    [
         "section",
         "title",
         "subsection",
@@ -346,29 +367,9 @@ fn command_at_cursor(cursor: usize, source: &[char], actions: &mut VecDeque<Curs
         "part",
         "chapter",
         "caption",
-    ];
-    let is_content_command = content_commands
-        .iter()
-        .any(|c| name.iter().copied().eq(c.chars()));
-
-    let diff = 1 + name.len() + square_content.map(|c| c.len() + 2).unwrap_or_default();
-
-    if let Some(curly_content) = curly_content {
-        if is_content_command {
-            actions.push_back(CursorAction::PushMaskAndIncBy(diff + 1));
-            actions.push_back(CursorAction::IncBy(curly_content.len()));
-            actions.push_back(CursorAction::PushMaskAndIncBy(1));
-            true
-        } else {
-            actions.push_back(CursorAction::PushMaskAndIncBy(
-                curly_content.len() + diff + 1,
-            ));
-            true
-        }
-    } else {
-        actions.push_back(CursorAction::PushMaskAndIncBy(diff));
-        true
-    }
+    ]
+    .iter()
+    .any(|command| name.iter().copied().eq(command.chars()))
 }
 
 fn is_math_env(env: &[char]) -> bool {
@@ -542,11 +543,22 @@ fn deconstruct_command<'a>(source: &'a [char]) -> Option<CommandComponents<'a>> 
 
     // The optional curly braces
     let curly_content = if source.get(cursor) == Some(&'{') {
-        cursor += 1;
+        let argument = &source[cursor + 1..];
+        let first_close = argument.iter().position(|&ch| ch == '}')?;
+        let backslashes = argument[..first_close]
+            .iter()
+            .rev()
+            .take_while(|&&ch| ch == '\\')
+            .count();
 
-        let brace_len = source.iter().skip(cursor).position(|t| *t == '}')?;
-        let content = source.get(cursor..cursor + brace_len)?;
-        Some(content)
+        // Keep the original boundary for content commands so nested commands
+        // can still be scanned. For opaque commands, extend only to a balanced end.
+        let end = if !backslashes.is_multiple_of(2) && !is_content_command(name) {
+            balanced_closing_brace(argument).unwrap_or(first_close)
+        } else {
+            first_close
+        };
+        Some(&argument[..end])
     } else {
         None
     };
@@ -558,6 +570,28 @@ fn deconstruct_command<'a>(source: &'a [char]) -> Option<CommandComponents<'a>> 
     })
 }
 
+/// Find the matching closing brace from inside an argument, ignoring escapes and comments.
+fn balanced_closing_brace(source: &[char]) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut chars = source.iter().copied().enumerate();
+    while let Some((index, ch)) = chars.next() {
+        match ch {
+            '\\' => {
+                // Skip the escaped character, which can itself be a backslash.
+                chars.next();
+            }
+            '%' => {
+                chars.by_ref().find(|&(_, ch)| ch == '\n');
+            }
+            '{' => depth += 1,
+            '}' if depth == 0 => return Some(index),
+            '}' => depth -= 1,
+            _ => {}
+        }
+    }
+    None
+}
+
 #[derive(Debug)]
 enum CursorAction {
     IncBy(usize),
@@ -566,11 +600,21 @@ enum CursorAction {
 
 #[cfg(test)]
 mod tests {
-    use harper_core::Masker as _;
+    use harper_core::{CharStringExt, Masker as _};
 
     use crate::masker::CommandComponents;
 
     use super::{Masker, deconstruct_command};
+
+    fn allowed_spans(source: &str) -> Vec<String> {
+        let source: Vec<_> = source.chars().collect();
+
+        Masker::default()
+            .create_mask(&source)
+            .iter_allowed(&source)
+            .map(|(_, chars)| chars.iter().collect())
+            .collect()
+    }
 
     #[test]
     fn does_not_mask_spaces_within_sentence() {
@@ -925,11 +969,14 @@ mod tests {
     }
 
     #[test]
-    fn five_dollars_mask_all() {
-        // `$$$$$` alone: greedy `$$`+`$$` pair + dangling `$`->EOF, all masked.
+    fn five_dollars_preserve_dangling_dollar() {
+        // A complete display region is masked; retain the unmatched dollar.
         let source: Vec<_> = "$$$$$".chars().collect();
         let mask = Masker::default().create_mask(&source);
-        assert_eq!(mask.iter_allowed(&source).next(), None);
+        assert_eq!(
+            mask.iter_allowed(&source).next().map(|(_, chars)| chars),
+            Some(&['$'][..])
+        );
     }
 
     #[test]
@@ -958,8 +1005,8 @@ mod tests {
     }
 
     #[test]
-    fn unclosed_display_to_eof() {
-        assert_eq!(allowed_text("A $$ b c"), "A ");
+    fn unclosed_display_preserves_prose() {
+        assert_eq!(allowed_text("A $$ b c"), "A  b c");
     }
 
     #[test]
@@ -1014,6 +1061,39 @@ mod tests {
     }
 
     #[test]
+    fn leaves_text_after_unmatched_inline_math_allowed() {
+        assert_eq!(allowed_spans("before $after"), ["before $after"]);
+    }
+
+    #[test]
+    fn masks_paired_inline_math() {
+        assert_eq!(allowed_spans("before $x$ after"), ["before ", " after"]);
+    }
+
+    #[test]
+    fn preserves_text_between_escaped_dollars() {
+        assert_eq!(
+            allowed_spans(r"before \$x\$ after"),
+            ["before ", "x", " after"]
+        );
+    }
+
+    #[test]
+    fn masks_text_between_parenthesized_math_delimiters() {
+        assert_eq!(allowed_spans(r"before \(x\) after"), ["before ", " after"]);
+    }
+
+    #[test]
+    fn masks_empty_inline_math() {
+        assert_eq!(allowed_spans("before $$ after"), ["before ", " after"]);
+    }
+
+    #[test]
+    fn leaves_trailing_dollar_allowed() {
+        assert_eq!(allowed_spans("before $"), ["before $"]);
+    }
+
+    #[test]
     fn emits_all_command_components_correctly() {
         let source: Vec<_> = r"\begin[some]{math}".chars().collect();
         let CommandComponents {
@@ -1060,6 +1140,44 @@ mod tests {
         assert_eq!(name.iter().collect::<String>(), "begin");
         assert_eq!(square_content, None);
         assert_eq!(curly_content.unwrap().iter().collect::<String>(), "math");
+    }
+
+    #[test]
+    fn reads_full_command_argument_with_escaped_braces() {
+        let source: Vec<_> = r"\mbox{$\{hey\}$} after".chars().collect();
+        let command = deconstruct_command(&source).unwrap();
+        assert!(command.curly_content.unwrap().eq_str(r"$\{hey\}$"));
+    }
+
+    #[test]
+    fn masks_the_closing_brace_of_an_opaque_command() {
+        assert_eq!(
+            allowed_spans(r"before \mbox{hidden} after"),
+            ["before ", " after"]
+        );
+    }
+
+    #[test]
+    fn leaves_prose_after_an_unclosed_opaque_argument() {
+        assert_eq!(
+            allowed_spans(r"before \mbox{hidden \} ewrar \section{Title} after"),
+            ["before ", " ewrar ", "Title", " after"]
+        );
+    }
+
+    #[test]
+    fn masks_nested_command_after_escaped_brace_in_content() {
+        assert_eq!(
+            allowed_spans(r"\section{Heading \} with \textbf{bold} words}"),
+            [r"Heading \", " with ", "bold", " words}"]
+        );
+    }
+
+    #[test]
+    fn closes_group_after_escaped_backslash() {
+        let source: Vec<_> = r"\mbox{hey\\} after".chars().collect();
+        let command = deconstruct_command(&source).unwrap();
+        assert!(command.curly_content.unwrap().eq_str(r"hey\\"));
     }
 
     #[test]
