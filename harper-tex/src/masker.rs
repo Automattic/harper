@@ -30,6 +30,8 @@ impl harper_core::Masker for Masker {
                 actions.push_back(CursorAction::PushMaskAndIncBy(s));
             } else if let Some(s) = equation_at_cursor(cursor, source) {
                 actions.push_back(CursorAction::PushMaskAndIncBy(s));
+            } else if let Some(s) = table_preamble_at_cursor(cursor, source) {
+                actions.push_back(CursorAction::PushMaskAndIncBy(s));
             } else if !command_at_cursor(cursor, source, &mut actions) {
                 actions.push_back(CursorAction::IncBy(1));
             }
@@ -215,6 +217,41 @@ fn equation_at_cursor(cursor: usize, source: &[char]) -> Option<usize> {
     } else {
         None
     }
+}
+
+fn table_preamble_at_cursor(cursor: usize, source: &[char]) -> Option<usize> {
+    let CommandComponents {
+        name,
+        square_content,
+        curly_content,
+    } = deconstruct_command(&source[cursor..])?;
+
+    if !name.eq_str("begin") || square_content.is_some() {
+        return None;
+    }
+
+    let env = curly_content?;
+    let mut required_args = match env {
+        _ if env.eq_str("tabular") || env.eq_str("longtable") => 1,
+        _ if env.eq_str("tabular*") || env.eq_str("tabularx") => 2,
+        _ => return None,
+    };
+
+    let mut len = r"\begin{}".len() + env.len();
+
+    while required_args > 0 {
+        let argument = &source[cursor + len..];
+        len += match argument.first()? {
+            '[' => argument.iter().position(|&c| c == ']')? + 1,
+            '{' => {
+                required_args -= 1;
+                balanced_closing_brace(&argument[1..])? + 2
+            }
+            _ => return None,
+        };
+    }
+
+    Some(len)
 }
 
 struct CommandComponents<'a> {
@@ -491,6 +528,39 @@ mod tests {
     #[test]
     fn leaves_trailing_dollar_allowed() {
         assert_eq!(allowed_text("before $"), ["before $"]);
+    }
+
+    #[test]
+    fn masks_tabular_column_specification() {
+        assert_eq!(
+            allowed_text(r"\begin{tabular}{lcr} cell \end{tabular}"),
+            [" cell "]
+        );
+    }
+
+    #[test]
+    fn masks_column_specification_with_position_and_nested_braces() {
+        assert_eq!(
+            allowed_text(r"\begin{longtable}[c]{p{3cm}@{}ll} cell"),
+            [" cell"]
+        );
+    }
+
+    #[test]
+    fn masks_width_and_column_specification() {
+        assert_eq!(
+            allowed_text(r"\begin{tabularx}{\linewidth}{lXr} cell"),
+            [" cell"]
+        );
+        assert_eq!(
+            allowed_text(r"\begin{tabular*}{\textwidth}[t]{lrr} cell"),
+            [" cell"]
+        );
+    }
+
+    #[test]
+    fn keeps_old_behavior_for_unterminated_column_specification() {
+        assert_eq!(allowed_text(r"\begin{tabular}{lcr"), allowed_text("{lcr"));
     }
 
     #[test]
