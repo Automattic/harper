@@ -560,4 +560,17 @@ mod lints {
     fn dont_flag_she_learnt() {
         assert_no_lints("She learnt to swim.", test_linter());
     }
+
+    #[test]
+    fn dont_flag_she_tore() {
+        assert_no_lints(
+            "She tore the last button out with a hiss, her gown sundering agonizingly close to revelation before she set it into my palm.",
+            test_linter(),
+        );
+    }
+
+    #[test]
+    fn dont_flag_irregular_preterites() {
+        assert_no_lints("He hid the key and she swore an oath.", test_linter());
+    }
 }

@@ -1293,7 +1293,7 @@
 > flee from Justice , and  be       found  in        another State    , shall on  Demand  of the
 # VB   P    NPr🅪Sg+ . VB/C NSg/VLXB NSg/VP NPr/J/R/P I/D     N🅪Sg/VB+ . VXB   J/P N🅪Sg/VB P  D
 > executive Authority of the State    from which he       fled , be       delivered up         , to be
-# NSg/J     N🅪Sg      P  D   N🅪Sg/VB+ P    I/C+  NPr/ISg+ J    . NSg/VLXB VP/J      NSg/VB/J/P . P  NSg/VLXB
+# NSg/J     N🅪Sg      P  D   N🅪Sg/VB+ P    I/C+  NPr/ISg+ VP/J . NSg/VLXB VP/J      NSg/VB/J/P . P  NSg/VLXB
 > removed to the State    having  Jurisdiction of the Crime    .
 # VP/J    P  D   N🅪Sg/VB+ Nᴹ/Vg/J N🅪Sg         P  D   N🅪Sg/VB+ .
 >

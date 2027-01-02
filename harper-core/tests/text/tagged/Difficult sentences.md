@@ -594,8 +594,8 @@
 # NSg/I/J/C/Dq+ D+  NPl/V3+ VLB J/P . NSg/I/J/R/C IPl+ NSg/VXB NSg/VLXB NSg/VB/J+ .
 > We   had to ration our food  because there was  a    war      on  .
 # IPl+ VP  P  NSg/VB D$+ N🅪Sg+ C/P     R+    VLPt D/P+ N🅪Sg/VB+ J/P .
-> Some     of the cast     went down        with flu  , but     the show's still      on  .
-# I/J/R/Dq P  D   NSg/VB/J VPt  N🅪Sg/VB/J/P P    NSg+ . NSg/C/P D   NSg$   NSg/VB/J/R J/P .
+> Some     of the cast       went down        with flu  , but     the show's still      on  .
+# I/J/R/Dq P  D   NSg/VBPt/J VPt  N🅪Sg/VB/J/P P    NSg+ . NSg/C/P D   NSg$   NSg/VB/J/R J/P .
 > That      TV   programme     that      you    wanted to watch  is  on  now       .
 # I/C/Ddem+ NSg+ NSg/VB/Au/Br+ I/C/Ddem+ ISgPl+ VP/J   P  NSg/VB VL3 J/P NSg/J/R/C .
 > This    is  her     last      song  . You're on  next    !
@@ -684,8 +684,8 @@
 # J/P D/P+ NSg/VB+ . J/P D/P+ NSg/VB+ . J/P D/P+ NSg/VB/J+ . J/P D/P+ NSg/VB+ . J/P D/P+ NSg/VB+ .
 > All          of the responsibility is  on  him  .
 # NSg/I/J/C/Dq P  D+  N🅪Sg+          VL3 J/P ISg+ .
-> I       put     a    bet       on  the winning  horse   .
-# ISg/#r+ NSg/VBP D/P+ NSg/VB/P+ J/P D+  NSg/Vg/J NSg/VB+ .
+> I       put     a    bet         on  the winning  horse   .
+# ISg/#r+ NSg/VBP D/P+ NSg/VBPt/P+ J/P D+  NSg/Vg/J NSg/VB+ .
 > tug     on  the rope    ; push   hard     on  the door    .
 # NSg/VB+ J/P D+  NSg/VB+ . NSg/VB N🅪Sg/J/R J/P D+  NSg/VB+ .
 > I       stubbed my  toe     on  an  old   tree    stump  .
@@ -814,8 +814,8 @@
 # IPl+ VLB Nᴹ/Vg/J P  D+  NSg/VB+ .
 > The water    came      right    to the top      of this    wall    .
 # D+  N🅪Sg/VB+ NSg/VPt/P NPr/VB/J P  D   NSg/VB/J P  I/Ddem+ NPr/VB+ .
-> The coconut fell      to the ground     .
-# D+  N🅪Sg+   NSg/VPt/J P  D+  N🅪Sg/VB/J+ .
+> The coconut fell      to the ground       .
+# D+  N🅪Sg+   NSg/VPt/J P  D+  N🅪Sg/VBPt/J+ .
 > I       gave the book    to him  .
 # ISg/#r+ VPt  D+  NSg/VB+ P  ISg+ .
 > His     face    was  beaten to a   pulp      .
@@ -892,8 +892,8 @@
 # NSg/I+ J/P NPr🅪Sg/VB+ VL3 NSg/VB/J/R P    D$+ NSg/VB+  .
 > He       was  pleased with the outcome .
 # NPr/ISg+ VLPt VP/J    P    D+  NSg+    .
-> I’m upset    with my  father  .
-# K   NSg/VB/J P    D$+ NPr/VB+ .
+> I’m upset      with my  father  .
+# K   NSg/VBPt/J P    D$+ NPr/VB+ .
 > slain   with robbers .
 # NSg/VPp P    NPl     .
 > cut       with a    knife

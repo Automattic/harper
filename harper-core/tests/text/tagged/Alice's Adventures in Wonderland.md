@@ -532,8 +532,8 @@
 # NPr/ISg+ I/C/Ddem NSg/J . VB/C NSg/J/R/C . NSg/C ISg/#r+ NSg/VB/J/C/P N🅪Sg/VLg/J/C I/C/Ddem+ NSg/VB+ . K    NSg/VBPp/P NSg/VB/J/P . NSg/C NSg/R/C . K
 > stay     down        here till       I’m somebody else    ’ — but     , oh     dear     ! ” cried Alice , with a   sudden
 # NSg/VB/J N🅪Sg/VB/J/P R    NSg/VB/C/P K   NSg/I+   NSg/J/C . . NSg/C/P . NPr/VB NSg/VB/J . . VP/J  NPr+  . P    D/P NSg/J
-> burst  of tears   , “ I       do  wish   they would put     their heads   down        ! I       am        so          very tired
-# NSg/VB P  NPl/V3+ . . ISg/#r+ VXB NSg/VB IPl+ VXB   NSg/VBP D$+   NPl/V3+ N🅪Sg/VB/J/P . ISg/#r+ NPr/VLB/J NSg/I/J/R/C J/R  VP/J
+> burst    of tears   , “ I       do  wish   they would put     their heads   down        ! I       am        so          very tired
+# NSg/VBPt P  NPl/V3+ . . ISg/#r+ VXB NSg/VB IPl+ VXB   NSg/VBP D$+   NPl/V3+ N🅪Sg/VB/J/P . ISg/#r+ NPr/VLB/J NSg/I/J/R/C J/R  VP/J
 > of being        all          alone here ! ”
 # P  N🅪Sg/VLg/J/C NSg/I/J/C/Dq J     R    . .
 >
@@ -1552,8 +1552,8 @@
 # N🅪Sg/VB+ VP/J    R     NSg/VB/J NPr/J/R/P D   N🅪Sg/VB+ .
 >
 #
-> “ And  yet      what   a    dear      little      puppy   it       was  ! ” said Alice , as    she  leant against a
-# . VB/C NSg/VB/C NSg/I+ D/P+ NSg/VB/J+ NPr/I/J/Dq+ NSg/VB+ NSg/ISg+ VLPt . . VP/J NPr+  . R/C/P ISg+ ?     C/P     D/P
+> “ And  yet      what   a    dear      little      puppy   it       was  ! ” said Alice , as    she  leant   against a
+# . VB/C NSg/VB/C NSg/I+ D/P+ NSg/VB/J+ NPr/I/J/Dq+ NSg/VB+ NSg/ISg+ VLPt . . VP/J NPr+  . R/C/P ISg+ VP/Comm C/P     D/P
 > buttercup to rest   herself , and  fanned herself with one     of the leaves  : “ I       should
 # NSg       P  NSg/VB ISg+    . VB/C VP     ISg+    P    NSg/I/J P  D   NPl/V3+ . . ISg/#r+ VXB
 > have    liked teaching   it       tricks  very much         , if    — if    I’d only  been   the right    size     to
@@ -2158,8 +2158,8 @@
 # NPr+  VP/J    NSg/I/J/R/C NSg/I/J/R/Dq NSg/P I/Ddem+ . I/C/Ddem ISg+ VP  P  NSg/VBPp NSg/VB/J P    D   NPr🅪Sg/VB/J R/C/P N🅪Sg/VB
 > of their hearing    her     ; and  when    she  next    peeped out          the Fish       - Footman was  gone    ,
 # P  D$+   N🅪Sg/Vg/J+ ISg/D$+ . VB/C NSg/I/C ISg+ NSg/J/P VP/J   NSg/VB/J/R/P D+  N🅪SgPl/VB+ . NSg     VLPt VPp/J/P .
-> and  the other    was  sitting  on  the ground     near       the door    , staring stupidly up         into
-# VB/C D   NSg/VB/J VLPt NSg/Vg/J J/P D   N🅪Sg/VB/J+ NSg/VB/J/P D   NSg/VB+ . Nᴹ/Vg/J R        NSg/VB/J/P P
+> and  the other    was  sitting  on  the ground       near       the door    , staring stupidly up         into
+# VB/C D   NSg/VB/J VLPt NSg/Vg/J J/P D   N🅪Sg/VBPt/J+ NSg/VB/J/P D   NSg/VB+ . Nᴹ/Vg/J R        NSg/VB/J/P P
 > the sky      .
 # D   N🅪Sg/VB+ .
 >
@@ -2388,8 +2388,8 @@
 # VXPt NSg/I/J/R/C . VB/C Nᴹ/Vg/J NSg/ISg+ D/P NSg/VB/J NSg/VB+ NSg/P D   NSg/VB P  Dq    NSg/VB+ .
 >
 #
-> “ Speak  roughly to your little      boy     , And  beat      him  when    he       sneezes : He       only  does
-# . NSg/VB R       P  D$+  NPr/I/J/Dq+ NSg/VB+ . VB/C N🅪Sg/VB/J ISg+ NSg/I/C NPr/ISg+ NPl/V3  . NPr/ISg+ J/R/C NPl/VX3
+> “ Speak  roughly to your little      boy     , And  beat        him  when    he       sneezes : He       only  does
+# . NSg/VB R       P  D$+  NPr/I/J/Dq+ NSg/VB+ . VB/C N🅪Sg/VBPt/J ISg+ NSg/I/C NPr/ISg+ NPl/V3  . NPr/ISg+ J/R/C NPl/VX3
 > it       to annoy  , Because he       knows it       teases . ”
 # NSg/ISg+ P  NSg/VB . C/P     NPr/ISg+ V3    NSg/ISg+ NPl/V3 . .
 >
@@ -2410,8 +2410,8 @@
 # R      VB   D   NPl/V3+ . .
 >
 #
-> “ I       speak  severely to my  boy     , I       beat      him  when    he       sneezes ; For   he       can     thoroughly
-# . ISg/#r+ NSg/VB R        P  D$+ NSg/VB+ . ISg/#r+ N🅪Sg/VB/J ISg+ NSg/I/C NPr/ISg+ NPl/V3  . R/C/P NPr/ISg+ NPr/VXB R
+> “ I       speak  severely to my  boy     , I       beat        him  when    he       sneezes ; For   he       can     thoroughly
+# . ISg/#r+ NSg/VB R        P  D$+ NSg/VB+ . ISg/#r+ N🅪Sg/VBPt/J ISg+ NSg/I/C NPr/ISg+ NPl/V3  . R/C/P NPr/ISg+ NPr/VXB R
 > enjoy The pepper   when    he       pleases ! ”
 # VB    D   N🅪Sg/VB+ NSg/I/C NPr/ISg+ V3      . .
 >
@@ -2954,8 +2954,8 @@
 # NSg/VB ISgPl+ R     NSg/VB/J/R NSg/VPt P  N🅪Sg/VB/J . .
 >
 #
-> “ Perhaps not     , ” Alice cautiously replied : “ but     I       know I       have    to beat      time       when    I
-# . NSg/R   NSg/R/C . . NPr+  R          VP/J    . . NSg/C/P ISg/#r+ VB   ISg/#r+ NSg/VXB P  N🅪Sg/VB/J N🅪Sg/VB/J+ NSg/I/C ISg/#r+
+> “ Perhaps not     , ” Alice cautiously replied : “ but     I       know I       have    to beat        time       when    I
+# . NSg/R   NSg/R/C . . NPr+  R          VP/J    . . NSg/C/P ISg/#r+ VB   ISg/#r+ NSg/VXB P  N🅪Sg/VBPt/J N🅪Sg/VB/J+ NSg/I/C ISg/#r+
 > learn  music      . ”
 # NSg/VB N🅪Sg/VB/J+ . .
 >
@@ -3220,8 +3220,8 @@
 # NPr/VB+ NSg+ . D   NSg/VB VLPt D   J/R/C NSg/I/J+ NPr/I+ VP  I/R/Dq N🅪Sg/VB+  P    D   N🅪Sg/VB+ .
 > and  Alice was  a   good     deal      worse     off        than before , as    the March   Hare had just
 # VB/C NPr+  VLPt D/P NPr/VB/J NSg/VB/J+ NSg/VB/JC NSg/VB/J/P C/P  C/P    . R/C/P D   NPr/VB+ NSg+ VP  J/R
-> upset    the milk     - jug     into his     plate   .
-# NSg/VB/J D   N🅪Sg/VB+ . NSg/VB+ P    ISg/D$+ NSg/VB+ .
+> upset      the milk     - jug     into his     plate   .
+# NSg/VBPt/J D   N🅪Sg/VB+ . NSg/VB+ P    ISg/D$+ NSg/VB+ .
 >
 #
 > Alice did  not     wish   to offend the Dormouse again , so          she  began very cautiously :
@@ -3274,8 +3274,8 @@
 #
 > The Dormouse had closed its     eyes    by this   time       , and  was  going   off        into a   doze   ;
 # D   NSg      VP  VP/J   ISg/D$+ NPl/V3+ P  I/Ddem N🅪Sg/VB/J+ . VB/C VLPt Nᴹ/Vg/J NSg/VB/J/P P    D/P NSg/VB .
-> but     , on  being        pinched by the Hatter , it       woke     up         again with a   little     shriek , and
-# NSg/C/P . J/P N🅪Sg/VLg/J/C VP/J    P  D   NSg/VB . NSg/ISg+ NSg/VB/J NSg/VB/J/P R     P    D/P NPr/I/J/Dq NSg/VB . VB/C
+> but     , on  being        pinched by the Hatter , it       woke      up         again with a   little     shriek , and
+# NSg/C/P . J/P N🅪Sg/VLg/J/C VP/J    P  D   NSg/VB . NSg/ISg+ NSg/VPt/J NSg/VB/J/P R     P    D/P NPr/I/J/Dq NSg/VB . VB/C
 > went on  : “ — that      begins with an  M           , such  as    mouse   - traps  , and  the moon    , and  memory ,
 # VPt  J/P . . . I/C/Ddem+ NPl/V3 P    D/P NPr/VB/J/#r . NSg/I R/C/P NSg/VB+ . NPl/V3 . VB/C D   NPr/VB+ . VB/C N🅪Sg+  .
 > and  muchness — you    know you    say    things are “ much         of a   muchness ” — did  you    ever see
@@ -3335,7 +3335,7 @@
 >
 #
 >              CHAPTER VIII : The Queen’s Croquet - Ground
-# HeadingStart NSg/VB+ #r   . D   NPr$    NSg/VB  . N🅪Sg/VB/J+
+# HeadingStart NSg/VB+ #r   . D   NPr$    NSg/VB  . N🅪Sg/VBPt/J+
 >
 #
 > A   large rose       - tree   stood near       the entrance of the garden    : the roses   growing on  it
@@ -3381,7 +3381,7 @@
 >
 #
 > Seven flung down        his     brush   , and  had just begun “ Well       , of all          the unjust things — ”
-# NSg   VB    N🅪Sg/VB/J/P ISg/D$+ NSg/VB+ . VB/C VP  J/R  VPp   . NSg/VB/J/R . P  NSg/I/J/C/Dq D   J      NPl+   . .
+# NSg   VPt   N🅪Sg/VB/J/P ISg/D$+ NSg/VB+ . VB/C VP  J/R  VPp   . NSg/VB/J/R . P  NSg/I/J/C/Dq D   J      NPl+   . .
 > when    his     eye     chanced to fall    upon Alice , as    she  stood watching them     , and  he
 # NSg/I/C ISg/D$+ NSg/VB+ VP/J    P  N🅪Sg/VB P    NPr+  . R/C/P ISg+ VP    Nᴹ/Vg/J  NSg/IPl+ . VB/C NPr/ISg+
 > checked himself suddenly : the others  looked round      also , and  all          of them     bowed
@@ -3626,8 +3626,8 @@
 # Nᴹ/Vg/J/P J/P   NPr/J/R/P NSg/I/J/C/Dq+ NPl+       . Nᴹ/Vg/J  NSg/VB/J/P C/P     Dq   NSg/VB/J . C       . IPl+
 > got settled down        in        a    minute    or    two , and  the game      began . Alice thought she  had
 # VP  VP/J    N🅪Sg/VB/J/P NPr/J/R/P D/P+ NSg/VB/J+ NPr/C NSg . VB/C D+  NSg/VB/J+ VPt   . NPr+  N🅪Sg/VP ISg+ VP
-> never seen    such  a   curious croquet - ground    in        her     life     ; it       was  all          ridges and
-# R     NSg/VPp NSg/I D/P J       NSg/VB  . N🅪Sg/VB/J NPr/J/R/P ISg/D$+ N🅪Sg/VB+ . NSg/ISg+ VLPt NSg/I/J/C/Dq NPl/V3 VB/C
+> never seen    such  a   curious croquet - ground      in        her     life     ; it       was  all          ridges and
+# R     NSg/VPp NSg/I D/P J       NSg/VB  . N🅪Sg/VBPt/J NPr/J/R/P ISg/D$+ N🅪Sg/VB+ . NSg/ISg+ VLPt NSg/I/J/C/Dq NPl/V3 VB/C
 > furrows ; the balls   were live hedgehogs , the mallets live flamingoes , and  the
 # NPl/V3  . D   NPl/V3+ VLPt VB/J NPl/V3    . D   NPl/V3  VB/J NPl        . VB/C D
 > soldiers had to double   themselves up         and  to stand  on  their hands  and  feet , to
@@ -3656,8 +3656,8 @@
 # I/Ddem+ . R+    VLPt R         D/P NSg/VB+ NPr/C NSg/VB NPr/J/R/P D   NSg/J+ C        ISg+ VP/J   P
 > send   the hedgehog to , and  , as    the doubled - up         soldiers were always getting up         and
 # NSg/VB D   NSg/VB+  P  . VB/C . R/C/P D   VP/J+   . NSg/VB/J/P NPl/V3+  VLPt R      NSg/Vg  NSg/VB/J/P VB/C
-> walking off        to other    parts  of the ground     , Alice soon came      to the conclusion that
-# Nᴹ/Vg/J NSg/VB/J/P P  NSg/VB/J NPl/V3 P  D   N🅪Sg/VB/J+ . NPr+  J/R  NSg/VPt/P P  D   NSg+       I/C/Ddem+
+> walking off        to other    parts  of the ground       , Alice soon came      to the conclusion that
+# Nᴹ/Vg/J NSg/VB/J/P P  NSg/VB/J NPl/V3 P  D   N🅪Sg/VBPt/J+ . NPr+  J/R  NSg/VPt/P P  D   NSg+       I/C/Ddem+
 > it       was  a   very difficult game      indeed .
 # NSg/ISg+ VLPt D/P J/R  VB/J      NSg/VB/J+ R      .
 >
@@ -3724,8 +3724,8 @@
 # V3      P  NSg/IPl+ . VB/C K      NSg/Dq/P NSg+ NSg/C Nᴹ/Vg/J   NSg/ISg+ VL3 NSg/I/J/C/Dq D   NPl+   N🅪Sg/VLg/J/C
 > alive ; for   instance , there’s the arch     I’ve got to go       through next    walking about
 # J     . R/C/P NSg/VB+  . K       D   NSg/VB/J K    VP  P  NSg/VB/J J/P     NSg/J/P Nᴹ/Vg/J J/P
-> at    the other    end    of the ground     — and  I       should have    croqueted the Queen’s hedgehog
-# NSg/P D   NSg/VB/J NSg/VB P  D   N🅪Sg/VB/J+ . VB/C ISg/#r+ VXB    NSg/VXB VP/J      D   NPr$    NSg/VB+
+> at    the other    end    of the ground       — and  I       should have    croqueted the Queen’s hedgehog
+# NSg/P D   NSg/VB/J NSg/VB P  D   N🅪Sg/VBPt/J+ . VB/C ISg/#r+ VXB    NSg/VXB VP/J      D   NPr$    NSg/VB+
 > just now       , only  it       ran away when    it       saw     mine      coming  ! ”
 # J/R  NSg/J/R/C . J/R/C NSg/ISg+ VPt VB/J NSg/I/C NSg/ISg+ NSg/VPt NSg/I/VB+ Nᴹ/Vg/J . .
 >
@@ -3826,8 +3826,8 @@
 # P  D+  N🅪Sg/VB/J+ ISg+ VP  VP/J   D   NSg/J    VB/C VP      NSg/ISg+ NSg/VB/J . D   NSg/VB+ VLPt NSg/J/P .
 > and  both   the hedgehogs were out          of sight    : “ but     it       doesn’t matter   much         , ” thought
 # VB/C I/C/Dq D   NPl/V3    VLPt NSg/VB/J/R/P P  N🅪Sg/VB+ . . NSg/C/P NSg/ISg+ VX3     N🅪Sg/VB+ NSg/I/J/R/Dq . . N🅪Sg/VP
-> Alice , “ as    all          the arches are gone    from this   side     of the ground     . ” So          she  tucked
-# NPr+  . . R/C/P NSg/I/J/C/Dq D   NPl/V3 VLB VPp/J/P P    I/Ddem NSg/VB/J P  D   N🅪Sg/VB/J+ . . NSg/I/J/R/C ISg+ VP/J
+> Alice , “ as    all          the arches are gone    from this   side     of the ground       . ” So          she  tucked
+# NPr+  . . R/C/P NSg/I/J/C/Dq D   NPl/V3 VLB VPp/J/P P    I/Ddem NSg/VB/J P  D   N🅪Sg/VBPt/J+ . . NSg/I/J/R/C ISg+ VP/J
 > it       away under   her     arm       , that     it       might    not     escape  again , and  went back     for   a
 # NSg/ISg+ VB/J NSg/J/P ISg/D$+ NSg/VB/J+ . I/C/Ddem NSg/ISg+ Nᴹ/VXB/J NSg/R/C N🅪Sg/VB R     . VB/C VPt  NSg/VB/J R/C/P D/P
 > little     more         conversation with her     friend    .
@@ -4108,8 +4108,8 @@
 # . D/P+ NSg/VB/J+ NPr🅪Sg+ . D$+  N🅪Sg/I+ . . D   NSg/VB  VPt   NPr/J/R/P D/P NSg/VB/J/R . J    N🅪Sg/VB+ .
 >
 #
-> “ Now       , I       give   you    fair      warning    , ” shouted the Queen   , stamping on  the ground     as    she
-# . NSg/J/R/C . ISg/#r+ NSg/VB ISgPl+ NSg/VB/J+ N🅪Sg/Vg/J+ . . VP/J    D+  NPr/VB+ . NSg      J/P D+  N🅪Sg/VB/J+ R/C/P ISg+
+> “ Now       , I       give   you    fair      warning    , ” shouted the Queen   , stamping on  the ground       as    she
+# . NSg/J/R/C . ISg/#r+ NSg/VB ISgPl+ NSg/VB/J+ N🅪Sg/Vg/J+ . . VP/J    D+  NPr/VB+ . NSg      J/P D+  N🅪Sg/VBPt/J+ R/C/P ISg+
 > spoke   ; “ either you    or    your head      must    be       off        , and  that      in        about half      no        time       !
 # NSg/VPt . . I/C    ISgPl+ NPr/C D$+  NPr/VB/J+ NSg/VXB NSg/VLXB NSg/VB/J/P . VB/C I/C/Ddem+ NPr/J/R/P J/P   N🅪Sg/J/P+ NSg/Dq/P+ N🅪Sg/VB/J+ .
 > Take   your choice  ! ”
@@ -4122,8 +4122,8 @@
 #
 > “ Let’s go       on  with the game      , ” the Queen   said to Alice ; and  Alice was  too much
 # . NSg$  NSg/VB/J J/P P    D   NSg/VB/J+ . . D   NPr/VB+ VP/J P  NPr+  . VB/C NPr+  VLPt R   NSg/I/J/R/Dq
-> frightened to say    a   word    , but     slowly followed her     back     to the croquet - ground     .
-# VP/J       P  NSg/VB D/P NSg/VB+ . NSg/C/P R      VP/J     ISg/D$+ NSg/VB/J P  D   NSg/VB  . N🅪Sg/VB/J+ .
+> frightened to say    a   word    , but     slowly followed her     back     to the croquet - ground       .
+# VP/J       P  NSg/VB D/P NSg/VB+ . NSg/C/P R      VP/J     ISg/D$+ NSg/VB/J P  D   NSg/VB  . N🅪Sg/VBPt/J+ .
 >
 #
 > The other     guests  had taken advantage of the Queen’s absence , and  were resting in
@@ -4443,7 +4443,7 @@
 > “ So          he       did  , so          he       did  , ” said the Gryphon , sighing in        his     turn   ; and  both
 # . NSg/I/J/R/C NPr/ISg+ VXPt . NSg/I/J/R/C NPr/ISg+ VXPt . . VP/J D   ?       . Nᴹ/Vg/J NPr/J/R/P ISg/D$+ NSg/VB . VB/C I/C/Dq
 > creatures hid their faces   in        their paws    .
-# NPl+      VB  D$+   NPl/V3+ NPr/J/R/P D$+   NPl/V3+ .
+# NPl+      VPt D$+   NPl/V3+ NPr/J/R/P D$+   NPl/V3+ .
 >
 #
 > “ And  how   many        hours a    day     did  you    do  lessons ? ” said Alice , in        a    hurry   to change
@@ -5500,8 +5500,8 @@
 # VP     NSg/J/P D   NSg/VB/J+ . NSg/VB P    D   NSg/VB P  ISg/D$+ NSg/VB . NSg/Vg/J  NSg/I/J/C/Dq D   NPl
 > on  to the heads  of the crowd   below , and  there they lay        sprawling about ,
 # J/P P  D   NPl/V3 P  D   NSg/VB+ P     . VB/C R+    IPl+ NSg/VBPt/J Nᴹ/Vg/J   J/P   .
-> reminding her     very much         of a   globe  of goldfish she  had accidentally upset    the
-# Nᴹ/Vg/J   ISg/D$+ J/R  NSg/I/J/R/Dq P  D/P NSg/VB P  NSgPl    ISg+ VP  R            NSg/VB/J D
+> reminding her     very much         of a   globe  of goldfish she  had accidentally upset      the
+# Nᴹ/Vg/J   ISg/D$+ J/R  NSg/I/J/R/Dq P  D/P NSg/VB P  NSgPl    ISg+ VP  R            NSg/VBPt/J D
 > week   before .
 # NSg/J+ C/P    .
 >
@@ -5536,8 +5536,8 @@
 # VXB   NSg/VLXB R     R/C/P NSg/I/J/R/Dq N🅪Sg/VB NPr/J/R/P D+  NSg/VB/J+ NSg/I/J+ NSg/J+ NSg/VB/J/P R/C/P D   NSg/VB/J . .
 >
 #
-> As    soon as    the jury      had a   little     recovered from the shock  of being        upset    , and
-# R/C/P J/R  R/C/P D+  NSg/VB/J+ VP  D/P NPr/I/J/Dq VP/J+     P    D   N🅪Sg/J P  N🅪Sg/VLg/J/C NSg/VB/J . VB/C
+> As    soon as    the jury      had a   little     recovered from the shock  of being        upset      , and
+# R/C/P J/R  R/C/P D+  NSg/VB/J+ VP  D/P NPr/I/J/Dq VP/J+     P    D   N🅪Sg/J P  N🅪Sg/VLg/J/C NSg/VBPt/J . VB/C
 > their slates and  pencils had been   found  and  handed back     to them     , they set       to
 # D$+   NPl/V3 VB/C NPl/V3+ VP  VLPp/B NSg/VP VB/C VP/J   NSg/VB/J P  NSg/IPl+ . IPl+ NPr/VBP/J P
 > work    very diligently to write  out          a   history of the accident , all          except the
@@ -5886,8 +5886,8 @@
 #
 > At    this    the whole  pack    rose      up         into the air      , and  came      flying  down        upon her     : she
 # NSg/P I/Ddem+ D+  NSg/J+ NSg/VB+ NPr/VPt/J NSg/VB/J/P P    D+  N🅪Sg/VB+ . VB/C NSg/VPt/P Nᴹ/Vg/J N🅪Sg/VB/J/P P    ISg/D$+ . ISg+
-> gave a    little      scream  , half     of fright   and  half     of anger  , and  tried to beat      them
-# VPt  D/P+ NPr/I/J/Dq+ NSg/VB+ . N🅪Sg/J/P P  NSg/VB/J VB/C N🅪Sg/J/P P  Nᴹ/VB+ . VB/C VP/J  P  N🅪Sg/VB/J NSg/IPl+
+> gave a    little      scream  , half     of fright   and  half     of anger  , and  tried to beat        them
+# VPt  D/P+ NPr/I/J/Dq+ NSg/VB+ . N🅪Sg/J/P P  NSg/VB/J VB/C N🅪Sg/J/P P  Nᴹ/VB+ . VB/C VP/J  P  N🅪Sg/VBPt/J NSg/IPl+
 > off        , and  found  herself lying   on  the bank    , with her     head      in        the lap      of her
 # NSg/VB/J/P . VB/C NSg/VP ISg+    Nᴹ/Vg/J J/P D   NSg/VB+ . P    ISg/D$+ NPr/VB/J+ NPr/J/R/P D   NSg/VB/J P  ISg/D$+
 > sister  , who    was  gently brushing away some     dead     leaves  that      had fluttered down
