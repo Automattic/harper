@@ -83,18 +83,14 @@ export default class TextFieldRange {
 			'borderBottomWidth',
 			'borderLeftWidth',
 			'boxSizing',
-			'overflowX',
-			'overflowY',
 		];
 
 		propertiesToCopy.forEach((prop) => {
 			(mirror.style as any)[prop] = (computed as any)[prop];
 		});
 
-		if (field instanceof HTMLTextAreaElement) {
-			mirror.style.overflowX = 'auto';
-			mirror.style.overflowY = 'auto';
-		}
+		// Inputs can report overflow: clip, which prevents the mirror from scrolling.
+		mirror.style.overflow = field instanceof HTMLTextAreaElement ? 'auto' : 'hidden';
 
 		// Position the mirror exactly over the field.
 		TextFieldRange.positionMirror(mirror, field);
