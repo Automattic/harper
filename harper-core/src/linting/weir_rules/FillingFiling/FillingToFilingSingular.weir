@@ -1,0 +1,66 @@
+# `filling` (putting something into a container or cavity) is often typed for
+# `filing` (storing records or submitting legal paperwork). These contexts refer
+# to filing cabinets and systems, legal/tax/IP filings, and nail filing.
+expr officeHead [
+    cabinet, cabinets,
+    system, systems,
+    clerk, clerks,
+    folder, folders,
+    tray, trays
+]
+expr legalLead [court, bankruptcy, tax, SEC, nail]
+expr main <[
+    (filling @officeHead),
+    (@legalLead filling),
+    # "patent filling machine(s)" is a legitimate phrase about a machine.
+    (patent filling ![machine, machines])
+], filling>
+
+let message "Did you mean `filing`?"
+let description "Flags `filling` where `filing` is intended in office, legal, tax, intellectual-property, and grooming phrases."
+let kind "Typo"
+let becomes "filing"
+let strategy "MatchCase"
+
+# True positives: office contexts
+
+test "File it in the filling cabinet." "File it in the filing cabinet."
+test "The filling cabinets line the back wall." "The filing cabinets line the back wall."
+test "The filling system stores every document." "The filing system stores every document."
+test "Our filling systems sync overnight." "Our filing systems sync overnight."
+test "Ask the filling clerk to pull the folder." "Ask the filing clerk to pull the folder."
+test "The filling clerks rotate on Fridays." "The filing clerks rotate on Fridays."
+test "Put the invoice in the filling folder." "Put the invoice in the filing folder."
+test "The filling folders are labeled by year." "The filing folders are labeled by year."
+test "The forms are on the filling tray." "The forms are on the filing tray."
+test "Both filling trays are empty." "Both filing trays are empty."
+
+# True positives: legal, tax, IP, and grooming contexts
+
+test "The court filling was dismissed." "The court filing was dismissed."
+test "The bankruptcy filling lists all debts." "The bankruptcy filing lists all debts."
+test "The tax filling is due next month." "The tax filing is due next month."
+test "The patent filling was approved." "The patent filing was approved."
+test "The SEC filling disclosed the risk." "The SEC filing disclosed the risk."
+test "She booked a nail filling for Friday." "She booked a nail filing for Friday."
+
+# Case preservation
+
+test "The Filling Cabinet is locked." "The Filing Cabinet is locked."
+test "THE FILLING SYSTEM FAILED." "THE FILING SYSTEM FAILED."
+test "A Court Filling Was Filed." "A Court Filing Was Filed."
+
+# Guardrails and false positives
+
+allows "The patent filling machine is patented."
+allows "They ordered two patent filling machines."
+allows "The patent filling machines run on compressed air."
+allows "The filling station is open late."
+allows "The filling machine fills bottles on the line."
+allows "The saw filing machine needs a new blade."
+allows "The band filing machine runs continuously."
+allows "The filing cabinet is already full."
+allows "The court filing was accepted."
+allows "The tax filing is complete."
+allows "The tooth filling was repaired."
+allows "She had a cavity filling yesterday."
