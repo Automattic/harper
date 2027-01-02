@@ -67,6 +67,7 @@ Keep items private by default. When an item needs to be visible outside its modu
 - `docs/harperjs/spans.md`: Explains span objects and how to use them to locate/handle lint ranges.
 - `docs/harperjs/configurerules.md`: How to programmatically read and set `LintConfig` to enable/disable rules.
 - `docs/harperjs/node.md`: Node.js-specific usage notes, especially `LocalLinter` vs `WorkerLinter`.
+- `docs/harperjs/chrome-extension.md`: Using `harper.js` inside a Chrome extension (CSP, bundling, popup demo).
 - `docs/harperjs/CDN.md`: Browser/CDN usage via unpkg and ESM import patterns.
 - `docs/contributors/introduction.md`: Contributor onboarding overview and links to architecture/testing/rule-authoring docs.
 - `docs/contributors/environment.md`: Local development environment setup across Rust, Node/pnpm, and optional Nix shell.

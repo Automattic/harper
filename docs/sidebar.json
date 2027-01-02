@@ -95,6 +95,10 @@
 					"page": "harperjs/node"
 				},
 				{
+					"title": "Chrome Extension",
+					"page": "harperjs/chrome-extension"
+				},
+				{
 					"title": "CDN",
 					"page": "harperjs/CDN"
 				},
