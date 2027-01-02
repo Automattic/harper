@@ -7016,6 +7016,13 @@
 						},
 						{
 							"Bool": {
+								"name": "SuitSuite",
+								"state": true,
+								"label": "Suit / Suite"
+							}
+						},
+						{
+							"Bool": {
 								"name": "SummarySummery",
 								"state": true,
 								"label": "Summary / Summery"

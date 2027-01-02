@@ -1,0 +1,16 @@
+expr possessive [my, your, his, her, its, our, their]
+expr main <(@possessive strong suite~( of)), suite>
+
+let message "The idiom is `strong suit`, from card games."
+let description "Corrects `strong suite` to the idiom `strong suit`."
+let kind "WordChoice"
+let becomes "suit"
+let strategy "MatchCase"
+
+test "Spelling is not my strong suite." "Spelling is not my strong suit."
+test "Cooking was never his strong suite." "Cooking was never his strong suit."
+test "Diplomacy isn't exactly our strong suite." "Diplomacy isn't exactly our strong suit."
+
+allows "Patience is her strong suit."
+allows "The product has a strong suite of tools."
+allows "Their strong suite of products sells well."
