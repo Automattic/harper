@@ -1,6 +1,6 @@
 use crate::{
     CharStringExt, Lint, Token, TokenKind,
-    expr::{Expr, FirstMatchOf, SequenceExpr},
+    expr::{Expr, FirstMatchOf, OwnedExprExt, SequenceExpr},
     linting::{ExprLinter, LintKind, Suggestion, expr_linter::Chunk},
     spell::Dictionary,
 };
@@ -58,6 +58,35 @@ impl<D: Dictionary> PronounVerbAgreement<D> {
         // boxes, does, drops, flies, gets, goes, likes, site, wakes
         // .then_kind_where(|k| k.is_verb_third_person_singular_present_form() && !k.is_plural_noun());
 
+        // "We kids didn't know": "kids" is a plural noun that renames the pronoun, not its verb.
+        // The real verb comes right after it.
+        let pron_with_appositive_plural_noun = SequenceExpr::default()
+            .then_kind_either(
+                TokenKind::is_first_person_plural_pronoun,
+                TokenKind::is_second_person_pronoun,
+            )
+            .t_ws()
+            .then_kind_is_but_is_not(TokenKind::is_plural_noun, TokenKind::is_auxiliary_verb)
+            .t_ws()
+            .then_any_of([
+                Box::new(SequenceExpr::default().then_kind_either(
+                    TokenKind::is_auxiliary_verb,
+                    TokenKind::is_verb_simple_past_form,
+                )),
+                Box::new(SequenceExpr::default().then_kind_is_but_isnt_any_of(
+                    TokenKind::is_verb_lemma,
+                    &[
+                        TokenKind::is_verb_third_person_singular_present_form,
+                        TokenKind::is_preposition,
+                    ] as &[_],
+                )),
+                Box::new(
+                    SequenceExpr::default()
+                        .then_kind_where(TokenKind::is_verb_past_form)
+                        .t_ws(),
+                ),
+            ]);
+
         let third_person_sing_pres_pron = |t: &Token, _: &[char]| {
             t.kind.is_subject_pronoun()
                 && !t.kind.is_object_pronoun()
@@ -80,7 +109,10 @@ impl<D: Dictionary> PronounVerbAgreement<D> {
         Self {
             expr: FirstMatchOf::new(vec![
                 // One Expr for the "I walks" type:
-                Box::new(non_3p_sing_pres_pron_with_3p_sing_pres_verb),
+                Box::new(
+                    non_3p_sing_pres_pron_with_3p_sing_pres_verb
+                        .but_not(pron_with_appositive_plural_noun),
+                ) as Box<dyn Expr>,
                 // Two Expr's for the "he walk" type:
                 Box::new(
                     SequenceExpr::with(third_person_sing_pres_pron)
@@ -549,6 +581,75 @@ mod lints {
     #[test]
     fn dont_flag_4388() {
         assert_no_lints("We humans are naturally curious.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_kids() {
+        assert_no_lints(
+            "We kids didn't know the water was dangerous.",
+            test_linter(),
+        );
+    }
+
+    #[test]
+    fn dont_flag_5234_we_adults() {
+        assert_no_lints("We adults should know better.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_cooks() {
+        assert_no_lints("We cooks take pride in our work.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_guards() {
+        assert_no_lints("We guards watched the entrance.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_fools() {
+        assert_no_lints("We fools believed every word he said.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_volunteers() {
+        assert_no_lints("We volunteers arrived early.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_parents() {
+        assert_no_lints("We parents worry too much.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_we_hosts() {
+        assert_no_lints("We hosts made everyone feel welcome.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_already_passing() {
+        assert_no_lints("We teenagers thought we knew everything.", test_linter());
+        assert_no_lints("We Americans tend to do things differently.", test_linter());
+        assert_no_lints("We writers often struggle with dialogue.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_5234_you_kids() {
+        assert_no_lints("You kids should go to bed.", test_linter());
+    }
+
+    #[test]
+    fn still_flags_5234_we_walks() {
+        assert_suggestion_result(
+            "We walks to school every day.",
+            test_linter(),
+            "We walk to school every day.",
+        );
+    }
+
+    #[test]
+    fn still_flags_5234_we_drops() {
+        assert_suggestion_result("We drops the ball.", test_linter(), "We drop the ball.");
     }
 
     #[test]
