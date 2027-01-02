@@ -1,10 +1,86 @@
 use crate::{
-    Token, TokenKind,
-    expr::{All, Expr, FirstMatchOf, SequenceExpr},
+    CharStringExt, Token,
+    expr::{All, Expr, SequenceExpr},
     irregular_verbs::IrregularVerbs,
-    linting::{ExprLinter, Lint, LintKind, Suggestion, expr_linter::Chunk},
+    linting::{
+        ExprLinter, Lint, LintKind, Suggestion,
+        expr_linter::{
+            Chunk, followed_by_hyphen, followed_by_token, followed_by_word, preceded_by_word,
+        },
+    },
     patterns::{InflectionOfBe, WordSet},
 };
+
+/// Adverbs that often come between an auxiliary verb and the participle,
+/// as in "have already gone" or "was never seen".
+const ADVERBS: &[&str] = &[
+    "already",
+    "also",
+    "always",
+    "apparently",
+    "actually",
+    "clearly",
+    "definitely",
+    "even",
+    "eventually",
+    "ever",
+    "finally",
+    "just",
+    "never",
+    "not",
+    "now",
+    "obviously",
+    "only",
+    "originally",
+    "previously",
+    "probably",
+    "really",
+    "recently",
+    "simply",
+    "since",
+    "still",
+];
+
+/// Forms of "be" that can start a passive, including negated ones.
+const PASSIVE_BE: &[&str] = &[
+    "be", "am", "is", "are", "was", "were", "been", "being", "isn't", "aren't", "wasn't",
+    "weren't", "isnt", "arent", "wasnt", "werent",
+];
+
+/// Nouns that often introduce an instruction with a base form, as in "the plan is take it slow".
+const INSTRUCTION_NOUNS: &[&str] = &[
+    "advice",
+    "aim",
+    "answer",
+    "approach",
+    "choice",
+    "fix",
+    "goal",
+    "idea",
+    "instinct",
+    "instruction",
+    "job",
+    "key",
+    "move",
+    "option",
+    "plan",
+    "point",
+    "priority",
+    "reaction",
+    "recommendation",
+    "response",
+    "rule",
+    "solution",
+    "step",
+    "strategy",
+    "suggestion",
+    "task",
+    "thing",
+    "thought",
+    "trick",
+    "way",
+    "workaround",
+];
 
 /// Corrects simple past tense verbs to past participle after auxiliary verbs like "have" or "be".
 pub struct SimplePastToPastParticiple {
@@ -13,47 +89,142 @@ pub struct SimplePastToPastParticiple {
 
 impl Default for SimplePastToPastParticiple {
     fn default() -> Self {
+        let adverb = || SequenceExpr::word_set(ADVERBS).t_ws();
+
         Self {
             expr: All::new(vec![
                 // positive: the general case
                 Box::new(
                     SequenceExpr::any_of([
-                        // for perfect tenses
-                        Box::new(WordSet::new(["have", "had", "has", "having"])) as Box<dyn Expr>,
-                        // for passive voice
-                        Box::new(InflectionOfBe::default()),
-                        // pronoun + have contractions
-                        Box::new(WordSet::new([
-                            "I've", "I'd", "we've", "we'd", "you've", "you'd", "he's", "he'd",
-                            "she's", "she'd", "it's", "it'd", "they've", "they'd",
-                        ])),
+                        Box::new(
+                            SequenceExpr::any_of([
+                                // for perfect tenses
+                                Box::new(WordSet::new(["have", "had", "has", "having"]))
+                                    as Box<dyn Expr>,
+                                // for passive voice
+                                Box::new(InflectionOfBe::default()),
+                                // pronoun + have contractions
+                                Box::new(WordSet::new([
+                                    "I've", "I'd", "we've", "we'd", "you've", "you'd", "he's",
+                                    "he'd", "she's", "she'd", "it's", "it'd", "they've", "they'd",
+                                ])),
+                                // negated auxiliaries
+                                Box::new(WordSet::new([
+                                    "haven't", "hasn't", "hadn't", "isn't", "aren't", "wasn't",
+                                    "weren't", "havent", "hasnt", "hadnt", "isnt", "arent",
+                                    "wasnt", "werent",
+                                ])),
+                                // modal + have contractions
+                                Box::new(WordSet::new([
+                                    "could've",
+                                    "would've",
+                                    "should've",
+                                    "might've",
+                                    "must've",
+                                    "couldve",
+                                    "wouldve",
+                                    "shouldve",
+                                    "mightve",
+                                    "mustve",
+                                ])),
+                            ])
+                            .t_ws()
+                            .then_optional(adverb())
+                            .then_optional(adverb()),
+                        ) as Box<dyn Expr>,
                         // pronoun + have contractions missing apostrophes
-                        Box::new(WordSet::new([
-                            "Ive", "Id", "weve", "wed", "youve", "youd", "hes", "hed", "shes",
-                            "shed", "its", "itd", "theyve", "theyd",
-                        ])),
+                        Box::new(
+                            SequenceExpr::word_set([
+                                "Ive", "Id", "weve", "wed", "youve", "youd", "hes", "hed", "shes",
+                                "shed", "its", "itd", "theyve", "theyd",
+                            ])
+                            .t_ws(),
+                        ),
                     ])
-                    .t_ws()
-                    .then_kind_is_but_is_not(
-                        TokenKind::is_verb_simple_past_form,
-                        TokenKind::is_verb_past_participle_form,
-                    ),
+                    .then_kind_where(|kind| {
+                        (kind.is_verb_simple_past_form() || kind.is_verb_lemma())
+                            && !kind.is_verb_past_participle_form()
+                    }),
                 ),
                 // negative: exceptions
-                Box::new(SequenceExpr::unless(FirstMatchOf::new(vec![
-                    Box::new(
-                        SequenceExpr::with(InflectionOfBe::default())
-                            .t_any()
-                            .t_aco("woke"),
-                    ),
-                    Box::new(
-                        SequenceExpr::aco("id")
-                            .t_any()
-                            .then_word_set(["came", "did", "went"]),
-                    ),
-                ]))),
+                Box::new(SequenceExpr::unless(
+                    SequenceExpr::aco("id")
+                        .t_any()
+                        .then_word_set(["came", "did", "went"]),
+                )),
             ]),
         }
+    }
+}
+
+impl SimplePastToPastParticiple {
+    /// The participle for a simple past form, as in "have went" → "have gone".
+    fn participle_for_simple_past(verb: &str) -> Option<String> {
+        IrregularVerbs::curated()
+            .get_past_participle_for_preterite(verb)
+            .filter(|pp| !pp.eq_ignore_ascii_case(verb))
+            .map(str::to_string)
+    }
+
+    /// The participle for a base form in a passive, as in "were send" → "were sent".
+    fn participle_for_lemma(
+        toks: &[Token],
+        src: &[char],
+        context: Option<(&[Token], &[Token])>,
+    ) -> Option<String> {
+        let aux = toks.first()?.get_str(src).to_lowercase();
+        let verb_tok = toks.last()?;
+        let verb = verb_tok.get_str(src);
+
+        if !PASSIVE_BE.contains(&aux.as_str())
+            || verb_tok.kind.is_verb_simple_past_form()
+            || verb_tok.kind.is_adjective()
+            // "lie" can mean "tell a lie", whose participle is "lied", not "lain".
+            || verb.eq_ignore_ascii_case("lie")
+        {
+            return None;
+        }
+
+        // "All you need to do is give it a try" uses the base form on purpose.
+        let after_do = preceded_by_word(context, |tok| {
+            tok.get_ch(src)
+                .eq_any_ignore_ascii_case_str(&["do", "does", "did", "doing", "done"])
+        });
+
+        if verb_tok
+            .get_ch(src)
+            .eq_any_ignore_ascii_case_str(&["fall", "spring"])
+            && preceded_by_word(context, |tok| tok.get_ch(src).eq_str("season"))
+        {
+            return None;
+        }
+
+        // "The jobs were build failures" uses the base form as a noun.
+        let ends_phrase = followed_by_word(context, |word| {
+            word.kind.is_preposition()
+                || word.kind.is_determiner()
+                || word.kind.is_pronoun()
+                || word.kind.is_adverb()
+        }) || (followed_by_token(context, |tok| tok.kind.is_punctuation())
+            && !followed_by_hyphen(context))
+            || context.is_none_or(|(_, after)| after.is_empty());
+
+        // "The plan is take it slow" uses the base form on purpose.
+        let after_instruction = preceded_by_word(context, |tok| {
+            tok.get_ch(src)
+                .eq_any_ignore_ascii_case_str(INSTRUCTION_NOUNS)
+        }) && !followed_by_word(context, |word| {
+            word.get_ch(src).eq_any_ignore_ascii_case_str(&["to", "by"])
+        });
+
+        if after_do || after_instruction || !ends_phrase {
+            return None;
+        }
+
+        IrregularVerbs::curated()
+            .get_past_participle_for_lemma(&verb)
+            .filter(|pp| !pp.eq_ignore_ascii_case(&verb))
+            .map(str::to_string)
     }
 }
 
@@ -64,43 +235,72 @@ impl ExprLinter for SimplePastToPastParticiple {
         &self.expr
     }
 
-    fn match_to_lint(&self, toks: &[Token], src: &[char]) -> Option<Lint> {
-        if toks.len() != 3 || !toks[1].kind.is_whitespace() || !toks[2].kind.is_verb() {
+    fn match_to_lint_with_context(
+        &self,
+        toks: &[Token],
+        src: &[char],
+        context: Option<(&[Token], &[Token])>,
+    ) -> Option<Lint> {
+        let verb_tok = toks.last()?;
+        if toks.len() < 3 || !verb_tok.kind.is_verb() {
             return None;
         }
 
-        let verb_tok = &toks[2];
+        let verb = verb_tok.get_str(src);
+        let aux = toks[0].get_str(src).to_lowercase();
+        if PASSIVE_BE.contains(&aux.as_str()) || matches!(aux.as_str(), "he's" | "she's" | "it's") {
+            if verb.eq_ignore_ascii_case("woke")
+                && !followed_by_word(context, |word| {
+                    word.get_ch(src).eq_any_ignore_ascii_case_str(&["up", "by"])
+                })
+            {
+                return None;
+            }
+            if verb.eq_ignore_ascii_case("broke")
+                && (toks.len() > 3 || aux.ends_with("n't") || aux.ends_with("nt"))
+            {
+                return None;
+            }
+            if toks.len() > 3
+                && toks[toks.len() - 3].get_ch(src).eq_str("still")
+                && preceded_by_word(context, |word| {
+                    word.get_ch(src)
+                        .eq_any_ignore_ascii_case_str(&["who", "which", "that"])
+                })
+                && followed_by_word(context, |word| {
+                    word.kind.is_determiner() || word.kind.is_pronoun()
+                })
+            {
+                return None;
+            }
+        }
 
-        let simple_past = verb_tok.get_str(src);
+        let (past_participle, message) = if let Some(pp) = Self::participle_for_simple_past(&verb) {
+            let message = format!(
+                "Use the past participle `{pp}` instead of `{verb}` when using compound tenses or passive voice."
+            );
+            (pp, message)
+        } else {
+            let pp = Self::participle_for_lemma(toks, src, context)?;
+            let message =
+                format!("Use the past participle `{pp}` instead of `{verb}` in the passive voice.");
+            (pp, message)
+        };
 
-        if let Some(past_participle) = IrregularVerbs::curated()
-            .get_past_participle_for_preterite(&simple_past)
-            .filter(|pp| !pp.eq_ignore_ascii_case(&simple_past))
-        {
-            let suggestions = vec![Suggestion::replace_with_match_case(
+        Some(Lint {
+            span: verb_tok.span,
+            lint_kind: LintKind::Grammar,
+            suggestions: vec![Suggestion::replace_with_match_case(
                 past_participle.chars().collect(),
                 verb_tok.get_ch(src),
-            )];
-
-            let message = format!(
-                "Use the past participle `{}` instead of `{}` when using compound tenses or passive voice.",
-                past_participle, simple_past
-            );
-
-            Some(Lint {
-                span: verb_tok.span,
-                lint_kind: LintKind::Grammar,
-                suggestions,
-                message,
-                ..Default::default()
-            })
-        } else {
-            None
-        }
+            )],
+            message,
+            ..Default::default()
+        })
     }
 
     fn description(&self) -> &str {
-        "Corrects simple past tense verbs to past participle after auxiliary verbs like \"have\" or \"be\"."
+        "Corrects simple past tense and base form verbs to past participle after auxiliary verbs like \"have\" or \"be\"."
     }
 }
 
@@ -272,7 +472,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "'Woke' is also an adjective these days"]
     fn being_woke() {
         assert_suggestion_result(
             "and the containers will not being woke up until I execute a \"docker ps\"",
@@ -540,6 +739,286 @@ mod tests {
         assert_no_lints(
             "the tuning-fork that had been struck upon a star",
             test_linter(),
+        );
+    }
+
+    // Adverbs, negations and modal contractions
+
+    #[test]
+    fn correct_ive_already_ran_issue_5241() {
+        assert_suggestion_result(
+            "I've already ran into a snag on my desktop Linux test.",
+            test_linter(),
+            "I've already run into a snag on my desktop Linux test.",
+        );
+    }
+
+    #[test]
+    fn correct_have_never_saw() {
+        assert_suggestion_result(
+            "I have never saw anything like it.",
+            test_linter(),
+            "I have never seen anything like it.",
+        );
+    }
+
+    #[test]
+    fn correct_had_just_began() {
+        assert_suggestion_result(
+            "We had just began the meeting.",
+            test_linter(),
+            "We had just begun the meeting.",
+        );
+    }
+
+    #[test]
+    fn correct_has_since_became() {
+        assert_suggestion_result(
+            "It has since became a standard.",
+            test_linter(),
+            "It has since become a standard.",
+        );
+    }
+
+    #[test]
+    fn correct_was_never_took() {
+        assert_suggestion_result(
+            "The city was never took by force.",
+            test_linter(),
+            "The city was never taken by force.",
+        );
+    }
+
+    #[test]
+    fn correct_havent_even_saw() {
+        assert_suggestion_result(
+            "I haven't even saw the movie.",
+            test_linter(),
+            "I haven't even seen the movie.",
+        );
+    }
+
+    #[test]
+    fn correct_hasnt_ate() {
+        assert_suggestion_result(
+            "She hasn't ate since yesterday.",
+            test_linter(),
+            "She hasn't eaten since yesterday.",
+        );
+    }
+
+    #[test]
+    fn correct_could_have_contraction_went() {
+        assert_suggestion_result(
+            "They could've went home earlier.",
+            test_linter(),
+            "They could've gone home earlier.",
+        );
+    }
+
+    #[test]
+    fn correct_should_have_contraction_wrote() {
+        assert_suggestion_result(
+            "You should've wrote it down.",
+            test_linter(),
+            "You should've written it down.",
+        );
+    }
+
+    // Base forms in the passive voice
+
+    #[test]
+    fn correct_were_send_issue_5016() {
+        assert_suggestion_result(
+            "I would still be using lockdown mode if the call notifications were send to my Apple Watch.",
+            test_linter(),
+            "I would still be using lockdown mode if the call notifications were sent to my Apple Watch.",
+        );
+    }
+
+    #[test]
+    fn correct_were_build_issue_4861() {
+        assert_suggestion_result(
+            "The houses were build with local stone.",
+            test_linter(),
+            "The houses were built with local stone.",
+        );
+    }
+
+    #[test]
+    fn correct_being_give_issue_4861() {
+        assert_suggestion_result(
+            "They ended up being give the honor of op code UD0.",
+            test_linter(),
+            "They ended up being given the honor of op code UD0.",
+        );
+    }
+
+    #[test]
+    fn correct_has_been_send() {
+        assert_suggestion_result(
+            "The letter has been send to the wrong address.",
+            test_linter(),
+            "The letter has been sent to the wrong address.",
+        );
+    }
+
+    #[test]
+    fn correct_was_build_at_end() {
+        assert_suggestion_result(
+            "The bridge was build.",
+            test_linter(),
+            "The bridge was built.",
+        );
+    }
+
+    #[test]
+    fn dont_flag_base_form_after_do() {
+        assert_no_lints("All you need to do is give it a try.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_base_form_after_did() {
+        assert_no_lints("What I did was give him the keys.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_base_form_as_noun() {
+        assert_no_lints("The nightly jobs were build failures.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_base_form_after_plan() {
+        assert_no_lints("The plan was find the leak first.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_base_form_after_thing() {
+        assert_no_lints("The best thing is take a break.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_adjective_light() {
+        assert_no_lints("The room is light and airy.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_adjective_mean() {
+        assert_no_lints("That is mean of you.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_not_broke() {
+        assert_no_lints("I'm not broke, I just spent less.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_always_broke() {
+        assert_no_lints("We were always broke as students.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_isnt_broke() {
+        assert_no_lints("If it isn't broke, don't fix it.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_there_saw() {
+        assert_no_lints("The man who was there saw it.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_id_just_went() {
+        assert_no_lints("The ID just went away after cleaning.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_show_and_tell() {
+        assert_no_lints("It was show and tell at school.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_base_form_before_hyphen() {
+        assert_no_lints("What we have is make-believe.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_base_form_after_thought() {
+        assert_no_lints("My first thought was go home.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_fall_as_a_season() {
+        assert_no_lints("My favorite season is fall.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_spring_as_a_season() {
+        assert_no_lints("My favorite season is spring.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_still_as_a_predicate_adjective() {
+        assert_no_lints("The people who were still saw the bird.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_woke_after_negated_be() {
+        assert_no_lints("He isn't woke.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_woke_after_an_adverb() {
+        assert_no_lints("They are always woke.", test_linter());
+    }
+
+    #[test]
+    fn dont_flag_broke_after_contracted_be() {
+        assert_no_lints("He's always broke.", test_linter());
+    }
+
+    #[test]
+    fn correct_woke_in_the_perfect() {
+        assert_suggestion_result(
+            "They have already woke up.",
+            test_linter(),
+            "They have already woken up.",
+        );
+    }
+
+    #[test]
+    fn correct_still_saw_in_the_passive() {
+        assert_suggestion_result(
+            "The visitors who were still saw by the guard left.",
+            test_linter(),
+            "The visitors who were still seen by the guard left.",
+        );
+    }
+
+    #[test]
+    fn correct_have_already_broke() {
+        assert_suggestion_result(
+            "I have already broke the glass.",
+            test_linter(),
+            "I have already broken the glass.",
+        );
+    }
+
+    #[test]
+    fn correct_passive_with_plan_as_subject() {
+        assert_suggestion_result(
+            "The plan was send to the team.",
+            test_linter(),
+            "The plan was sent to the team.",
+        );
+    }
+
+    #[test]
+    fn correct_passive_after_do_in_another_clause() {
+        assert_suggestion_result(
+            "How do we know the letter was send?",
+            test_linter(),
+            "How do we know the letter was sent?",
         );
     }
 }
