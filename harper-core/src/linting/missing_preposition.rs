@@ -61,6 +61,20 @@ impl ExprLinter for MissingPreposition {
             return None;
         }
 
+        // Negated auxiliary "do" is followed by a bare verb, not an adjective, so a
+        // word like "own" in "Heaven doesn't own me" is a mistagged verb. Only the
+        // negated forms skip: in "We do good others" the "do" is the main verb and
+        // "good others" still needs a preposition.
+        if aux
+            .get_ch(source)
+            .normalized()
+            .eq_any_ignore_ascii_case_str(&[
+                "don't", "doesn't", "didn't", "dont", "doesnt", "didnt",
+            ])
+        {
+            return None;
+        }
+
         Some({
             Lint {
                 span: matched_tokens[2..4].span()?,
@@ -172,5 +186,21 @@ mod tests {
             MissingPreposition::default(),
         );
         assert_no_lints("Our cats have green eyes.", MissingPreposition::default());
+    }
+
+    #[test]
+    fn allows_negated_do_with_main_verb_issue_5122() {
+        assert_no_lints(
+            "\u{201c}I slapped him and walked out. Heaven doesn\u{2019}t own me.\u{201d}",
+            MissingPreposition::default(),
+        );
+        assert_no_lints("Heaven doesn't own me.", MissingPreposition::default());
+        assert_no_lints("Heaven does not own me.", MissingPreposition::default());
+        assert_no_lints("The bank didn't own it.", MissingPreposition::default());
+    }
+
+    #[test]
+    fn flags_do_as_main_verb_before_adjective_noun() {
+        assert_lint_count("We do good others.", MissingPreposition::default(), 1);
     }
 }
