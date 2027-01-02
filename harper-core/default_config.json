@@ -4655,6 +4655,13 @@
 						},
 						{
 							"Bool": {
+								"name": "AtYourFingertips",
+								"state": true,
+								"label": "At Your Fingertips"
+							}
+						},
+						{
+							"Bool": {
 								"name": "Audible",
 								"state": true,
 								"label": "Audible"
