@@ -57,6 +57,20 @@ impl IrregularVerbs {
         (*VERBS).clone()
     }
 
+    /// Iterate over every verb as `(lemma, preterite, past_participle)`.
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &str, &str)> {
+        self.verbs
+            .iter()
+            .map(|(lemma, pt, pp)| (lemma.as_str(), pt.as_str(), pp.as_str()))
+    }
+
+    pub fn get_preterite_for_past_participle(&self, past_participle: &str) -> Option<&str> {
+        self.verbs
+            .iter()
+            .find(|(_, _, pp)| pp.eq_ignore_ascii_case(past_participle))
+            .map(|(_, pt, _)| pt.as_str())
+    }
+
     pub fn get_past_participle_for_preterite(&self, preterite: &str) -> Option<&str> {
         self.verbs
             .iter()
@@ -102,6 +116,41 @@ impl Default for IrregularVerbs {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn can_find_preterite_for_past_participle() {
+        let verbs = IrregularVerbs::curated();
+        assert_eq!(verbs.get_preterite_for_past_participle("seen"), Some("saw"));
+        assert_eq!(
+            verbs.get_preterite_for_past_participle("written"),
+            Some("wrote")
+        );
+    }
+
+    #[test]
+    fn can_find_preterite_for_past_participle_any_case() {
+        assert_eq!(
+            IrregularVerbs::curated().get_preterite_for_past_participle("SEEN"),
+            Some("saw")
+        );
+    }
+
+    #[test]
+    fn no_preterite_for_unknown_past_participle() {
+        assert_eq!(
+            IrregularVerbs::curated().get_preterite_for_past_participle("walked"),
+            None
+        );
+    }
+
+    #[test]
+    fn iter_yields_lemma_preterite_and_past_participle() {
+        assert!(
+            IrregularVerbs::curated()
+                .iter()
+                .any(|verb| verb == ("see", "saw", "seen"))
+        );
+    }
 
     #[test]
     fn can_find_irregular_past_participle_for_preterite_lowercase() {
