@@ -12,7 +12,8 @@ pub struct DocumentState {
     pub ident_dict: Lrc<MutableDictionary>,
     pub dict: Lrc<MergedDictionary>,
     pub linter: LintGroup,
-    pub language_id: Option<String>,
+    pub language_id: String,
+    pub session: Lrc<()>,
     pub ignored_lints: IgnoredLints,
     pub uri: Uri,
 }
@@ -101,6 +102,7 @@ impl Default for DocumentState {
             dict: Default::default(),
             linter: Default::default(),
             language_id: Default::default(),
+            session: Default::default(),
             ignored_lints: Default::default(),
             uri: "https://example.net".parse().unwrap(),
         }
