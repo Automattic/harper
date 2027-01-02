@@ -57,6 +57,10 @@ harness = false
 name = "spellcheck"
 harness = false
 
+[[bench]]
+name = "spellcheck_alloc"
+harness = false
+
 [features]
 default = ["thesaurus", "concurrent", "context-ranking"]
 concurrent = ["dep:boxcar"]

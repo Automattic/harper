@@ -148,6 +148,19 @@ fn bench_fuzzy_match_merged_dict_single_child(
     });
 }
 
+fn bench_load_word_list(group: &mut BenchmarkGroup<'_, WallTime>) {
+    use harper_core::spell;
+    group.bench_function("load_word_list", |b| {
+        b.iter(|| {
+            spell::MutableDictionary::from_rune_files(
+                black_box(spell::CURATED_DICT_STR),
+                black_box(spell::ANNOTATIONS_STR),
+            )
+            .unwrap();
+        });
+    });
+}
+
 /// Registers the spell-check benchmarks and word-list splits.
 ///
 /// The mixed typo benchmarks keep continuity with older results, while the
@@ -183,6 +196,9 @@ pub fn criterion_benchmark(c: &mut Criterion) {
         bench_fuzzy_match_merged_dict_single_child(&mut merged_group, name, words);
     }
     merged_group.finish();
+    let mut load_word_list_group = c.benchmark_group("load_word_list");
+    bench_load_word_list(&mut load_word_list_group);
+    load_word_list_group.finish();
 }
 
 criterion_group!(benches, criterion_benchmark);
