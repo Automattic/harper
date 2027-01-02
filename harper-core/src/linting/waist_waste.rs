@@ -18,6 +18,24 @@ impl Default for WaistWaste {
         Self {
             expr: FirstMatchOf::new([
                 Box::new(
+                    SequenceExpr::word_set([
+                        "can", "could", "don't", "not", "should", "to", "why", "will", "would",
+                    ])
+                    .t_ws()
+                    .t_aco("waist")
+                    .t_ws()
+                    .then_optional(SequenceExpr::default().then_determiner().t_ws())
+                    .t_set([
+                        "day",
+                        "effort",
+                        "energy",
+                        "money",
+                        "opportunity",
+                        "resources",
+                        "time",
+                    ]),
+                ),
+                Box::new(
                     SequenceExpr::any_word()
                         .t_ws()
                         .then(InflectionOfBe::default())
@@ -200,5 +218,28 @@ mod tests {
             WaistWaste::default(),
             "The \"temporary\" bitmap is just a waste of CPU resources.",
         );
+    }
+
+    #[test]
+    fn correct_verb_before_a_resource() {
+        for (input, expected) in [
+            ("Try to not waist the day.", "Try to not waste the day."),
+            ("They will waist your time.", "They will waste your time."),
+            ("Why waist money?", "Why waste money?"),
+        ] {
+            assert_suggestion_result(input, WaistWaste::default(), expected);
+        }
+    }
+
+    #[test]
+    fn leave_body_and_measurement_phrases_alone() {
+        for input in [
+            "The water was not waist deep.",
+            "The snow came up to waist level.",
+            "She wrapped her arms around his waist the moment he arrived.",
+            "It took time to measure his waist.",
+        ] {
+            assert_no_lints(input, WaistWaste::default());
+        }
     }
 }
