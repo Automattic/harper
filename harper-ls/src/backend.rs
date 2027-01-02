@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 use std::fs::OpenOptions;
+use std::future::Future;
 use std::io::{BufWriter, Write};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -30,7 +31,7 @@ use harper_stats::{Record, Stats};
 use harper_tex::TeX;
 use harper_typst::Typst;
 use serde_json::{Value, json};
-use tokio::sync::{Mutex, RwLock};
+use tokio::sync::{Mutex, RwLock, watch};
 use tower_lsp_server::jsonrpc::Result as JsonResult;
 use tower_lsp_server::lsp_types::notification::PublishDiagnostics;
 use tower_lsp_server::lsp_types::{
@@ -54,6 +55,7 @@ pub fn ls_version() -> &'static str {
 #[derive(Clone)]
 pub struct Backend {
     client: Client,
+    disconnected: watch::Receiver<bool>,
     root: Arc<RwLock<PathBuf>>,
     config: Arc<RwLock<Config>>,
     stats: Arc<RwLock<Stats>>,
@@ -62,9 +64,10 @@ pub struct Backend {
 }
 
 impl Backend {
-    pub fn new(client: Client, config: Config) -> Self {
+    pub fn new(client: Client, config: Config, disconnected: watch::Receiver<bool>) -> Self {
         Self {
             client,
+            disconnected,
             root: Arc::new(RwLock::new(".".into())),
             stats: Arc::new(RwLock::new(Stats::new())),
             config: Arc::new(RwLock::new(config)),
@@ -243,7 +246,9 @@ impl Backend {
         text: &str,
         language_id: Option<&str>,
     ) -> Result<()> {
-        self.pull_config().await;
+        if self.pull_config().await.is_none() {
+            return Ok(());
+        }
 
         // Copy necessary configuration to avoid holding lock.
         let (
@@ -494,19 +499,30 @@ impl Backend {
         }
     }
 
-    async fn pull_config(&self) {
+    async fn while_connected<T>(&self, request: impl Future<Output = T>) -> Option<T> {
+        let mut disconnected = self.disconnected.clone();
+        tokio::select! {
+            biased;
+            _ = disconnected.wait_for(|closed| *closed) => None,
+            result = request => Some(result),
+        }
+    }
+
+    async fn pull_config(&self) -> Option<()> {
+        let request = self.client.configuration(vec![ConfigurationItem {
+            scope_uri: None,
+            section: None,
+        }]);
         let mut new_config = self
-            .client
-            .configuration(vec![ConfigurationItem {
-                scope_uri: None,
-                section: None,
-            }])
-            .await
-            .unwrap_or(vec![json!({ "harper-ls": {} })]);
+            .while_connected(request)
+            .await?
+            .unwrap_or_else(|_| vec![json!({ "harper-ls": {} })]);
 
         if let Some(first) = new_config.pop() {
             self.update_config_from_obj(first).await;
         }
+
+        Some(())
     }
 
     /// Aborts a pending diagnostic run, e.g. because the document was changed.
@@ -597,7 +613,9 @@ impl LanguageServer for Backend {
             .log_message(MessageType::INFO, "Server initialized!")
             .await;
 
-        self.pull_config().await;
+        if self.pull_config().await.is_none() {
+            return;
+        }
 
         let did_change_watched_files = Registration {
             id: "workspace/didChangeWatchedFiles".to_owned(),
@@ -612,11 +630,10 @@ impl LanguageServer for Backend {
                 .unwrap(),
             ),
         };
-        if let Err(err) = self
+        let request = self
             .client
-            .register_capability(vec![did_change_watched_files])
-            .await
-        {
+            .register_capability(vec![did_change_watched_files]);
+        if let Some(Err(err)) = self.while_connected(request).await {
             warn!("Unable to register watch file capability: {}", err);
         }
     }
