@@ -589,6 +589,9 @@ export default function SuggestionBox(props: {
 			key: 'harper-suggestion-popup',
 			className: `harper-popup fade-in${feedback ? ' harper-with-feedback' : ''}`,
 			onkeydown: onKeyDown,
+			onpointerdown: (event: PointerEvent) => event.stopPropagation(),
+			onmousedown: (event: MouseEvent) => event.stopPropagation(),
+			onclick: (event: MouseEvent) => event.stopPropagation(),
 			'harper-popup-hook': popupHook(props, refocusClose),
 		},
 		[
